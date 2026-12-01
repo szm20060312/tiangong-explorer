@@ -1,23 +1,42 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
 
-export const names = { Tianhe: '天和核心舱', Wentian: '问天实验舱', Mengtian: '梦天实验舱' }
+export const cabinIds = ['Tianhe','Wentian','Mengtian'] as const
+export type CabinId = typeof cabinIds[number]
+export const craftFiles = {
+  Shenzhou14:'tiangong-shenzhou-nadir.glb', Shenzhou15:'tiangong-shenzhou-forward.glb', Tianzhou5:'tiangong-tianzhou.glb',
+}
+export type CraftId = keyof typeof craftFiles
+export const names = { Tianhe: '天和核心舱', Wentian: '问天实验舱', Mengtian: '梦天实验舱',
+  Shenzhou14:'神舟十四号', Shenzhou15:'神舟十五号', Tianzhou5:'天舟五号' }
 export type ModuleId = keyof typeof names
 export const moduleIds = Object.keys(names) as ModuleId[]
-export type PresetId = 'inline' | 'elbow' | 'tee'
+export type PresetId = 'inline' | 'elbow' | 'tee' | 'beforeArrival' | 'afterArrival'
+export const snapshots:Record<PresetId,{date:string;title:string}>={
+  inline:{date:'2022-07-25',title:'一字 · 主舱段'},elbow:{date:'2022-09-30',title:'L 字 · 主舱段'},
+  tee:{date:'2022-11-03',title:'T 字 · 主舱段'},
+  beforeArrival:{date:'2022-11-29',title:'神舟十五号对接前 · 三舱两船'},
+  afterArrival:{date:'2022-11-30',title:'神舟十五号对接后 · 三舱三船'},
+}
 type Point = [number, number, number]
 type Rotation = [number, number, number, number]
 export type Pose = { translation: Point; rotation: Rotation }
 export const portNames = {
   'Tianhe/forward': '前向端口', 'Tianhe/wentianSide': '问天侧停泊口',
   'Tianhe/mengtianSide': '梦天侧停泊口', 'Wentian/dock': '问天对接口', 'Mengtian/dock': '梦天对接口',
+  'Tianhe/aft':'后向端口','Tianhe/nadir':'径向端口','Shenzhou14/dock':'载人船对接口',
+  'Shenzhou15/dock':'载人船对接口','Tianzhou5/dock':'货运船对接口',
 }
 export type Port = keyof typeof portNames
+export type CabinPort = 'Tianhe/forward'|'Tianhe/wentianSide'|'Tianhe/mengtianSide'|'Wentian/dock'|'Mengtian/dock'
+export const cabinPorts:CabinPort[]=['Tianhe/forward','Tianhe/wentianSide','Tianhe/mengtianSide','Wentian/dock','Mengtian/dock']
 export type Frames = Record<Port, Matrix4>
 export type Link = { host: Port; guest: Port; twistDeg: number }
 export type Layout = {
   schemaVersion: 1; presetId: PresetId | null; present: ModuleId[]
   roots: Partial<Record<ModuleId, Pose>>; links: Link[]
 }
+export function owner(port: CabinPort):CabinId
+export function owner(port: Port):ModuleId
 export function owner(port: Port) { return port.split('/')[0] as ModuleId }
 const up = new Vector3(1, 1, 1)
 const flip = new Matrix4().makeRotationY(Math.PI)
@@ -34,8 +53,20 @@ export function preset(id: PresetId): Layout {
     host: id === 'inline' ? 'Tianhe/forward' : 'Tianhe/wentianSide',
     guest: 'Wentian/dock', twistDeg: id === 'inline' ? -90 : 0,
   }]
-  if (id === 'tee') links.push({ host: 'Tianhe/mengtianSide', guest: 'Mengtian/dock', twistDeg: 0 })
-  return { schemaVersion: 1, presetId: id, present: id === 'tee' ? [...moduleIds] : ['Tianhe', 'Wentian'],
+  const present:ModuleId[]=['Tianhe','Wentian']
+  if (id !== 'inline' && id !== 'elbow') {
+    present.push('Mengtian')
+    links.push({ host: 'Tianhe/mengtianSide', guest: 'Mengtian/dock', twistDeg: 0 })
+  }
+  if (id==='beforeArrival'||id==='afterArrival') {
+    present.push('Shenzhou14','Tianzhou5')
+    links.push({host:'Tianhe/nadir',guest:'Shenzhou14/dock',twistDeg:0},
+      {host:'Tianhe/aft',guest:'Tianzhou5/dock',twistDeg:0})
+    if(id==='afterArrival'){
+      present.push('Shenzhou15');links.push({host:'Tianhe/forward',guest:'Shenzhou15/dock',twistDeg:0})
+    }
+  }
+  return { schemaVersion: 1, presetId: id, present,
     roots: { Tianhe: pose(new Matrix4()) }, links }
 }
 function other(link: Link, id: ModuleId) {
@@ -94,9 +125,14 @@ export function connect(layout: Layout, host: Port, guest: Port, twistDeg: numbe
   return {...layout, presetId:null, roots, links:[...layout.links,{host,guest,twistDeg}]}
 }
 export function anchorFrames(nodes: Record<'Port_Forward'|'Port_WentianSide'|'Port_MengtianSide', Matrix4>): Frames {
+  const aft=new Matrix4().makeRotationX(Math.PI/2)
   return {
     'Tianhe/forward':nodes.Port_Forward, 'Tianhe/wentianSide':nodes.Port_WentianSide,
     'Tianhe/mengtianSide':nodes.Port_MengtianSide,
     'Wentian/dock':new Matrix4().makeRotationY(Math.PI/2), 'Mengtian/dock':new Matrix4().makeRotationY(-Math.PI/2),
+    'Tianhe/aft':aft,'Tianhe/nadir':new Matrix4().makeTranslation(0,14.4,1.66),
+    'Shenzhou14/dock':flip.clone(),
+    'Shenzhou15/dock':nodes.Port_Forward.clone().setPosition(0,0,0).multiply(flip),
+    'Tianzhou5/dock':aft.clone().multiply(flip).setPosition(0,10.6,0),
   }
 }

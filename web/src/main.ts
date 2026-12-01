@@ -6,7 +6,7 @@ import { assemblyEditor } from './assembly'
 import { setupBenchmark } from './benchmark'
 import { installHatches } from './hatches'
 import { interiorViewer } from './interior'
-import { anchorFrames, moduleIds, solve, type Layout, type PresetId } from './layout'
+import { anchorFrames, craftFiles, moduleIds, preset, snapshots, solve, type CraftId, type Layout, type PresetId } from './layout'
 
 const status = document.querySelector<HTMLElement>('#status')!
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!
@@ -47,7 +47,7 @@ async function start() {
     fetch(assets + 'presets.json')
   ])
   if (!response.ok) throw new Error('presets.json 加载失败')
-  const presets: Record<PresetId, {date:string}> = await response.json()
+  const basePresets:Partial<Record<PresetId,{date:string}>>=await response.json()
   scene.add(gltf.scene)
 
   function findGroup(name: string) {
@@ -57,7 +57,19 @@ async function start() {
   }
   const groups = {
     Tianhe: findGroup('Tianhe'), Wentian: findGroup('Wentian'), Mengtian: findGroup('Mengtian'),
+    Shenzhou14:new THREE.Group(),Shenzhou15:new THREE.Group(),Tianzhou5:new THREE.Group(),
   }
+  const loads=new Map<CraftId,Promise<void>>()
+  function loadCraft(id:CraftId) {
+    if(!loads.has(id)) {
+      const task=new GLTFLoader().loadAsync(assets+'visitors/'+craftFiles[id])
+        .then(file=>{groups[id].add(file.scene)})
+        .catch(error=>{loads.delete(id);throw error})
+      loads.set(id,task)
+    }
+    return loads.get(id)!
+  }
+  for(const id of Object.keys(craftFiles) as CraftId[])findGroup('Station').add(groups[id])
   const localFrame=(name:string)=>{
     const node=findGroup(name)
     node.updateMatrix()
@@ -65,7 +77,9 @@ async function start() {
   }
   const frames=anchorFrames({Port_Forward:localFrame('Port_Forward'),
     Port_WentianSide:localFrame('Port_WentianSide'),Port_MengtianSide:localFrame('Port_MengtianSide')})
+  let revision=0
   function renderLayout(layout:Layout) {
+    revision++
     const transforms=solve(layout,frames)
     for (const name of moduleIds) {
       const group = groups[name]
@@ -76,7 +90,7 @@ async function start() {
     for (const button of buttons) {
       button.setAttribute('aria-pressed', String(button.value === layout.presetId))
     }
-    status.textContent = layout.presetId ? presets[layout.presetId].date + ' · 主舱段构型' : '自由拼装'
+    status.textContent = layout.presetId ? (basePresets[layout.presetId]?.date ?? snapshots[layout.presetId].date) + ' · '+snapshots[layout.presetId].title : '自由拼装'
     interior.layout(layout)
     updateConnections(layout.links)
   }
@@ -93,7 +107,15 @@ async function start() {
   editor.show('tee')
   for (const button of buttons) {
     button.disabled = false
-    button.addEventListener('click', () => editor.show(button.value as PresetId))
+    button.addEventListener('click', async () => {
+      const id=button.value as PresetId, epoch=++revision
+      const ships=preset(id).present.filter((n):n is CraftId=>n in craftFiles)
+      if(ships.length)status.textContent='正在载入来访飞船…'
+      try {
+        await Promise.all(ships.map(loadCraft))
+        if(epoch===revision) editor.show(id)
+      } catch {if(epoch===revision)status.textContent='飞船加载失败，点日期重试'}
+    })
   }
   let previous=performance.now()
   renderer.setAnimationLoop((now) => {

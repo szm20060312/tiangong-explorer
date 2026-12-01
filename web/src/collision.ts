@@ -14,6 +14,9 @@ const volumes = {
   Tianhe:[box(0,6,0,3.6,11.5,3.6),box(0,14.4,0,2,3.4,2),
     ...[-1,1].map(side=>box(side*7,8.7,0,9,5,.12))],
   Wentian:lab(-1), Mengtian:lab(1),
+  Shenzhou14:[box(0,0,4.8,2.5,2.5,8.6),box(0,0,6.6,15,.25,1.7)],
+  Shenzhou15:[box(0,4.8,0,2.5,8.6,2.5),box(0,6.6,0,15,1.7,.25)],
+  Tianzhou5:[box(0,5,0,3.0,9.6,3.0),box(0,2.6,0,14,3.0,.22)],
 }
 export function collides(poses: Map<ModuleId,Matrix4>, moving: Set<ModuleId>) {
   function placed(v:OBB, transform:Matrix4) {

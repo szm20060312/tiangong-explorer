@@ -26,13 +26,16 @@ export function bindModuleSelection(
   }>()
   for (const id of ids) {
     menu.add(new Option(moduleNames[id], id))
+  }
+  function register(id:ModuleId) {
     groups[id].traverse(object => {
-      if (!(object instanceof THREE.Mesh)) return
+      if (!(object instanceof THREE.Mesh) || parts.has(object)) return
       const normal = object.material
       const marked = Array.isArray(normal) ? normal.map(accent) : accent(normal)
       parts.set(object, { owner: id, mesh: object, normal, marked })
     })
   }
+  ids.forEach(register)
   let selected: ModuleId | null = null
   let connections: Link[] = []
   function select(id: ModuleId | null) {
@@ -89,6 +92,7 @@ export function bindModuleSelection(
 
   return function updateConnections(next: Link[]) {
     connections = next
+    for(const id of ['Shenzhou14','Shenzhou15','Tianzhou5'] as const) if(groups[id].visible) register(id)
     menu.disabled = false
     for (const option of menu.options) {
       if (option.value) option.disabled = !groups[option.value as ModuleId].visible

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { owner, type Frames, type ModuleId, type Port } from './layout'
+import { owner, cabinPorts, type Frames, type ModuleId, type Port } from './layout'
 
 export function installHatches(groups:Record<ModuleId,THREE.Object3D>,frames:Frames,
   controls:OrbitControls,renderer:THREE.WebGLRenderer,assets:string,onInspect:(active:boolean)=>void) {
@@ -10,7 +10,7 @@ export function installHatches(groups:Record<ModuleId,THREE.Object3D>,frames:Fra
   const overview=document.querySelector<HTMLButtonElement>('#overview')!
   const savedEye=new THREE.Vector3(), savedTarget=new THREE.Vector3()
   let template:THREE.Object3D|null=null, loading=false, failed=false
-  const details=(Object.keys(frames) as Port[]).map(port=>{
+  const details=cabinPorts.map(port=>{
     const id=owner(port), group=groups[id]
     const anchor=new THREE.Group()
     frames[port].decompose(anchor.position,anchor.quaternion,anchor.scale)
@@ -40,7 +40,7 @@ export function installHatches(groups:Record<ModuleId,THREE.Object3D>,frames:Fra
   document.querySelector<HTMLButtonElement>('#inspect')!.onclick=()=>{
     const port=document.querySelector<HTMLSelectElement>('#own-port')!.value as Port
     const d=details.find(d=>d.port===port)
-    if (!d) {notice.value='先选择舱段和接口';return}
+    if (!d) {notice.value='可近看三座主舱之间的连接端面';return}
     if (overview.hidden) {savedEye.copy(camera.position);savedTarget.copy(controls.target)}
     overview.hidden=false;failed=false
     onInspect(true)

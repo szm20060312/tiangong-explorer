@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test'
+
+test('到访前后只新增前向神舟，可接手拆装',async({page})=>{
+  const errs:string[]=[]
+  page.on('pageerror',e=>errs.push(e.message))
+  await page.goto('/')
+  await page.locator('[value=beforeArrival]').click()
+  await expect(page.locator('#status')).toContainText('三舱两船')
+  const menu=page.locator('#module-select')
+  await menu.selectOption('Shenzhou14')
+  await expect(page.locator('#selection-status')).toContainText('径向')
+  await page.locator('[value=afterArrival]').click()
+  await expect(page.locator('#status')).toContainText('三舱三船')
+  await expect(menu).toHaveValue('Shenzhou14')
+  await menu.selectOption('Tianzhou5')
+  await expect(page.locator('#selection-status')).toContainText('后向')
+  await menu.selectOption('Shenzhou15')
+  await expect(page.locator('#selection-status')).toContainText('前向')
+  await page.locator('#tools').click()
+  await page.locator('#detach').click()
+  await expect(page.locator('#selection-status')).toContainText('尚未连接')
+  await page.locator('[value=beforeArrival]').click()
+  await expect(menu).toHaveValue('')
+  expect(errs).toEqual([])
+})

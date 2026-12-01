@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { names, owner, portNames, solve, type Frames, type Layout, type ModuleId, type Port } from './layout'
+import { cabinPorts as ports, names, owner, portNames, solve, type Frames, type Layout, type CabinId as ModuleId, type CabinPort as Port } from './layout'
 import { observations } from './observations'
 
 const roomBasis = {
@@ -8,8 +8,7 @@ const roomBasis = {
   Wentian:new T.Matrix4().makeRotationY(Math.PI/2),
   Mengtian:new T.Matrix4().makeRotationY(-Math.PI/2),
 }
-const length={Tianhe:16.6,Wentian:10.2,Mengtian:12}
-const ports=Object.keys(portNames) as Port[]
+const length={Tianhe:16.6,Wentian:13.6,Mengtian:14.2}
 function dispose(room:T.Object3D) {
   const materials=new Set<T.Material>(), geometries=new Set<T.BufferGeometry>()
   room.traverse(o=>{if(o instanceof T.Mesh){
@@ -37,14 +36,15 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   const doors=new Map<Port,T.Mesh>(), open=new Set<Port>()
   const keys=new Set<string>()
   let generation=0, current:ModuleId|null=null, entering=false, layout:Layout
-  let worlds=new Map<ModuleId,T.Matrix4>()
+  let worlds:ReturnType<typeof solve>
   let drag:{id:number;x:number;y:number}|null=null
   const visibleRooms=new Set<ModuleId>()
   const coord=(port:Port)=>roomBasis[owner(port)].clone().invert().multiply(frames[port])
   const selectedPort=()=>portSelect.value as Port
   function peer(port:Port) {
     const edge=layout.links.find(e=>e.host===port || e.guest===port)
-    return edge ? edge.host===port ? edge.guest : edge.host : null
+    const other=edge && (edge.host===port ? edge.guest : edge.host)
+    return ports.find(p=>p===other) ?? null
   }
   function canPass(port:Port) {
     const next=peer(port)
@@ -182,7 +182,8 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     let half=s<1.1 || (current==='Tianhe' && s>12)?1.43:1.04
     if(current==='Tianhe' && Math.abs(s-14.4)<.58 && Math.abs(next.y)<.58)half=1.66
     if((current==='Wentian' && Math.abs(s-6.3)<.85)||(current==='Tianhe'&&Math.abs(s-9.6)<.85)) half=.77
-    next.set(T.MathUtils.clamp(next.x,-half,half),T.MathUtils.clamp(next.y,-1.12,1.12),-s)
+    const floor=current==='Mengtian' && s>9.2 ? -.86 : -1.12
+    next.set(T.MathUtils.clamp(next.x,-half,half),T.MathUtils.clamp(next.y,floor,1.12),-s)
     for(const p of ports.filter(p=>owner(p)===current)) {
       const frame=coord(p), local=next.clone().applyMatrix4(frame.clone().invert())
       if(Math.hypot(local.x,local.y)<1.0 && local.z>-.15 && !canPass(p)) {

@@ -16,6 +16,22 @@ function anchor(name:string) {
 }
 const frames=anchorFrames({Port_Forward:anchor('Port_Forward'),Port_WentianSide:anchor('Port_WentianSide'),
   Port_MengtianSide:anchor('Port_MengtianSide')})
+
+test('2022-11-29 to 11-30 adds the forward ship at the same station pose',()=>{
+  const before=preset('beforeArrival'),after=preset('afterArrival')
+  assert.equal(before.present.length,5)
+  assert.equal(after.present.length,6)
+  const previous=solve(before,frames), current=solve(after,frames)
+  for(const [id,m] of previous) assert.deepEqual(m.elements,current.get(id)!.elements)
+  assert.deepEqual(after.links.slice(2).map(l=>[l.host,l.guest]),[
+    ['Tianhe/nadir','Shenzhou14/dock'],['Tianhe/aft','Tianzhou5/dock'],['Tianhe/forward','Shenzhou15/dock']])
+  for(const l of after.links){
+    const a=current.get(owner(l.host))!.clone().multiply(frames[l.host])
+    const b=current.get(owner(l.guest))!.clone().multiply(frames[l.guest])
+    assert(new Vector3().setFromMatrixPosition(a).distanceTo(new Vector3().setFromMatrixPosition(b))<1e-4)
+    assert(new Vector3(0,0,1).transformDirection(a).dot(new Vector3(0,0,1).transformDirection(b))<-.9999)
+  }
+})
 for(const id of Object.keys(recorded) as PresetId[]) test(id+' matches original model poses and mating normals',()=>{
   const layout=preset(id), transforms=solve(layout,frames)
   for(const name of ['Wentian','Mengtian'] as const) {
