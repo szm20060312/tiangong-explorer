@@ -1,0 +1,191 @@
+<section id="tg-assembly" aria-labelledby="tg-heading" lang="zh-CN">
+  <h3 id="tg-heading">主舱段连接示意</h3>
+  <div class="viz-controls" role="group" aria-label="切换历史构型">
+    <button class="btn" type="button" data-preset="inline" aria-pressed="false">一字构型</button>
+    <button class="btn" type="button" data-preset="elbow" aria-pressed="false">L 字构型</button>
+    <button class="btn" type="button" data-preset="tee" aria-pressed="true">T 字构型</button>
+  </div>
+  <svg class="tg-plan" role="img" aria-labelledby="tg-drawing-title tg-description" width="100%" height="225">
+    <title id="tg-drawing-title">天和、问天、梦天的连接位置</title>
+    <desc id="tg-description">天和核心舱居中，两个实验舱分别连接两侧的停泊口。</desc>
+    <defs>
+      <linearGradient id="tg-metal" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0" stop-color="var(--tg-rule)"/>
+        <stop offset=".22" stop-color="var(--background)"/>
+        <stop offset=".63" stop-color="var(--tg-metal-light)"/>
+        <stop offset="1" stop-color="var(--tg-metal-shade)"/>
+      </linearGradient>
+    </defs>
+    <g id="tg-world">
+      <g transform="translate(0 14) rotate(90)">
+        <path class="tg-shell" d="M0-5H6L11-8.8H36L42-13H76L82-10H95L100-6H104V6H100L95 10H82L76 13H42L36 8.8H11L6 5H0Z"/>
+        <path class="tg-rule" d="M10-8V8 M17-9V9 M32-9V9 M44-12.5V12.5 M48-12.5V12.5 M73-13V13 M81-10V10 M85-10V10 M97-7V7"/>
+        <rect class="tg-inset" x="53" y="-8" width="13" height="8" rx="1.5"/>
+        <path class="tg-rule" d="M53 5H66"/>
+      </g>
+      <g id="tg-wentian">
+        <path class="tg-shell" d="M0-5H5L11-11H56L61-8H81L85-10H98L105-6H111V6H105L98 10H85L81 8H61L56 11H11L5 5H0Z"/>
+        <path class="tg-rule" d="M8-8V8 M15-11V11 M20-11V11 M50-11V11 M55-11V11 M64-8V8 M79-8V8 M86-10V10 M97-9V9 M106-6V6"/>
+        <path class="tg-inset" d="M26-6H44V0H26Z"/>
+        <circle class="tg-inset" cx="71" cy="0" r="4.1"/>
+        <rect class="tg-latch" x="-1" y="-5.8" width="3" height="11.6" rx=".5"/>
+      </g>
+      <g id="tg-mengtian">
+        <path class="tg-shell" d="M0-5H5L11-11H53L59-9.5H87L91-8H100L105-5H111V5H105L100 8H91L87 9.5H59L53 11H11L5 5H0Z"/>
+        <path class="tg-rule" d="M8-8V8 M15-11V11 M20-11V11 M48-11V11 M53-10V10 M60-9V9 M86-9V9 M92-8V8 M101-6V6 M106-5V5"/>
+        <rect class="tg-inset" x="63" y="-6" width="19" height="12" rx="1.4"/>
+        <path class="tg-rule" d="M72.5-6V6 M25 4H42"/>
+        <rect class="tg-latch" x="-1" y="-5.8" width="3" height="11.6" rx=".5"/>
+      </g>
+      <g class="tg-hub">
+        <path class="tg-shell" d="M-13-6L-7-12H-5V-14H5V-12H7L13-6V6L7 12H5V14H-5V12H-7L-13 6Z"/>
+        <path class="tg-rule" d="M-9-6L-4-10H4L9-6 M-9 7L-4 10H4L9 7"/>
+        <rect class="tg-rim" x="-15" y="-5.5" width="2.7" height="11" rx=".5"/>
+        <rect class="tg-rim" x="12.3" y="-5.5" width="2.7" height="11" rx=".5"/>
+        <rect class="tg-rim" x="-5.5" y="-15" width="11" height="2.7" rx=".5"/>
+        <circle class="tg-inset" r="4.2"/>
+      </g>
+    </g>
+    <g class="tg-names">
+      <text id="tg-core-label">天和核心舱</text>
+      <text id="tg-wentian-label" text-anchor="middle">问天</text>
+      <text id="tg-mengtian-label" text-anchor="middle">梦天</text>
+      <text id="tg-front-label" class="text-small" text-anchor="middle">前向口</text>
+    </g>
+  </svg>
+  <p class="text-small" id="tg-note" aria-live="polite">2022 年 11 月 3 日 · 三舱 T 字基本构型组装完成。</p>
+  <div class="viz-controls" role="group" aria-label="自由试拼">
+    <label class="form-label">问天实验舱<select class="form-select" id="tg-select-wentian"></select></label>
+    <label class="form-label">梦天实验舱<select class="form-select" id="tg-select-mengtian"></select></label>
+  </div>
+</section>
+<style>
+  #tg-assembly {
+    display: grid;
+    gap: calc(var(--font-size-base) * .55);
+    --tg-edge: color-mix(in srgb, var(--foreground) 58%, var(--background));
+    --tg-rule: color-mix(in srgb, var(--foreground) 27%, var(--background));
+    --tg-metal-light: color-mix(in srgb, var(--foreground) 7%, var(--background));
+    --tg-metal-shade: color-mix(in srgb, var(--foreground) 17%, var(--background));
+  }
+  #tg-assembly .tg-plan { display: block; width: 100%; }
+  #tg-assembly .tg-shell { fill: url(#tg-metal); stroke: var(--tg-edge); }
+  #tg-assembly .tg-rule { fill: none; stroke: var(--tg-rule); }
+  #tg-assembly .tg-inset { fill: var(--tg-metal-shade); stroke: var(--tg-rule); }
+  #tg-assembly .tg-rim { fill: var(--tg-metal-shade); stroke: var(--tg-edge); }
+  #tg-assembly .tg-latch { fill: var(--viz-series-1); stroke: var(--tg-edge); }
+  #tg-assembly .tg-free .tg-latch { fill: var(--background); }
+  #tg-assembly .tg-plan :is(path, rect, circle) { vector-effect: non-scaling-stroke; stroke-width: 1; stroke-linejoin: round; }
+  #tg-assembly .tg-names { fill: var(--foreground); }
+  #tg-assembly #tg-front-label { fill: var(--muted-foreground); }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('tg-assembly')
+  const find = id => root.querySelector('#tg-' + id)
+  const svg = root.querySelector('.tg-plan')
+  const buttons = Array.from(root.querySelectorAll('[data-preset]'))
+  const labs = ['wentian', 'mengtian']
+  const names = { wentian: '问天', mengtian: '梦天' }
+  const ports = { free: '分离', front: '前向端口', left: '图左停泊口', right: '图右停泊口' }
+  const presets = {
+    inline: { wentian: 'front', mengtian: 'free', note: '2022 年 7 月 25 日 · 问天与天和前向对接。' },
+    elbow: { wentian: 'right', mengtian: 'free', note: '2022 年 9 月 30 日 · 问天转至侧向停泊口。' },
+    tee: { wentian: 'right', mengtian: 'left', note: '2022 年 11 月 3 日 · 三舱 T 字基本构型组装完成。' }
+  }
+  const portPoses = { front: [0, -14, -90], left: [-14, 0, 180], right: [14, 0, 0] }
+  const snapshot = key => ({ preset: key, wentian: presets[key].wentian, mengtian: presets[key].mengtian })
+  let state = snapshot('tee')
+
+  function positionText(element, x, y, visible = true) {
+    element.setAttribute('x', x)
+    element.setAttribute('y', y)
+    element.style.display = visible ? '' : 'none'
+  }
+  function draw() {
+    const width = Math.max(1, svg.clientWidth)
+    const hasFront = labs.some(lab => state[lab] === 'front')
+    const hasFree = state.preset === null && labs.some(lab => state[lab] === 'free')
+    const scale = Math.min(hasFront ? 1.08 : 1.52, (Math.max(100, width) - 16) / (hasFree ? 292 : 266))
+    const cx = width / 2
+    const top = hasFront ? -136 : hasFree ? -89 : -32
+    const cy = 16 - top * scale
+    const height = Math.ceil(cy + 118 * scale + 11)
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height)
+    svg.setAttribute('height', height)
+    find('world').setAttribute('transform', 'translate(' + cx + ' ' + cy + ') scale(' + scale + ')')
+    positionText(find('core-label'), cx + 21 * scale, cy + 77 * scale)
+    positionText(find('front-label'), cx, cy - 24 * scale, !hasFront)
+    for (const lab of labs) {
+      const port = state[lab]
+      const floating = port === 'free'
+      const visible = !floating || state.preset === null
+      const sign = lab === 'wentian' ? 1 : -1
+      const [x, y, angle] = floating ? [sign * 25, -61, sign === 1 ? 0 : 180] : portPoses[port]
+      const element = find(lab)
+      element.style.display = visible ? '' : 'none'
+      element.classList.toggle('tg-free', floating)
+      element.setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(' + angle + ')')
+      const label = find(lab + '-label')
+      label.textContent = names[lab] + (floating && visible ? ' · 已分离' : '')
+      const labelX = port === 'front' ? 0 : x + (angle === 0 ? 57 : -57)
+      const labelY = port === 'front' ? -133 : y - 20
+      positionText(label, cx + labelX * scale, cy + labelY * scale, visible)
+    }
+  }
+  function refresh() {
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.preset === state.preset))
+    for (const lab of labs) {
+      const select = find('select-' + lab)
+      const other = labs.find(id => id !== lab)
+      for (const option of select.options) {
+        const occupied = option.value !== 'free' && option.value === state[other]
+        option.disabled = occupied
+        option.textContent = ports[option.value] + (occupied ? '（' + names[other] + '占用）' : '')
+      }
+      select.value = state[lab]
+    }
+    const describe = lab => names[lab] + (state[lab] === 'free' ? '未连接' : '连接' + ports[state[lab]])
+    const detail = labs.map(describe).join('，') + '。'
+    find('note').textContent = state.preset ? presets[state.preset].note : '自由试拼 · ' + detail
+    find('description').textContent = '天和核心舱的平面连接示意。' + detail
+    draw()
+  }
+  function restore(saved) {
+    const value = saved?.modelContent
+    if (!value || value.diagram !== 'tiangong-plan-1') return
+    if (Object.hasOwn(presets, value.preset)) state = snapshot(value.preset)
+    else if (value.preset === null && labs.every(lab => Object.hasOwn(ports, value[lab]))
+        && (value.wentian === 'free' || value.wentian !== value.mengtian)) {
+      state = { preset: null, wentian: value.wentian, mengtian: value.mengtian }
+    } else return
+    refresh()
+  }
+  function save() {
+    if (window.openai?.setWidgetState) {
+      window.openai.setWidgetState({ modelContent: { diagram: 'tiangong-plan-1', ...state }, privateContent: null }).catch(() => {})
+    }
+  }
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      state = snapshot(button.dataset.preset)
+      refresh()
+      save()
+    })
+  }
+  for (const lab of labs) {
+    const select = find('select-' + lab)
+    for (const [port, label] of Object.entries(ports)) select.add(new Option(label, port))
+    select.addEventListener('change', () => {
+      if (select.selectedOptions[0]?.disabled) return refresh()
+      state = { ...state, preset: null, [lab]: select.value }
+      refresh()
+      save()
+    })
+  }
+  refresh()
+  restore(window.openai?.widgetState)
+  window.addEventListener('openai:set_globals', event => restore(event.detail?.globals?.widgetState))
+  new ResizeObserver(draw).observe(svg)
+})()
+</script>

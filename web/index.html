@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>中国空间站 · 构型预览</title>
+  <style>
+    body { margin: 0; color: #edf3fa; background: #101721; font: 1rem/1.5 system-ui, sans-serif; }
+    main { height: 100dvh; display: grid; grid-template-rows: 1fr auto; }
+    canvas { display: block; width: 100%; height: 100%; min-height: 0; touch-action: none; }
+    footer { padding: .6rem 1rem; display: grid; gap: .5rem; }
+    .toolbar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+    select { font: inherit; min-height: 44px; }
+    #selection-status { color: #b9ddff; }
+    button { min-height: 44px; padding-inline: .9rem; }
+    button[aria-pressed="true"] { font-weight: bold; outline: 2px solid #72bcff; }
+    a { color: #a5d7ff; }
+  </style>
+</head>
+<body>
+  <main>
+    <canvas id="view" aria-label="中国空间站三维外观。点按舱体或太阳翼选择舱段，拖动环绕，滚轮或双指缩放"></canvas>
+    <footer>
+      <div class="toolbar">
+        <button value="inline" disabled>一字</button>
+        <button value="elbow" disabled>L 字</button>
+        <button value="tee" disabled>T 字</button>
+        <span id="status" role="status">正在加载三舱模型…</span>
+        <a href="./tiangong/README.txt">模型署名</a>
+      </div>
+      <div class="toolbar">
+        <label for="module-select">舱段</label>
+        <select id="module-select" disabled><option value="">未选择</option></select>
+        <output id="selection-status" for="module-select" aria-live="polite">点选舱体或太阳翼</output>
+      </div>
+    </footer>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

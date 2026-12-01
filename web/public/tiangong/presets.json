@@ -1,0 +1,73 @@
+{
+  "inline": {
+    "date": "2022-07-25",
+    "Wentian": {
+      "visible": true,
+      "translation": [
+        0,
+        16.6,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -0.7071067811865476,
+        0.7071067811865476
+      ]
+    },
+    "Mengtian": {
+      "visible": false
+    }
+  },
+  "elbow": {
+    "date": "2022-09-30",
+    "Wentian": {
+      "visible": true,
+      "translation": [
+        -1.66,
+        14.4,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "Mengtian": {
+      "visible": false
+    }
+  },
+  "tee": {
+    "date": "2022-11-03",
+    "Wentian": {
+      "visible": true,
+      "translation": [
+        -1.66,
+        14.4,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "Mengtian": {
+      "visible": true,
+      "translation": [
+        1.66,
+        14.4,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  }
+}
