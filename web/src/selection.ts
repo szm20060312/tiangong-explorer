@@ -82,7 +82,9 @@ export function bindModuleSelection(
     for (const group of visibleGroups) group.updateWorldMatrix(true, true)
     ray.setFromCamera(ndc, camera)
     const hit = ray.intersectObjects(visibleGroups, true)[0]
-    select(hit ? parts.get(hit.object)?.owner ?? null : null)
+    let picked: THREE.Object3D | null = hit?.object ?? null
+    while (picked && !ids.some(id=>groups[id]===picked)) picked=picked.parent
+    select(ids.find(id=>groups[id]===picked) ?? null)
   })
 
   return function updateConnections(next: Link[]) {

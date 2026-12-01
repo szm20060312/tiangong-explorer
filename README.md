@@ -16,6 +16,14 @@
 
 ## 第一次运行
 
+**当前装配练习。** 打开“装配工具”，在舱段列表选择问天，点击“分离”。沿 X 轴移动后，选择天和前向端口，点击“预览对接”查看青色姿态，再确认。自动对齐会尝试四个滚转方向避开其他舱段的太阳翼。需要复位时直接点“T 字”。游离组合可用轴手柄拖动或按钮精调。
+
+在 `web/` 执行 `npm.cmd test` 验证端口解算、占用和自由组合。安装 Playwright Chromium（`npx.cmd playwright install chromium`）后，运行 `npm.cmd run test:browser` 验证生产构建。也可用 `CHROME_PATH` 指定本机 Chrome 可执行文件。
+
+在页面网址后加 `?benchmark=1` 可记录当前设备的三轮环绕帧时。保持页面在前台，下载记录并另记设备型号、电源模式。真实设备数据与自动化窄屏测试分别保存。
+
+**舱口近景。** 选中舱段，在装配工具里点“近看接口”。接近时按需载入密封圈、螺栓、舱门和把手，移远后切回外观模型。端面是教学示意，可用 Blender 4.5 LTS 从项目根目录运行 `blender --background --factory-startup --python art/build_hatch.py` 重新生成。[Blender 建模脚本](art/build_hatch.py)
+
 本节的验收动作是用鼠标环绕整站，依次点“一字”“L 字”“T 字”，看问天换口和梦天出现。桌面浏览器需支持 WebGL 2。示例以 Node.js 26 LTS、Three.js r187 和 Windows PowerShell 为基线。第一次安装需要联网，模型和贴图都放在项目本地。[Node.js 版本说明](https://nodejs.org/en/about/previous-releases) · [Vite 入门](https://vite.dev/guide/)
 
 **运行当前项目。** 在项目根目录打开 PowerShell，执行以下命令，再打开终端显示的网址。当前工作区已安装依赖。在另一台电脑上首次运行时，先在 `web/` 执行 `npm.cmd ci`。下文三步供在空目录复现最初的构型预览。学习点选时请直接使用当前项目里的源码。

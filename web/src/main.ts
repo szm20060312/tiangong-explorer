@@ -3,6 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { bindModuleSelection } from './selection'
 import { assemblyEditor } from './assembly'
+import { setupBenchmark } from './benchmark'
+import { installHatches } from './hatches'
 import { anchorFrames, moduleIds, solve, type Layout, type PresetId } from './layout'
 
 const status = document.querySelector<HTMLElement>('#status')!
@@ -78,6 +80,7 @@ async function start() {
   }
   const editor=assemblyEditor(findGroup('Station'),groups,frames,controls,canvas,renderLayout)
   const updateConnections=bindModuleSelection(canvas,camera,groups,editor.select,editor.pickingEnabled)
+  const updateHatches=installHatches(groups,frames,controls,renderer,assets,editor.inspect)
   editor.show('tee')
   for (const button of buttons) {
     button.disabled = false
@@ -85,7 +88,17 @@ async function start() {
   }
   renderer.setAnimationLoop(() => {
     controls.update()
+    updateHatches()
     renderer.render(scene, camera)
   })
+  renderer.render(scene,camera)
+  performance.mark('station-first-frame')
+  setupBenchmark(renderer,controls)
 }
-start().catch(error => { status.textContent = '加载失败。' + String(error) })
+start().catch(error => {
+  status.textContent = '加载失败。' + String(error)
+  const retry=document.createElement('button')
+  retry.textContent='重新加载'
+  retry.onclick=()=>location.reload()
+  status.after(retry)
+})

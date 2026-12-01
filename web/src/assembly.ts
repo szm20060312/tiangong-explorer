@@ -21,6 +21,7 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
   station.add(ghost,handle,gizmo.getHelper())
   let state=preset('tee'), selected:ModuleId|null=null
   let draft:Layout|null=null
+  let inspecting=false
   function cancel() {
     ghost.clear()
     draft=null
@@ -50,7 +51,7 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
     for (const id of ['minus','plus','rotate']) btn(id).disabled=!root
     if (!gizmo.dragging) {
       gizmo.detach()
-      if (!panel.hidden && root) {
+      if (!panel.hidden && root && !inspecting) {
         matrix(state.roots[root]!).decompose(handle.position,handle.quaternion,handle.scale)
         gizmo.attach(handle)
       }
@@ -141,6 +142,7 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
       refresh()
     },
     show(id:PresetId) {commit(preset(id),'已载入历史构型')},
+    inspect(active:boolean) { inspecting=active;refresh() },
     pickingEnabled:()=>!gizmo.dragging && (!gizmo.enabled || !gizmo.object || !gizmo.axis),
   }
 }

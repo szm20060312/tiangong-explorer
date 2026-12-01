@@ -48,3 +48,44 @@ for (const width of [1080,390]) test('分离、换口、取消预览、确认与
   await page.getByRole('button',{name:'T 字',exact:true}).click()
   await expect(page.locator('#selection-status')).toContainText('问天侧停泊口')
 })
+
+test('触控点选、取出缺席舱及键盘取消待接姿态', async ({browser})=>{
+  const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:390,height:844}})
+  try {
+    const page=await context.newPage()
+    await page.goto('http://127.0.0.1:5185/')
+    await page.getByRole('button',{name:'一字',exact:true}).tap()
+    await page.locator('#tools').tap()
+    await page.locator('#take-out').tap()
+    await page.locator('#module-select').selectOption('Mengtian')
+    await expect(page.locator('#selection-status')).toContainText('尚未连接')
+    await page.locator('#target-port').selectOption('Tianhe/mengtianSide')
+    await page.locator('#preview').tap()
+    await expect(page.locator('#confirm')).toBeEnabled()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#confirm')).toBeDisabled()
+    await page.locator('#preview').tap()
+    await page.locator('#confirm').tap()
+    await expect(page.locator('#selection-status')).toContainText('梦天侧停泊口')
+  } finally {await context.close()}
+})
+
+test('接口近景按需加载并可返回整站',async({page})=>{
+  const errors:string[]=[]
+  const models:string[]=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('response',r=>{if(r.url().endsWith('/hatch.glb')) models.push(String(r.status()))})
+  await page.goto('/')
+  await page.locator('#module-select').selectOption('Wentian')
+  expect(models).toEqual([])
+  await page.locator('#tools').click()
+  await page.locator('#detach').click()
+  await page.locator('#minus').click()
+  await page.locator('#minus').click()
+  await page.locator('#inspect').click()
+  await expect.poll(()=>models).toEqual(['200'])
+  await expect(page.locator('#overview')).toBeVisible()
+  await page.locator('#overview').click()
+  await expect(page.locator('#overview')).toBeHidden()
+  expect(errors).toEqual([])
+})

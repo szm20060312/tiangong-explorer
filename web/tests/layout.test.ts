@@ -47,3 +47,19 @@ test('detach preserves pose, releases interface, and refuses double booking',()=
   overlap.set('Wentian',new Matrix4().makeTranslation(6,6,0))
   assert(collides(overlap,new Set(['Wentian'])))
 })
+
+test('two free laboratories form one movable component and can split at either end',()=>{
+  const noWentian=detach(preset('tee'),'Tianhe/wentianSide',frames)
+  const loose=detach(noWentian,'Tianhe/mengtianSide',frames)
+  const paired=connect(loose,'Wentian/dock','Mengtian/dock',0)
+  assert.deepEqual(Object.keys(paired.roots).sort(),['Tianhe','Wentian'])
+  const before=solve(paired,frames)
+  const root=paired.roots.Wentian!
+  const moved=solve({...paired,roots:{...paired.roots,Wentian:{
+    ...root,translation:[root.translation[0]+4,root.translation[1],root.translation[2]],
+  }}},frames)
+  for(const id of ['Wentian','Mengtian'] as const)
+    assert(Math.abs(moved.get(id)!.elements[12]-before.get(id)!.elements[12]-4)<1e-7)
+  assert.equal(moved.get('Tianhe')!.elements[12],0)
+  assert.equal(Object.keys(detach(paired,'Mengtian/dock',frames).roots).length,3)
+})
