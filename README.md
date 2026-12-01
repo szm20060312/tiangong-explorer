@@ -4,6 +4,8 @@
 
 [打开公开网站](https://szm20060312.github.io/tiangong-explorer/) · [真实设备性能记录入口](https://szm20060312.github.io/tiangong-explorer/?benchmark=1)
 
+[版本验收与恢复说明](docs/发布验收.md) · [三舱还原范围与资料缺口](docs/舱内还原清单.md)
+
 | 想做的事 | 从哪里开始 |
 | --- | --- |
 | 安排接下来半年的学习和开发 | [24 周开发路线图](docs/开发路线图.md) |

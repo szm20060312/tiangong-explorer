@@ -1,0 +1,38 @@
+{
+  "device": "vivo X100",
+  "source": "User-supplied physical phone measurement",
+  "date": "2026-12-01T14:05:55.24Z",
+  "browser": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36",
+  "gpu": "ANGLE (ARM, Mali-G720-Immortalis MC12, OpenGL ES 3.2)",
+  "width": 360,
+  "height": 334,
+  "pixelRatio": 1.5,
+  "firstFrameMs": 386.20000000298023,
+  "networkProfile": "Unrecorded",
+  "runs": [
+    {
+      "frames": 1805,
+      "p95Ms": 16.799999999999272,
+      "draws": 7,
+      "triangles": 43475,
+      "geometries": 7,
+      "textures": 8
+    },
+    {
+      "frames": 1805,
+      "p95Ms": 16.80000000000291,
+      "draws": 7,
+      "triangles": 43475,
+      "geometries": 7,
+      "textures": 8
+    },
+    {
+      "frames": 1805,
+      "p95Ms": 16.80000000000291,
+      "draws": 7,
+      "triangles": 43475,
+      "geometries": 7,
+      "textures": 8
+    }
+  ]
+}

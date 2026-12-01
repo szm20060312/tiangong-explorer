@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-01T14:06:42.301Z",
+  "device": null,
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "width": 1280,
+  "height": 574,
+  "pixelRatio": 1,
+  "firstFrameMs": 1488,
+  "runs": [
+    {
+      "frames": 4801,
+      "p95Ms": 6.400000000001455,
+      "draws": 7,
+      "triangles": 43475,
+      "geometries": 7,
+      "textures": 8
+    },
+    {
+      "frames": 4801,
+      "p95Ms": 6.400000000001455,
+      "draws": 7,
+      "triangles": 43475,
+      "geometries": 7,
+      "textures": 8
+    },
+    {
+      "frames": 4801,
+      "p95Ms": 6.400000000008731,
+      "draws": 7,
+      "triangles": 43475,
+      "geometries": 7,
+      "textures": 8
+    }
+  ],
+  "platform": "Windows_NT 10.0.26300",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13980HX",
+  "profile": "Built static site, desktop headless Chrome, 10 Mbps, 100 ms, cold cache"
+}
