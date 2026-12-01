@@ -15,6 +15,7 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
   const ports=Object.keys(frames) as Port[]
   const ghost=new THREE.Group()
   const tint=new THREE.MeshBasicMaterial({color:0x65e8ff,transparent:true,opacity:.38,depthWrite:false})
+  const previewModels = new Map<ModuleId, THREE.Object3D>()
   const handle=new THREE.Group()
   const gizmo=new TransformControls(orbit.object,canvas)
   gizmo.setSize(.65)
@@ -116,8 +117,15 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
     cancel()
     const {next,mobile,positions}=propose()
     for (const id of mobile) {
-      const copy=groups[id].clone()
-      copy.traverse(o=>{if (o instanceof THREE.Mesh) o.material=tint})
+      let copy = previewModels.get(id)
+      if (!copy) {
+        copy = groups[id].clone()
+        copy.traverse(object => {
+          if (object instanceof THREE.Mesh) object.material = tint
+          if (object.name.startsWith('Surface_')) object.visible = false
+        })
+        previewModels.set(id, copy)
+      }
       positions.get(id)!.decompose(copy.position,copy.quaternion,copy.scale)
       ghost.add(copy)
     }

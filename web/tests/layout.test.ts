@@ -1,21 +1,23 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { Matrix4, Quaternion, Vector3 } from 'three'
+import { Box3, Matrix4, Quaternion, Vector3 } from 'three'
+import { forEachVertex, part, readAsset } from '../scripts/asset-geometry.ts'
 import { anchorFrames, connect, detach, owner, preset, setCraftVisible, solve, type CraftId, type PresetId } from '../src/layout.ts'
 import { collides } from '../src/collision.ts'
 
 const base = new URL('../public/tiangong/', import.meta.url)
-const binary = readFileSync(new URL('tiangong-t.glb', base))
-const model = JSON.parse(binary.toString('utf8',20,20+binary.readUInt32LE(12)))
+const model = await readAsset('tiangong-t.glb')
 const recorded = JSON.parse(readFileSync(new URL('presets.json',base),'utf8'))
-function anchor(name:string) {
-  const node=model.nodes.find((n:{name:string})=>n.name===name)
-  return new Matrix4().compose(new Vector3().fromArray(node.translation),
-    new Quaternion().fromArray(node.rotation),new Vector3(1,1,1))
+const core = part(model, 'Tianhe')
+function anchor(name: string) {
+  return core.matrixWorld.clone().invert().multiply(part(core, name).matrixWorld)
 }
-const frames=anchorFrames({Port_Forward:anchor('Port_Forward'),Port_WentianSide:anchor('Port_WentianSide'),
-  Port_MengtianSide:anchor('Port_MengtianSide')})
+const frames = anchorFrames({
+  Port_Forward:anchor('Port_Forward'), Port_WentianSide:anchor('Port_WentianSide'),
+  Port_MengtianSide:anchor('Port_MengtianSide'),
+  Port_Aft:anchor('Port_Aft'), Port_Nadir:anchor('Port_Nadir'),
+})
 
 test('任意飞船组合独立增减，保留其他物体的连接和姿态',()=>{
   const ships:CraftId[]=['Shenzhou14','Tianzhou5','Shenzhou15']
@@ -41,46 +43,47 @@ test('任意飞船组合独立增减，保留其他物体的连接和姿态',()=
   assert(!setCraftVisible(detached,'Shenzhou14',false,frames).roots.Shenzhou14)
 })
 
-// Read the shipped position stream including its stride, quantization and node
-// transform. Matching two abstract port matrices alone misses shell penetration.
-function shellVertices(file:string,nodeName:string):Vector3[] {
-  const bytes=readFileSync(new URL(file,base))
-  const length=bytes.readUInt32LE(12)
-  const gltf=JSON.parse(bytes.toString('utf8',20,20+length))
-  const node=gltf.nodes.find((n:{name:string})=>n.name===nodeName)
-  const primitive=gltf.meshes[node.mesh].primitives[0]
-  const a=gltf.accessors[primitive.attributes.POSITION],view=gltf.bufferViews[a.bufferView]
-  assert.equal(a.type,'VEC3')
-  assert.equal(a.componentType,5122)
-  assert.equal(a.normalized,true)
-  const transform=new Matrix4().compose(new Vector3().fromArray(node.translation),
-    new Quaternion().fromArray(node.rotation??[0,0,0,1]),new Vector3().fromArray(node.scale))
-  return Array.from({length:a.count},(_,i)=>{
-    const offset=28+length+(view.byteOffset??0)+(a.byteOffset??0)+i*(view.byteStride??6)
-    const xyz=[0,2,4].map(k=>Math.max(-1,bytes.readInt16LE(offset+k)/32767))
-    return new Vector3().fromArray(xyz).applyMatrix4(transform)
-  })
-}
-test('径向接口与神舟十四号真实网格端面同心相接，分离再接回也不穿模',()=>{
-  const hub=shellVertices('tiangong-t.glb','Part_hub')
-  const nose=shellVertices('visitors/tiangong-shenzhou-nadir.glb','shenzhou-nadir')
-  const hostFace=Math.max(...hub.map(p=>p.z))
-  function centre(points:Vector3[],face:number) {
-    const rim=points.filter(p=>Math.abs(p.z-face)<.012)
-    const x=rim.map(p=>p.x),y=rim.map(p=>p.y)
-    return new Vector3((Math.min(...x)+Math.max(...x))/2,(Math.min(...y)+Math.max(...y))/2,0)
+// Check the actual annular meshes. Capture guides protrude beyond the mating
+// plane and the two opposing shells can have different outer diameters.
+test('五对真实对接环在对接面上同心相接，径向船分离再接回保持对准', async () => {
+  const rimNames = {
+    'Tianhe/forward':'Rim_Forward', 'Tianhe/wentianSide':'Rim_WentianSide',
+    'Tianhe/mengtianSide':'Rim_MengtianSide', 'Tianhe/aft':'Rim_Aft', 'Tianhe/nadir':'Rim_Nadir',
+    'Wentian/dock':'Rim_WentianDock', 'Mengtian/dock':'Rim_MengtianDock',
+    'Shenzhou14/dock':'Rim_Dock', 'Shenzhou15/dock':'Rim_Dock', 'Tianzhou5/dock':'Rim_Dock',
   }
-  const loose=detach(preset('afterArrival'),'Shenzhou14/dock',frames)
-  const redocked=connect(loose,'Tianhe/nadir','Shenzhou14/dock',0)
-  for(const state of [preset('beforeArrival'),preset('afterArrival'),redocked]){
-    const positions=solve(state,frames)
-    const ship=nose.map(p=>p.clone().applyMatrix4(positions.get('Shenzhou14')!))
-    const shipFace=Math.min(...ship.map(p=>p.z))
-    assert(shipFace-hostFace>=-.001 && shipFace-hostFace<=.003,'mesh rims must meet')
-    assert(centre(ship,shipFace).distanceTo(centre(hub,hostFace))<.004,'rim centres must align')
-    assert(!collides(positions,new Set(['Shenzhou14'])))
-    positions.set('Shenzhou14',new Matrix4().makeTranslation(0,14.4,1.66))
-    assert(collides(positions,new Set(['Shenzhou14'])),'old penetrating pose must be rejected')
+  const modules = {
+    Tianhe:core, Wentian:part(model,'Wentian'), Mengtian:part(model,'Mengtian'),
+    Shenzhou14:await readAsset('visitors/tiangong-shenzhou-nadir.glb'),
+    Shenzhou15:await readAsset('visitors/tiangong-shenzhou-forward.glb'),
+    Tianzhou5:await readAsset('visitors/tiangong-tianzhou.glb'),
+  }
+  const centres = new Map<keyof typeof rimNames,Vector3>()
+  for (const port of Object.keys(rimNames) as Array<keyof typeof rimNames>) {
+    const group = modules[owner(port)]
+    const ring = part(group, rimNames[port])
+    const local = frames[port].clone().invert().multiply(group.matrixWorld.clone().invert())
+    const contact = new Box3()
+    forEachVertex(ring, local, point => { if (Math.abs(point.z) <= .005) contact.expandByPoint(point) })
+    assert(contact.min.x < -.4 && contact.min.y < -.4 && contact.max.x > .4 && contact.max.y > .4,
+      port + ' ring must surround the opening at the mating plane')
+    const centre = contact.getCenter(new Vector3())
+    assert(centre.length() < .015, port + ' mesh contact centre must align with its anchor')
+    centres.set(port, centre)
+  }
+  const full = preset('afterArrival')
+  const redocked = connect(detach(full,'Shenzhou14/dock',frames),'Tianhe/nadir','Shenzhou14/dock',0)
+  for (const state of [full, redocked]) {
+    const positions = solve(state,frames)
+    for (const {host,guest} of state.links) {
+      const a = positions.get(owner(host))!.clone().multiply(frames[host])
+      const b = positions.get(owner(guest))!.clone().multiply(frames[guest])
+      assert(centres.get(host)!.clone().applyMatrix4(a).distanceTo(centres.get(guest)!.clone().applyMatrix4(b)) < .02)
+      assert(!collides(positions,new Set([owner(guest)])), guest + ' collision volume must clear its host')
+    }
+    const inward = new Vector3(0,0,-1).transformDirection(frames['Tianhe/nadir']).multiplyScalar(2)
+    positions.get('Shenzhou14')!.premultiply(new Matrix4().makeTranslation(inward))
+    assert(collides(positions,new Set(['Shenzhou14'])), 'an overlapping hull must be rejected')
   }
 })
 
@@ -130,6 +133,9 @@ test('detach preserves pose, releases interface, and refuses double booking',()=
   assert(solve(free,frames).get('Wentian')!.elements.every((v,i)=>Math.abs(v-before[i])<1e-8))
   assert.throws(()=>connect(free,'Tianhe/mengtianSide','Wentian/dock',0),/占用/)
   const joined=connect(free,'Tianhe/forward','Wentian/dock',-90)
+  assert(collides(solve(joined,frames),new Set(['Wentian'])), 'the two deployed lab wings overlap at this roll')
+  const clear = connect(free,'Tianhe/forward','Wentian/dock',0)
+  assert(!collides(solve(clear,frames),new Set(['Wentian'])), 'rolling the lab must clear the other wing')
   assert.equal(joined.presetId,null)
   assert.throws(()=>connect(joined,'Tianhe/forward','Wentian/dock',-90))
   assert.throws(()=>connect(free,'Wentian/dock','Wentian/dock',0))

@@ -1,5 +1,17 @@
 import { test, expect } from '@playwright/test'
-import { PerspectiveCamera,Vector3 } from 'three'
+import { Box3, PerspectiveCamera, Raycaster, Vector3 } from 'three'
+import { readFileSync } from 'node:fs'
+import { part, readAsset } from '../../scripts/asset-geometry.ts'
+
+function overviewCamera(width: number, height: number) {
+  const aspect = width / height
+  const camera = new PerspectiveCamera(42, aspect, .1, 500)
+  const target = new Vector3(0, 14, 0)
+  camera.position.copy(target).addScaledVector(new Vector3(.38,.35,-1).normalize(),90/Math.min(1,aspect))
+  camera.lookAt(target)
+  camera.updateMatrixWorld()
+  return camera
+}
 
 test('翼片点选、环绕、历史切换和隐藏舱选择', async ({ page }) => {
   await page.goto('./')
@@ -7,9 +19,19 @@ test('翼片点选、环绕、历史切换和隐藏舱选择', async ({ page }) 
   await expect(menu).toBeEnabled()
   const canvas = page.locator('#view')
   const box = (await canvas.boundingBox())!
-  // Reference point on Wentian’s outer wing in the initial T view.
-  const x = box.x + box.width / 2 + .235 * box.height
-  const y = box.y + .17 * box.height
+  const camera = overviewCamera(box.width, box.height)
+  const station = await readAsset('tiangong-t.glb')
+  const wing = part(station, 'Part_wentian_arrays')
+  const bounds = new Box3().setFromObject(wing, true)
+  const aim = bounds.getCenter(new Vector3())
+  aim.x -= .25 * (bounds.max.x - bounds.min.x)
+  aim.y += .3 * (bounds.max.y - bounds.min.y)
+  const ray = new Raycaster(camera.position, aim.sub(camera.position).normalize())
+  const [wingHit] = ray.intersectObject(wing)
+  expect(wingHit, 'screen target intersects the actual solar array').toBeDefined()
+  const hit = wingHit.point.project(camera)
+  const x = box.x + (hit.x + 1) * box.width / 2
+  const y = box.y + (1 - hit.y) * box.height / 2
   await page.mouse.click(x, y)
   await expect(menu).toHaveValue('Wentian')
   await page.mouse.move(x, y)
@@ -71,23 +93,25 @@ test('触控点选、取出缺席舱及键盘取消待接姿态', async ({browse
   } finally {await context.close()}
 })
 
-test('接口近景按需加载并可返回整站',async({page})=>{
+test('近看原作对接环并返回整站视野',async({page})=>{
   const errors:string[]=[]
-  const models:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
-  page.on('response',r=>{if(r.url().endsWith('/hatch.glb')) models.push(String(r.status()))})
   await page.goto('./')
   await page.locator('#module-select').selectOption('Wentian')
-  expect(models).toEqual([])
   await page.locator('#tools').click()
   await page.locator('#detach').click()
   await page.locator('#minus').click()
   await page.locator('#minus').click()
+  const wide = await page.locator('#view').screenshot()
   await page.locator('#inspect').click()
-  await expect.poll(()=>models).toEqual(['200'])
   await expect(page.locator('#overview')).toBeVisible()
+  await expect(page.locator('#operation')).toContainText('原作对接环')
+  const close = await page.locator('#view').screenshot()
+  expect(close.equals(wide)).toBe(false)
   await page.locator('#overview').click()
   await expect(page.locator('#overview')).toBeHidden()
+  const restored = await page.locator('#view').screenshot()
+  expect(restored.equals(close)).toBe(false)
   expect(errors).toEqual([])
 })
 
@@ -97,12 +121,9 @@ test('拖动平移手柄，太阳翼随问天移动',async({page})=>{
   await page.locator('#tools').click()
   await page.locator('#detach').click()
   const box=(await page.locator('#view').boundingBox())!
-  const aspect=box.width/box.height
-  const camera=new PerspectiveCamera(42,aspect,.1,500)
-  const center=new Vector3(0,14,0)
-  camera.position.copy(center).addScaledVector(new Vector3(.38,.35,-1).normalize(),90/Math.min(1,aspect))
-  camera.lookAt(center);camera.updateMatrixWorld()
-  const root=new Vector3(-1.66,14.4,0)
+  const camera = overviewCamera(box.width, box.height)
+  const poses = JSON.parse(readFileSync(new URL('../../public/tiangong/presets.json', import.meta.url), 'utf8'))
+  const root = new Vector3().fromArray(poses.tee.Wentian.translation)
   const size=root.distanceTo(camera.position)*1.9*Math.tan(21*Math.PI/180)*.65/4
   const point=root.clone().add(new Vector3(size*.48,0,0)).project(camera)
   const x=box.x+(point.x+1)*box.width/2, y=box.y+(1-point.y)*box.height/2

@@ -1,0 +1,55 @@
+{
+  "source": "tianGong",
+  "creator": "w29572227",
+  "sourceUrl": "https://sketchfab.com/3d-models/tiangong-aca22b1dd6d242c1ae7b88de2f483b77",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "This work is based on \"tianGong\" (https://sketchfab.com/3d-models/tiangong-aca22b1dd6d242c1ae7b88de2f483b77) by w29572227 (https://sketchfab.com/w29572227) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "archiveBytes": 54894131,
+  "sha256": "58363F779689BCF3AB9B8EA8C5BE824DCC5235558F076A77A138E4149E5F3B7A",
+  "validatedAt": "2026-12-02T01:46:20.8685756+08:00",
+  "stage": "Direct import of unmodified scene.gltf before module calibration",
+  "runtime": "Three.js 0.187.0 / GLTFLoader / OrbitControls",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "chrome": "158.0.8127.88",
+  "viewport": [
+    1360,
+    850
+  ],
+  "geometry": {
+    "nodes": 1268,
+    "meshes": 682,
+    "triangles": 4425408,
+    "materials": 54,
+    "textures": 1
+  },
+  "orbitStart": {
+    "eye": [
+      8.495089975007176,
+      4.401636718230873,
+      6.862747129751198
+    ],
+    "distance": 12.109278220637606
+  },
+  "orbitAfterDrag": {
+    "eye": [
+      -0.06462536787292515,
+      5.203431177846044,
+      10.529095993645093
+    ],
+    "distance": 12.109278220637604
+  },
+  "orbitAfterWheel": {
+    "eye": [
+      -0.0638448027267043,
+      3.6300767666324734,
+      7.62979429787023
+    ],
+    "distance": 8.810582260763438
+  },
+  "comparison": "Checked against the original Sketchfab viewer. Matching laboratory and core arrangement, two Shenzhou and one Tianzhou, array panel geometry, masts, and cabin markings.",
+  "images": [
+    "original-source-overview.png",
+    "original-source-detail.png"
+  ]
+}

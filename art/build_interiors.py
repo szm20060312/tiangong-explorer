@@ -1,10 +1,15 @@
 """Generate original teaching interiors in Blender. X is transverse, +Y is longitudinal, Z is up."""
 from pathlib import Path
 from math import pi, sin, cos, tau
+import json
+import sys
 import bpy
 
 DEST = Path(__file__).resolve().parents[1] / 'web/public/tiangong/interior'
 DEST.mkdir(parents=True, exist_ok=True)
+poses = json.loads((DEST.parent / 'presets.json').read_text(encoding='utf-8'))
+side_ports = {sign: poses['tee'][lab]['translation']
+              for sign, lab in [(-1, 'Wentian'), (1, 'Mengtian')]}
 
 def make_room(name, length):
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -56,10 +61,11 @@ def make_room(name, length):
         o=bpy.context.object;o.data.body=text;o.data.size=.092;o.data.extrude=.0004
         o.rotation_euler=(pi/2,0,-sign*pi/2)
         o.data.materials.append(mats['panel']);bpy.ops.object.convert(target='MESH')
-    width=1.66
     start=.65 if name=='Tianhe' else 0
+    sides = {s: side_ports[s][0] if name=='Tianhe' else s*1.66 for s in [-1,1]}
     for height in (-1.43,1.43):
-        block('Pressure liner',(0,(length+start)/2,height),(3.36,length-start,.06),'panel')
+        block('Pressure liner',((sides[-1]+sides[1])/2,(length+start)/2,height),
+              (sides[1]-sides[-1]+.04,length-start,.06),'panel')
     bays=range(int(start),int(length)+1)
     for i in bays:
         lo=max(start,i);hi=min(length,i+1)
@@ -71,10 +77,11 @@ def make_room(name, length):
             block('Corner duct',(sign*1.5,s,1.27),(.29,hi-lo,.24),'ivory',.025)
             spans=[(lo,hi)]
             if name=='Tianhe':
-                spans=[(lo,min(hi,13.51)),(max(lo,15.29),hi)]
+                dock_y = side_ports[sign][1]
+                spans=[(lo,min(hi,dock_y-.89)),(max(lo,dock_y+.89),hi)]
             for a,b in spans:
                 if b>a:
-                    block('Wall panel',(sign*width,(a+b)/2,0),(.07,b-a,2.8),'panel')
+                    block('Wall panel',(sides[sign],(a+b)/2,0),(.07,b-a,2.8),'panel')
             angled=block('Lower equipment chase',(sign*1.52,s,-1.25),(.32,hi-lo,.14),'liner',.018)
             angled.rotation_euler.y=-sign*pi/4
             if i%2==0:
@@ -181,5 +188,7 @@ def make_room(name, length):
         bpy.ops.object.join();bpy.context.object.name=name+'_'+key
     bpy.ops.export_scene.gltf(filepath=str(DEST/(name+'.glb')),export_format='GLB')
 
-for module,length in [('Tianhe',16.6),('Wentian',13.6),('Mengtian',14.2)]:
-    make_room(module,length)
+lengths = {'Tianhe': poses['inline']['Wentian']['translation'][1], 'Wentian': 13.6, 'Mengtian': 14.2}
+modules = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else list(lengths)
+for module in modules:
+    make_room(module,lengths[module])

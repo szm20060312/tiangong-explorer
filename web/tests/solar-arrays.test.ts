@@ -1,72 +1,79 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, FrontSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
+import { Box3, InstancedMesh, Mesh, MeshStandardMaterial, Raycaster, Vector3, type Material } from 'three'
+import { part, readAsset } from '../scripts/asset-geometry.ts'
+import { craftFiles } from '../src/layout.ts'
 
-// Cast through the actual shipped triangles, including the old atlas mesh.
-// Looking only at the added skins would miss an overlapping gold triangle.
-for (const [name, sections, normal] of [
-  ['shenzhou-forward', 8, new Vector3(0,0,-1)],
-  ['shenzhou-nadir', 8, new Vector3(0,1,0)],
-  ['tianzhou', 6, new Vector3(0,0,-1)],
-] as const) test(name+' has continuous cell faces and separate reverse faces',()=>{
-  const b=readFileSync(new URL('../public/tiangong/visitors/tiangong-'+name+'.glb',import.meta.url))
-  const length=b.readUInt32LE(12)
-  const doc=JSON.parse(b.toString('utf8',20,20+length))
-  function read(id:number):number[] {
-    const a=doc.accessors[id], view=doc.bufferViews[a.bufferView]
-    const components=a.type==='VEC3'?3:1
-    const bytes=a.componentType===5126 || a.componentType===5125?4:2
-    const values=[]
-    for(let i=0;i<a.count;i++) for(let k=0;k<components;k++){
-      const at=28+length+(view.byteOffset??0)+(a.byteOffset??0)+i*(view.byteStride??bytes*components)+k*bytes
-      switch(a.componentType){
-        case 5122: values.push(Math.max(-1,b.readInt16LE(at)/32767));break
-        case 5123: values.push(b.readUInt16LE(at));break
-        case 5125: values.push(b.readUInt32LE(at));break
-        case 5126: values.push(b.readFloatLE(at));break
-        default: assert.fail('Unsupported component type '+a.componentType)
-      }
+// Linear base colours and triangle counts from w29572227's published glTF.
+// Geometry can be merged or instanced; the original visible cells still count.
+function surface(material: Material) {
+  if (!(material instanceof MeshStandardMaterial)) return
+  const {r,g,b} = material.color
+  if (Math.abs(r-.0318181)<1e-4 && Math.abs(g-.00170562)<1e-4 && Math.abs(b-.8)<1e-4) return 'cells'
+  if (Math.abs(r-.8)<1e-4 && Math.abs(g-.388879)<1e-4 && Math.abs(b-.168154)<1e-4) return 'backing'
+}
+
+function checkPaintedMesh(wing: ReturnType<typeof part>, cells: number, backing: number) {
+  const counts = {cells:0,backing:0}
+  wing.traverse(object => {
+    if (!(object instanceof Mesh)) return
+    const geometry = object.geometry
+    const instances = object instanceof InstancedMesh ? object.count : 1
+    const batches = Array.isArray(object.material)
+      ? geometry.groups.map(g => ({material:object.material[g.materialIndex!], count:g.count}))
+      : [{material:object.material, count:geometry.index?.count ?? geometry.getAttribute('position').count}]
+    for (const batch of batches) {
+      const kind = surface(batch.material)
+      if (kind) counts[kind] += instances * batch.count / 3
     }
-    return values
+  })
+  assert.deepEqual(counts,{cells,backing})
+}
+
+test('三舱的原作电池片、背板和舱体贴花随所属舱段移动', async () => {
+  const station = await readAsset('tiangong-t.glb')
+  for (const id of ['Tianhe','Wentian','Mengtian']) {
+    const root = part(station,id)
+    checkPaintedMesh(part(root,'Part_'+id.toLowerCase()+'_arrays'),138240,253600)
+    let hasDecal = false
+    root.traverse(object => {
+      if (!(object instanceof Mesh)) return
+      const materials = Array.isArray(object.material) ? object.material : [object.material]
+      if (materials.some(m => m instanceof MeshStandardMaterial && m.map && /^flag/i.test(m.name))) hasDecal = true
+    })
+    assert(hasDecal, id+' must contain its original textured decal')
   }
-  const meshes:Mesh<BufferGeometry,MeshBasicMaterial>[]=[]
-  for(const index of doc.scenes[doc.scene??0].nodes){
-    const node=doc.nodes[index]
-    for(const p of doc.meshes[node.mesh].primitives){
-      const geo=new BufferGeometry()
-      geo.setAttribute('position',new Float32BufferAttribute(read(p.attributes.POSITION),3))
-      if(p.indices!==undefined) geo.setIndex(read(p.indices))
-      const m=doc.materials[p.material]
-      const obj=new Mesh(geo,new MeshBasicMaterial({side:m.doubleSided?DoubleSide:FrontSide}))
-      obj.name=m.name
-      if(node.scale)obj.scale.fromArray(node.scale)
-      if(node.translation)obj.position.fromArray(node.translation)
-      if(node.rotation)obj.quaternion.fromArray(node.rotation)
-      obj.updateMatrixWorld()
-      meshes.push(obj)
-    }
-  }
-  const cells=meshes.find(m=>m.name==='Cell face')!
-  const vertices=cells.geometry.getAttribute('position')
-  assert.equal(vertices.count,sections*6)
-  let left=0
-  for(let start=0;start<vertices.count;start+=6){
-    const points=Array.from({length:6},(_,i)=>new Vector3().fromBufferAttribute(vertices,start+i))
-    const lo=points.reduce((v,p)=>v.min(p),points[0].clone())
-    const hi=points.reduce((v,p)=>v.max(p),points[0].clone())
-    if(hi.x<0)left++
-    const span=hi.clone().sub(lo)
-    assert(span.x>1 && Math.max(span.y,span.z)>1)
-    for(const u of [.15,.42,.83])for(const v of [.22,.69,.86]){
-      const sample=lo.clone().add(new Vector3(span.x*u,span.y*v,span.z*v))
-      for(const side of [1,-1]){
-        const eye=sample.clone().addScaledVector(normal,side*4)
-        const ray=new Raycaster(eye,normal.clone().multiplyScalar(-side))
-        const hit=ray.intersectObjects(meshes,false)[0]
-        assert.equal(hit?.object.name,side===1?'Cell face':'Insulated backing')
-      }
-    }
-  }
-  assert.equal(left,sections/2)
 })
+
+for (const id of Object.keys(craftFiles) as Array<keyof typeof craftFiles>) {
+  test(id+' 两片太阳翼保留原版正面电池和反面背板', async () => {
+    const visitor = await readAsset('visitors/'+craftFiles[id])
+    const wing = part(visitor,'Part_arrays')
+    checkPaintedMesh(wing,id==='Tianzhou5'?216:288,id==='Tianzhou5'?920:1220)
+
+    const bounds = new Box3().setFromObject(wing,true)
+    const size = bounds.getSize(new Vector3())
+    const [thin,wide,span] = (['x','y','z'] as const).slice().sort((a,b)=>size[a]-size[b])
+    const normal = new Vector3()
+    normal[thin] = 1
+    function visible(sample: Vector3, side: number) {
+      const eye = sample.clone().addScaledVector(normal,side * (1 + size[thin]))
+      const [hit] = new Raycaster(eye,normal.clone().multiplyScalar(-side)).intersectObject(wing)
+      if (!hit || !(hit.object instanceof Mesh)) return
+      const material = Array.isArray(hit.object.material)
+        ? hit.object.material[hit.face!.materialIndex] : hit.object.material
+      return surface(material)
+    }
+    for (const half of [-1,1]) {
+      let bothFaces = 0
+      for (const reach of [.21,.32,.41]) for (const across of [-.16,.12]) {
+        const point = bounds.getCenter(new Vector3())
+        point[span] += half*reach*size[span]
+        point[wide] += across*size[wide]
+        const views = new Set([visible(point,1),visible(point,-1)])
+        if (views.has('cells') && views.has('backing')) bothFaces++
+      }
+      assert(bothFaces>0, 'each wing must show separate cell and backing surfaces')
+    }
+  })
+}

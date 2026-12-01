@@ -8,7 +8,6 @@ const roomBasis = {
   Wentian:new T.Matrix4().makeRotationY(Math.PI/2),
   Mengtian:new T.Matrix4().makeRotationY(-Math.PI/2),
 }
-const length={Tianhe:16.6,Wentian:13.6,Mengtian:14.2}
 function dispose(room:T.Object3D) {
   const materials=new Set<T.Material>(), geometries=new Set<T.BufferGeometry>()
   room.traverse(o=>{if(o instanceof T.Mesh){
@@ -34,12 +33,17 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   const loader=new GLTFLoader()
   const rooms=new Map<ModuleId,T.Object3D>(), pending=new Map<ModuleId,Promise<void>>()
   const doors=new Map<Port,T.Mesh>(), open=new Set<Port>()
+  const oppositeLids=new Map<Port,T.Mesh>()
   const keys=new Set<string>()
   let generation=0, current:ModuleId|null=null, entering=false, layout:Layout
   let worlds:ReturnType<typeof solve>
   let drag:{id:number;x:number;y:number}|null=null
   const visibleRooms=new Set<ModuleId>()
   const coord=(port:Port)=>roomBasis[owner(port)].clone().invert().multiply(frames[port])
+  const endWall = {
+    Tianhe: -new T.Vector3().setFromMatrixPosition(coord('Tianhe/forward')).z - camera.near,
+    Wentian: 13.6 - .19, Mengtian: 14.2 - .19,
+  }
   const selectedPort=()=>portSelect.value as Port
   function peer(port:Port) {
     const edge=layout.links.find(e=>e.host===port || e.guest===port)
@@ -49,6 +53,13 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   function canPass(port:Port) {
     const next=peer(port)
     return !!next && open.has(port) && open.has(next) && rooms.has(owner(next))
+  }
+  function doorStatus(port:Port) {
+    const other=peer(port)
+    if (!other) return '当前端口未连接'
+    if (!open.has(port)) return '本侧舱门关闭'
+    if (!open.has(other)) return '本侧舱门已打开，对侧舱门关闭'
+    return canPass(port) ? '双侧门已打开，可以穿舱' : '正在载入邻舱'
   }
   function buildFrames(id:ModuleId,room:T.Object3D) {
     for(const p of ports.filter(p=>owner(p)===id)) {
@@ -63,6 +74,9 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       const rim=new T.Mesh(new T.TorusGeometry(.82,.055,10,64),new T.MeshStandardMaterial({color:0x778684,metalness:.35}))
       rim.position.z=-.055;frame.add(rim)
       const lid=new T.Mesh(new T.CircleGeometry(.80,64),new T.MeshStandardMaterial({color:0x99a9ad,side:T.DoubleSide}))
+      // Show the far face while the neighbouring room is closed or loading.
+      const opposite=lid.clone()
+      opposite.position.z=.045;frame.add(opposite);oppositeLids.set(p,opposite)
       lid.position.z=-.045;frame.add(lid);doors.set(p,lid)
       room.add(frame)
     }
@@ -80,7 +94,8 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     visibleRooms.add(current)
     for(const [p,lid] of doors) {
       const paired=peer(p)
-      lid.visible=!canPass(p)
+      lid.visible=!open.has(p)
+      oppositeLids.get(p)!.visible=!!paired && open.has(p) && !canPass(p)
       if(owner(p)===current && paired && canPass(p))visibleRooms.add(owner(paired))
     }
     const inv=worlds.get(current)!.clone().multiply(roomBasis[current]).invert()
@@ -119,14 +134,15 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       if(!n || !open.has(p) || !open.has(n) || rooms.has(owner(n)))continue
       void load(owner(n)).catch(()=>{
         if(epoch===generation && current===id && peer(p)===n) {
-          open.delete(n);refresh();note.value='邻舱载入失败，再次打开对侧舱门可重试'
+          open.delete(n);refresh()
+          if(selectedPort()===p) note.value='邻舱载入失败，再次打开对侧舱门可重试'
         }
       })
     }
   }
   function leave(resetView=false) {
     generation++;entering=false;current=null;drag=null;keys.clear()
-    rooms.forEach(dispose);rooms.clear();pending.clear();doors.clear()
+    rooms.forEach(dispose);rooms.clear();pending.clear();doors.clear();oppositeLids.clear()
     panel.hidden=true;button('enter').disabled=false
     onMode(false,resetView)
   }
@@ -134,6 +150,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     if(entering || current)return
     entering=true;panel.hidden=false;button('enter').disabled=true
     const epoch=generation
+    el('room-name').textContent=names.Tianhe+' · 载入中'
     note.value='正在载入天和内景'
     el('room-walk').hidden=true
     try {
@@ -143,7 +160,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       camera.position.set(0,0,-11);camera.lookAt(0,0,-15)
       el('room-walk').hidden=false;onMode(true)
       note.value='拖动环顾，W/S 前后，A/D 横移，Q/E 升降'
-    }catch{if(epoch===generation){note.value='内景加载失败，可重试或返回舱外';button('enter').disabled=false}}
+    }catch{if(epoch===generation){el('room-name').textContent=names.Tianhe+' · 加载失败';note.value='内景加载失败，可重试或返回舱外';button('enter').disabled=false}}
     finally{if(epoch===generation)entering=false}
   }
   function facePort() {
@@ -157,15 +174,18 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     const id=which==='own'?p:n
     if(open.has(id)) open.delete(id);else open.add(id)
     refresh()
+    note.value=doorStatus(p)
     const epoch=generation
     const here=current
     try{
       if(open.has(p) && open.has(n)) await load(owner(n))
       if(epoch!==generation || current!==here || peer(p)!==n)return
-      refresh();note.value=canPass(p)?'双侧门已打开，可以穿舱':'通道关闭'
+      refresh()
+      if(selectedPort()===p) note.value=doorStatus(p)
     }catch{
       if(epoch!==generation || current!==here || peer(p)!==n)return
-      open.delete(n);refresh();note.value='邻舱载入失败，再次打开对侧舱门可重试'
+      open.delete(n);refresh()
+      if(selectedPort()===p) note.value='邻舱载入失败，再次打开对侧舱门可重试'
     }
   }
   function cross(port:Port) {
@@ -184,15 +204,19 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     if(!current)return
     const old=camera.position, next=old.clone().add(delta)
     for(const p of ports.filter(p=>owner(p)===current)) {
-      const inv=coord(p).invert(), a=old.clone().applyMatrix4(inv), b=next.clone().applyMatrix4(inv)
-      if(a.z<=0 && b.z>=0 && Math.hypot(b.x,b.y)<.62 && canPass(p)) {
-        old.copy(next);cross(p);return
-      }
+      const frame = coord(p)
+      const inv = frame.clone().invert()
+      const a = old.clone().applyMatrix4(inv), b = next.clone().applyMatrix4(inv)
+      if (a.z > 0 || b.z < -1.1 || Math.hypot(b.x,b.y) >= .62) continue
+      if (b.z < 0) { old.copy(next); return }
+      if (canPass(p)) { old.copy(next); cross(p); return }
+      b.z = -.025
+      old.copy(b.applyMatrix4(frame))
+      return
     }
-    const start=current==='Tianhe'?.82:.0,end=length[current]-(current==='Tianhe'?0:.19)
-    const s=T.MathUtils.clamp(-next.z,start,end)
+    const start=current==='Tianhe'?.82:.0
+    const s=T.MathUtils.clamp(-next.z,start,endWall[current])
     let half=s<1.1 || (current==='Tianhe' && s>12)?1.43:1.04
-    if(current==='Tianhe' && Math.abs(s-14.4)<.58 && Math.abs(next.y)<.58)half=1.66
     if((current==='Wentian' && Math.abs(s-6.3)<.85)||(current==='Tianhe'&&Math.abs(s-9.6)<.85)) half=.77
     const floor=current==='Mengtian' && s>9.2 ? -.86 : -1.12
     next.set(T.MathUtils.clamp(next.x,-half,half),T.MathUtils.clamp(next.y,floor,1.12),-s)
@@ -208,13 +232,18 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   button('approach').onclick=facePort
   button('door-own').onclick=()=>void door('own');button('door-peer').onclick=()=>void door('peer')
   button('cross').onclick=()=>{if(canPass(selectedPort())){facePort();cross(selectedPort())}}
-  portSelect.onchange=refresh
+  portSelect.onchange=()=>{refresh();note.value=doorStatus(selectedPort())}
   observe.onchange=()=>{
-    if(!current || !observe.value)return
+    if(!current)return
+    const source=el<HTMLAnchorElement>('room-source')
+    if(!observe.value){
+      source.hidden=true;source.removeAttribute('href')
+      note.value=doorStatus(selectedPort())
+      return
+    }
     const item=observations[current][Number(observe.value)]
     camera.position.fromArray(item.position);camera.lookAt(new T.Vector3(...item.target))
     note.value=item.note
-    const source=el<HTMLAnchorElement>('room-source')
     source.href=item.source;source.hidden=false
   }
   window.addEventListener('keydown',e=>{
@@ -244,6 +273,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   }
   return {
     active:()=>current!==null,
+    showing:()=>!panel.hidden,
     returnOutside() { if(!panel.hidden)leave() },
     layout(next:Layout) {
       const old=layout

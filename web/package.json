@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test:browser": "playwright test",
+    "test:audit": "playwright test --config playwright.audit.config.ts",
     "test": "node --test tests/*.test.ts"
   },
   "devDependencies": {

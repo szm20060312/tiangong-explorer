@@ -2,48 +2,55 @@ import * as THREE from 'three'
 
 import { names as moduleNames, owner, portNames, type ModuleId, type Link } from './layout'
 
-function accent(material: THREE.Material) {
-  if (!(material instanceof THREE.MeshStandardMaterial)) return material
-  const marked = material.clone()
-  marked.color.multiply(new THREE.Color(0x68cfff))
-  marked.emissive.set(0x19699c)
-  return marked
-}
-
 export function bindModuleSelection(
   canvas: HTMLCanvasElement, camera: THREE.Camera, groups: Record<ModuleId, THREE.Object3D>,
   onSelect: (id: ModuleId | null) => void,
   pickingEnabled: () => boolean,
+  onUserSelection: () => void,
 ) {
   const menu = document.querySelector<HTMLSelectElement>('#module-select')!
   const info = document.querySelector<HTMLOutputElement>('#selection-status')!
   const ids = Object.keys(moduleNames) as ModuleId[]
-  const parts = new Map<THREE.Object3D, {
-    owner: ModuleId
-    mesh: THREE.Mesh
-    normal: THREE.Material | THREE.Material[]
-    marked: THREE.Material | THREE.Material[]
-  }>()
+  const originals = new WeakMap<THREE.Mesh, THREE.Material | THREE.Material[]>()
+  const accents = new WeakMap<THREE.Material, THREE.Material>()
+  const tint = new THREE.Color(0x68cfff)
+  function accent(material: THREE.Material) {
+    if (!(material instanceof THREE.MeshStandardMaterial)) return material
+    const cached = accents.get(material)
+    if (cached) return cached
+    const marked = material.clone()
+    marked.color.multiply(tint)
+    marked.emissive.set(0x19699c)
+    accents.set(material, marked)
+    return marked
+  }
   for (const id of ids) {
     menu.add(new Option(moduleNames[id], id))
   }
-  function register(id:ModuleId) {
+  function highlight(id: ModuleId, enabled: boolean) {
     groups[id].traverse(object => {
-      if (!(object instanceof THREE.Mesh) || parts.has(object)) return
-      const normal = object.material
-      const marked = Array.isArray(normal) ? normal.map(accent) : accent(normal)
-      parts.set(object, { owner: id, mesh: object, normal, marked })
+      if (!(object instanceof THREE.Mesh)) return
+      if (enabled) {
+        const normal = object.material
+        originals.set(object, normal)
+        object.material = Array.isArray(normal) ? normal.map(accent) : accent(normal)
+      } else {
+        const normal = originals.get(object)
+        if (normal) object.material = normal
+        originals.delete(object)
+      }
     })
   }
-  ids.forEach(register)
   let selected: ModuleId | null = null
   let connections: Link[] = []
   function select(id: ModuleId | null) {
-    selected = id && groups[id].visible ? id : null
-    menu.value = selected ?? ''
-    for (const part of parts.values()) {
-      part.mesh.material = part.owner === selected ? part.marked : part.normal
+    const next = id && groups[id].visible ? id : null
+    if (next !== selected) {
+      if (selected) highlight(selected, false)
+      if (next) highlight(next, true)
+      selected = next
     }
+    menu.value = selected ?? ''
     if (!selected) {
       info.value = '点选舱体或太阳翼'
     } else {
@@ -56,7 +63,11 @@ export function bindModuleSelection(
     }
     onSelect(selected)
   }
-  menu.addEventListener('change', () => select(ids.find(id => id === menu.value) ?? null))
+  function userSelect(id: ModuleId | null) {
+    onUserSelection()
+    select(id)
+  }
+  menu.addEventListener('change', () => userSelect(ids.find(id => id === menu.value) ?? null))
 
   const ray = new THREE.Raycaster()
   let press: { id: number; x: number; y: number } | null = null
@@ -81,18 +92,26 @@ export function bindModuleSelection(
       1 - 2 * (event.clientY - rect.top) / rect.height,
     )
     camera.updateWorldMatrix(true, false)
-    const visibleGroups = ids.filter(id => groups[id].visible).map(id => groups[id])
-    for (const group of visibleGroups) group.updateWorldMatrix(true, true)
+    const pickable: THREE.Mesh[] = []
+    const owners = new Map<THREE.Object3D, ModuleId>()
+    for (const id of ids) {
+      const group = groups[id]
+      if (!group.visible) continue
+      group.updateWorldMatrix(true, true)
+      group.traverseVisible(object => {
+        if (object instanceof THREE.Mesh) {
+          pickable.push(object)
+          owners.set(object, id)
+        }
+      })
+    }
     ray.setFromCamera(ndc, camera)
-    const hit = ray.intersectObjects(visibleGroups, true)[0]
-    let picked: THREE.Object3D | null = hit?.object ?? null
-    while (picked && !ids.some(id=>groups[id]===picked)) picked=picked.parent
-    select(ids.find(id=>groups[id]===picked) ?? null)
+    const hit = ray.intersectObjects(pickable, false)[0]
+    userSelect(hit ? owners.get(hit.object)! : null)
   })
 
   function updateConnections(next: Link[]) {
     connections = next
-    for(const id of ['Shenzhou14','Shenzhou15','Tianzhou5'] as const) if(groups[id].visible) register(id)
     menu.disabled = false
     for (const option of menu.options) {
       if (option.value) option.disabled = !groups[option.value as ModuleId].visible

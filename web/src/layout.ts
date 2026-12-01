@@ -168,17 +168,16 @@ export function setCraftVisible(layout:Layout, craft:CraftId, visible:boolean, f
   delete roots[craft]
   return {...free,presetId:null,present:free.present.filter(id=>id!==craft),roots}
 }
-export function anchorFrames(nodes: Record<'Port_Forward'|'Port_WentianSide'|'Port_MengtianSide', Matrix4>): Frames {
-  const aft=new Matrix4().makeRotationX(Math.PI/2)
+type StationAnchors = Record<'Port_Forward'|'Port_WentianSide'|'Port_MengtianSide'|'Port_Aft'|'Port_Nadir', Matrix4>
+
+export function anchorFrames(nodes: StationAnchors): Frames {
   return {
     'Tianhe/forward':nodes.Port_Forward, 'Tianhe/wentianSide':nodes.Port_WentianSide,
     'Tianhe/mengtianSide':nodes.Port_MengtianSide,
     'Wentian/dock':new Matrix4().makeRotationY(Math.PI/2), 'Mengtian/dock':new Matrix4().makeRotationY(-Math.PI/2),
-    // Centres of the open rim loops in Part_hub and shenzhou-nadir, in their
-    // respective module coordinates after the glTF node transforms (metres).
-    'Tianhe/aft':aft,'Tianhe/nadir':new Matrix4().makeTranslation(.022,14.450,3.5121),
-    'Shenzhou14/dock':flip.clone().setPosition(.019,.0345,-.1635),
+    'Tianhe/aft':nodes.Port_Aft,'Tianhe/nadir':nodes.Port_Nadir,
+    'Shenzhou14/dock':flip.clone(),
     'Shenzhou15/dock':nodes.Port_Forward.clone().setPosition(0,0,0).multiply(flip),
-    'Tianzhou5/dock':aft.clone().multiply(flip).setPosition(0,10.6,0),
+    'Tianzhou5/dock':nodes.Port_Aft.clone().setPosition(0,0,0).multiply(flip),
   }
 }

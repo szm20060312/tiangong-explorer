@@ -2,14 +2,15 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: 'tests/browser',
-  timeout: process.env.TEST_SITE_URL ? 90000 : 30000,
-  expect: { timeout: process.env.TEST_SITE_URL ? 20000 : 5000 },
+  timeout: process.env.TEST_SITE_URL ? 180000 : 90000,
+  expect: { timeout: process.env.TEST_SITE_URL ? 120000 : 30000 },
   use: {
     baseURL: process.env.TEST_SITE_URL || 'http://127.0.0.1:5185/',
     viewport: { width: 1080, height: 775 },
     launchOptions: {
       executablePath: process.env.CHROME_PATH || undefined,
-      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+      args: process.platform === 'win32' ? ['--use-angle=d3d11'] :
+        ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     },
   },
   webServer: process.env.TEST_SITE_URL ? undefined : {

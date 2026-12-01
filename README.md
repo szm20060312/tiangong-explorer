@@ -15,7 +15,7 @@
 ## 现在有什么
 
 - [免费学习素材包](免费学习素材/tiangong-learning-models.zip) 含可直接加载的三舱组合模型、10 个独立部件、三套历史姿态和许可证。[查看模型预览](免费学习素材/tiangong-preview.png)
-- 组合模型 `tiangong-t.glb` 为 949,344 字节，7 个网格，共 43,475 个三角形。两个实验舱能独立移动，太阳翼跟随所属舱体。三份 Blender 舱内模型按需加载，可以打开双侧舱门，从天和分别穿进问天和梦天。
+- 旧版学习素材包的组合模型 `tiangong-t.glb` 为 949,344 字节，7 个网格，共 43,475 个三角形。两个实验舱能独立移动，太阳翼跟随所属舱体。三份 Blender 舱内模型按需加载，可以打开双侧舱门，从天和分别穿进问天和梦天。
 - 三个船名分别控制一艘来访飞船。点亮一个按钮接入该船，再点一次隐藏该船并释放端口。可以保留任意两艘或全部三艘。通过“历史全貌”选择日期可恢复当日停靠组合。[历史构型依据](web/public/tiangong/history.html)
 - [二维构型草图](visualizations/tiangong-configurations.html) 可参考选舱、分离和占用反馈。三维页面支持环绕和历史构型切换，也可以点舱体、点太阳翼或在列表中选择舱段，查看该构型下的连接位置。[三维页面入口](web/src/main.ts) · [舱段拾取与高亮](web/src/selection.ts)
 
@@ -27,7 +27,7 @@
 
 在页面网址后加 `?benchmark=1` 可记录当前设备的三轮环绕帧时。保持页面在前台，下载记录并另记设备型号、电源模式。真实设备数据与自动化窄屏测试分别保存。
 
-**舱口近景。** 选中舱段，在装配工具里点“近看接口”。接近时按需载入密封圈、螺栓、舱门和把手，移远后切回外观模型。端面是教学示意，可用 Blender 4.5 LTS 从项目根目录运行 `blender --background --factory-startup --python art/build_hatch.py` 重新生成。[Blender 建模脚本](art/build_hatch.py)
+**舱口近景。** 选中舱段并点击“近看接口”，可观察原作的对接环和引导部件。
 
 **穿舱体验。** 点“进入天和”，选择问天侧停泊口并到门前。依次打开本侧和对侧舱门，邻舱资源加载后可用 W 向前穿过，或点“穿过舱门”。在 T 字构型下也可从天和进入梦天。各舱的“参观”列表提供观察点及资料出处。用同样的 Blender 命令运行 `art/build_interiors.py` 可重建舱室资产。[舱内还原清单](docs/舱内还原清单.md)
 
@@ -207,7 +207,6 @@ npm.cmd run preview
 
 ## 署名
 
-三维原作 *tianGong* 出自 w29572227。John Morris 完成了减面、分件和贴图，本项目组合三舱、微调太阳翼连接，添加教学用端口和构型。网页中的署名入口应随公开版本一起发布。完整说明和许可证在压缩包中。[原作](https://sketchfab.com/3d-models/tiangong-aca22b1dd6d242c1ae7b88de2f483b77) · [上游项目](https://github.com/johnmorrisdotca/uchusen-rockets) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans)
+桌面外观采用 w29572227 的 *tianGong*。本项目按公开尺寸校准舱体，将舱段和来访飞船拆成可独立操作的部件，并添加教学对接口。入门教程使用的旧版学习素材包源自 John Morris 的减面改编。[完整署名与来源](web/public/tiangong/README.txt) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans)
 
-网页里的两艘神舟和天舟五号保留了素材包的太阳翼尺寸、分节和支架，并补全正反面。蓝色电池网格与金色背板为教学示意。在已安装 NumPy、Pillow 的 Python 环境运行 `python art/repair_visitor_arrays.py` 可从原素材包重新生成三份飞船 GLB。
-
+[原作 glTF 压缩包](免费学习素材/tianGong-sketchfab.zip) · [桌面交互复测](docs/qa/桌面交互复测.md)

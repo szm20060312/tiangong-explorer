@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { bindModuleSelection } from './selection'
 import { assemblyEditor } from './assembly'
 import { setupBenchmark } from './benchmark'
@@ -15,12 +16,14 @@ const craftButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('bu
 const historyMenu = document.querySelector<HTMLSelectElement>('#history-layout')!
 
 async function start() {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, reversedDepthBuffer: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 0.78
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0x101721)
-  scene.add(new THREE.HemisphereLight(0xe6f1ff, 0x666870, 1.7))
-  const sun = new THREE.DirectionalLight(0xfff4dc, 2.2)
+  scene.add(new THREE.HemisphereLight(0xe6f1ff, 0x666870, 1.1))
+  const sun = new THREE.DirectionalLight(0xfff4dc, 1.6)
   sun.position.set(-12, 18, 22)
   scene.add(sun)
 
@@ -37,20 +40,52 @@ async function start() {
   }
   resize()
   new ResizeObserver(resize).observe(canvas)
-  const distance = 90 / Math.min(camera.aspect, 1)
-  camera.position.copy(controls.target).addScaledVector(
-    new THREE.Vector3(0.38, 0.35, -1).normalize(), distance
-  )
-  controls.update()
+  function resetExteriorView() {
+    controls.target.set(0, 14, 0)
+    camera.position.copy(controls.target).addScaledVector(
+      new THREE.Vector3(0.38, 0.35, -1).normalize(), 90 / Math.min(camera.aspect, 1)
+    )
+    controls.update()
+  }
+  resetExteriorView()
 
   const assets = import.meta.env.BASE_URL + 'tiangong/'
+  let loading = true
+  function reportLoading(message: string) {
+    if (loading && status.textContent !== message) status.textContent = message
+  }
+  async function loadStation() {
+    const file = new THREE.FileLoader().setResponseType('arraybuffer')
+    const buffer = await file.loadAsync(assets + 'tiangong-t.glb', event => {
+      const megabytes = (event.loaded / 1_000_000).toFixed(1)
+      reportLoading('正在加载三舱模型… 已读取 ' + megabytes + ' MB')
+    })
+    reportLoading('正在解析三舱模型…')
+    return new GLTFLoader().parseAsync(buffer, assets)
+  }
   const [gltf, response] = await Promise.all([
-    new GLTFLoader().loadAsync(assets + 'tiangong-t.glb'),
+    loadStation(),
     fetch(assets + 'presets.json')
-  ])
+  ]).finally(() => { loading = false })
   if (!response.ok) throw new Error('presets.json 加载失败')
   const basePresets:Partial<Record<PresetId,{date:string}>>=await response.json()
   scene.add(gltf.scene)
+  const bounds = new THREE.Box3().setFromObject(gltf.scene).getBoundingSphere(new THREE.Sphere())
+  controls.maxDistance = Math.max(camera.near, camera.far - 2 * bounds.radius)
+  let environment: THREE.WebGLRenderTarget | undefined
+  function rebuildEnvironment() {
+    const room = new RoomEnvironment()
+    const reflections = new THREE.PMREMGenerator(renderer)
+    const previous = environment
+    environment = reflections.fromScene(room)
+    scene.environment = environment.texture
+    previous?.dispose()
+    reflections.dispose()
+    room.dispose()
+  }
+  scene.environmentIntensity = 0.8
+  rebuildEnvironment()
+  canvas.addEventListener('webglcontextrestored', rebuildEnvironment)
 
   function findGroup(name: string) {
     const group = gltf.scene.getObjectByName(name)
@@ -77,8 +112,13 @@ async function start() {
     node.updateMatrix()
     return node.matrix.clone()
   }
-  const frames=anchorFrames({Port_Forward:localFrame('Port_Forward'),
-    Port_WentianSide:localFrame('Port_WentianSide'),Port_MengtianSide:localFrame('Port_MengtianSide')})
+  const frames=anchorFrames({
+    Port_Forward:localFrame('Port_Forward'),
+    Port_WentianSide:localFrame('Port_WentianSide'),
+    Port_MengtianSide:localFrame('Port_MengtianSide'),
+    Port_Aft:localFrame('Port_Aft'),
+    Port_Nadir:localFrame('Port_Nadir'),
+  })
   let revision=0
   let displayedLayout:Layout
   const pendingCrafts=new Map<CraftId,symbol>()
@@ -91,6 +131,7 @@ async function start() {
     }
   }
   function layoutStatus() {
+    if(pendingCrafts.size) return '正在载入来访飞船… '+Array.from(pendingCrafts.keys(), id=>names[id]).join('、')
     const id=displayedLayout.presetId
     if(id) return (basePresets[id]?.date ?? snapshots[id].date)+' · '+snapshots[id].title
     const count=displayedLayout.present.filter(isCraft).length
@@ -110,6 +151,7 @@ async function start() {
       transform?.decompose(group.position,group.quaternion,group.scale)
     }
     displayedLayout=layout
+    inspection.updateLayout()
     syncHistoryMenu()
     syncCraftButtons()
     for(const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.preset===layout.presetId))
@@ -119,22 +161,22 @@ async function start() {
   }
   const editor=assemblyEditor(findGroup('Station'),groups,frames,controls,canvas,renderLayout)
   const interior=interiorViewer(canvas,assets,frames,(inside,resetView)=>{
+    renderer.toneMapping = inside ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping
     controls.enabled=!inside
     editor.inside(inside)
     const tools=document.querySelector<HTMLButtonElement>('#tools')!
     if(inside && tools.getAttribute('aria-expanded')==='true')tools.click()
     if(resetView){
-      document.querySelector<HTMLButtonElement>('#overview')!.hidden=true
-      editor.inspect(false)
-      controls.target.set(0,14,0)
-      camera.position.copy(controls.target).addScaledVector(
-        new THREE.Vector3(.38,.35,-1).normalize(),90/Math.min(1,camera.aspect))
-      controls.update()
+      inspection.clear()
+      resetExteriorView()
     }
   })
-  document.querySelector<HTMLButtonElement>('#enter')!.disabled=false
-  const selection=bindModuleSelection(canvas,camera,groups,editor.select,()=>!interior.active() && editor.pickingEnabled())
-  const updateHatches=installHatches(groups,frames,controls,renderer,assets,editor.inspect)
+  const enterButton=document.querySelector<HTMLButtonElement>('#enter')!
+  const cancelAutoSelection=()=>{ latestCraft=null }
+  enterButton.disabled=false
+  enterButton.addEventListener('click',cancelAutoSelection)
+  const inspection=installHatches(groups,frames,controls,editor.inspect,resetExteriorView)
+  const selection=bindModuleSelection(canvas,camera,groups,editor.select,()=>!interior.active() && editor.pickingEnabled(),cancelAutoSelection)
   editor.show('tee')
   async function showPreset(id:PresetId) {
     const epoch=++revision
@@ -142,11 +184,13 @@ async function start() {
     latestCraft=null
     syncCraftButtons()
     const ships=preset(id).present.filter(isCraft)
-    if(ships.length)status.textContent='正在载入来访飞船…'
+    if(ships.length) {
+      interior.returnOutside()
+      status.textContent='正在载入来访飞船…'
+    }
     try {
       await Promise.all(ships.map(loadCraft))
       if(epoch!==revision) return
-      if(ships.length) interior.returnOutside()
       editor.show(id)
     } catch {if(epoch===revision)status.textContent='飞船加载失败，请重新选择重试'}
   }
@@ -163,21 +207,23 @@ async function start() {
     }
     const request=Symbol(craft)
     pendingCrafts.set(craft,request)
-    latestCraft=request
+    latestCraft=interior.showing()?null:request
     syncCraftButtons()
-    status.textContent='正在载入来访飞船… '+names[craft]
+    status.textContent=layoutStatus()
+    let failure=''
     try {
       await loadCraft(craft)
       if(pendingCrafts.get(craft)!==request) return
       editor.showCraft(craft,true)
-      interior.returnOutside()
-      if(latestCraft===request) selection.select(craft)
+      if(latestCraft===request && !interior.showing()) selection.select(craft)
     } catch(error) {
-      if(pendingCrafts.get(craft)===request)
-        status.textContent=names[craft]+'未接入。'+(error instanceof Error?error.message:'请再点船名重试')
+      failure=names[craft]+'未接入。'+(error instanceof Error?error.message:'请再点船名重试')
     } finally {
-      if(pendingCrafts.get(craft)===request) pendingCrafts.delete(craft)
-      syncCraftButtons()
+      if(pendingCrafts.get(craft)===request) {
+        pendingCrafts.delete(craft)
+        syncCraftButtons()
+        status.textContent=failure && pendingCrafts.size ? failure+'。'+layoutStatus() : failure || layoutStatus()
+      }
     }
   }
   for (const button of buttons) {
@@ -200,7 +246,6 @@ async function start() {
     previous=now
     if (interior.active()) {interior.render(renderer,dt);return}
     controls.update()
-    updateHatches()
     renderer.render(scene, camera)
   })
   renderer.render(scene,camera)
