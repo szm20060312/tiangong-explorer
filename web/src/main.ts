@@ -6,11 +6,12 @@ import { assemblyEditor } from './assembly'
 import { setupBenchmark } from './benchmark'
 import { installHatches } from './hatches'
 import { interiorViewer } from './interior'
-import { anchorFrames, craftFiles, isCraft, moduleIds, names, preset, snapshots, solve, type CraftId, type HistoryId, type Layout, type PresetId } from './layout'
+import { anchorFrames, craftFiles, isCraft, moduleIds, names, preset, snapshots, solve, type CraftId, type Layout, type PresetId } from './layout'
 
 const status = document.querySelector<HTMLElement>('#status')!
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!
 const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-preset]'))
+const craftButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-craft]'))
 const historyMenu = document.querySelector<HTMLSelectElement>('#history-layout')!
 
 async function start() {
@@ -48,7 +49,7 @@ async function start() {
     fetch(assets + 'presets.json')
   ])
   if (!response.ok) throw new Error('presets.json 加载失败')
-  const basePresets:Partial<Record<HistoryId,{date:string}>>=await response.json()
+  const basePresets:Partial<Record<PresetId,{date:string}>>=await response.json()
   scene.add(gltf.scene)
 
   function findGroup(name: string) {
@@ -79,8 +80,24 @@ async function start() {
   const frames=anchorFrames({Port_Forward:localFrame('Port_Forward'),
     Port_WentianSide:localFrame('Port_WentianSide'),Port_MengtianSide:localFrame('Port_MengtianSide')})
   let revision=0
-  let displayedPreset:PresetId|null=null
+  let displayedLayout:Layout
+  const pendingCrafts=new Map<CraftId,symbol>()
+  let latestCraft:symbol|null=null
+  function syncCraftButtons() {
+    for(const button of craftButtons) {
+      const craft=button.dataset.craft as CraftId
+      button.setAttribute('aria-pressed',String(displayedLayout.present.includes(craft) || pendingCrafts.has(craft)))
+      button.setAttribute('aria-busy',String(pendingCrafts.has(craft)))
+    }
+  }
+  function layoutStatus() {
+    const id=displayedLayout.presetId
+    if(id) return (basePresets[id]?.date ?? snapshots[id].date)+' · '+snapshots[id].title
+    const count=displayedLayout.present.filter(isCraft).length
+    return count ? '自由拼装 · '+count+' 艘来访飞船' : '自由拼装'
+  }
   function syncHistoryMenu() {
+    const displayedPreset=displayedLayout.presetId
     historyMenu.value=displayedPreset==='beforeArrival' || displayedPreset==='afterArrival' ? displayedPreset : ''
   }
   function renderLayout(layout:Layout) {
@@ -92,15 +109,11 @@ async function start() {
       group.visible=Boolean(transform)
       transform?.decompose(group.position,group.quaternion,group.scale)
     }
-    displayedPreset=layout.presetId
+    displayedLayout=layout
     syncHistoryMenu()
-    for(const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.preset===displayedPreset))
-    if (!displayedPreset) status.textContent='自由拼装'
-    else if (isCraft(displayedPreset)) status.textContent=names[displayedPreset]+' · 单船展示'
-    else {
-      const snapshot=snapshots[displayedPreset]
-      status.textContent=(basePresets[displayedPreset]?.date ?? snapshot.date)+' · '+snapshot.title
-    }
+    syncCraftButtons()
+    for(const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.preset===layout.presetId))
+    status.textContent=layoutStatus()
     interior.layout(layout)
     selection.updateConnections(layout.links)
   }
@@ -125,6 +138,9 @@ async function start() {
   editor.show('tee')
   async function showPreset(id:PresetId) {
     const epoch=++revision
+    pendingCrafts.clear()
+    latestCraft=null
+    syncCraftButtons()
     const ships=preset(id).present.filter(isCraft)
     if(ships.length)status.textContent='正在载入来访飞船…'
     try {
@@ -132,16 +148,49 @@ async function start() {
       if(epoch!==revision) return
       if(ships.length) interior.returnOutside()
       editor.show(id)
-      if(isCraft(id)) selection.select(id)
     } catch {if(epoch===revision)status.textContent='飞船加载失败，请重新选择重试'}
+  }
+  async function toggleCraft(craft:CraftId) {
+    ++revision
+    if(pendingCrafts.delete(craft)) {
+      syncCraftButtons()
+      status.textContent=layoutStatus()
+      return
+    }
+    if(displayedLayout.present.includes(craft)) {
+      editor.showCraft(craft,false)
+      return
+    }
+    const request=Symbol(craft)
+    pendingCrafts.set(craft,request)
+    latestCraft=request
+    syncCraftButtons()
+    status.textContent='正在载入来访飞船… '+names[craft]
+    try {
+      await loadCraft(craft)
+      if(pendingCrafts.get(craft)!==request) return
+      editor.showCraft(craft,true)
+      interior.returnOutside()
+      if(latestCraft===request) selection.select(craft)
+    } catch(error) {
+      if(pendingCrafts.get(craft)===request)
+        status.textContent=names[craft]+'未接入。'+(error instanceof Error?error.message:'请再点船名重试')
+    } finally {
+      if(pendingCrafts.get(craft)===request) pendingCrafts.delete(craft)
+      syncCraftButtons()
+    }
   }
   for (const button of buttons) {
     button.disabled=false
     button.onclick=()=>void showPreset(button.dataset.preset as PresetId)
   }
+  for(const button of craftButtons) {
+    button.disabled=false
+    button.onclick=()=>void toggleCraft(button.dataset.craft as CraftId)
+  }
   historyMenu.disabled=false
   historyMenu.onchange=()=>{
-    const id=historyMenu.value as HistoryId
+    const id=historyMenu.value as PresetId
     syncHistoryMenu()
     void showPreset(id)
   }

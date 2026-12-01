@@ -10,10 +10,9 @@ export const names = { Tianhe: '天和核心舱', Wentian: '问天实验舱', Me
   Shenzhou14:'神舟十四号', Shenzhou15:'神舟十五号', Tianzhou5:'天舟五号' }
 export type ModuleId = keyof typeof names
 export const moduleIds = Object.keys(names) as ModuleId[]
-export type HistoryId = 'inline' | 'elbow' | 'tee' | 'beforeArrival' | 'afterArrival'
-export type PresetId = HistoryId | CraftId
-export function isCraft(id:ModuleId | PresetId):id is CraftId { return Object.hasOwn(craftFiles,id) }
-export const snapshots:Record<HistoryId,{date:string;title:string}>={
+export type PresetId = 'inline' | 'elbow' | 'tee' | 'beforeArrival' | 'afterArrival'
+export function isCraft(id:ModuleId):id is CraftId { return Object.hasOwn(craftFiles,id) }
+export const snapshots:Record<PresetId,{date:string;title:string}>={
   inline:{date:'2022-07-25',title:'一字 · 主舱段'},elbow:{date:'2022-09-30',title:'L 字 · 主舱段'},
   tee:{date:'2022-11-03',title:'T 字 · 主舱段'},
   beforeArrival:{date:'2022-11-29',title:'神舟十五号对接前 · 三舱两船'},
@@ -29,6 +28,9 @@ export const portNames = {
   'Shenzhou15/dock':'载人船对接口','Tianzhou5/dock':'货运船对接口',
 }
 export type Port = keyof typeof portNames
+const homePorts:Record<CraftId,Port>={
+  Shenzhou14:'Tianhe/nadir', Tianzhou5:'Tianhe/aft', Shenzhou15:'Tianhe/forward',
+}
 export type CabinPort = 'Tianhe/forward'|'Tianhe/wentianSide'|'Tianhe/mengtianSide'|'Wentian/dock'|'Mengtian/dock'
 export const cabinPorts:CabinPort[]=['Tianhe/forward','Tianhe/wentianSide','Tianhe/mengtianSide','Wentian/dock','Mengtian/dock']
 export type Frames = Record<Port, Matrix4>
@@ -60,16 +62,12 @@ export function preset(id: PresetId): Layout {
     present.push('Mengtian')
     links.push({ host: 'Tianhe/mengtianSide', guest: 'Mengtian/dock', twistDeg: 0 })
   }
-  const ports:Record<CraftId,Port>={
-    Shenzhou14:'Tianhe/nadir', Tianzhou5:'Tianhe/aft', Shenzhou15:'Tianhe/forward',
-  }
   const visitors:CraftId[]=[]
-  if (isCraft(id)) visitors.push(id)
   if (id==='beforeArrival'||id==='afterArrival') visitors.push('Shenzhou14','Tianzhou5')
   if (id==='afterArrival') visitors.push('Shenzhou15')
   for (const craft of visitors) {
     present.push(craft)
-    links.push({host:ports[craft],guest:`${craft}/dock`,twistDeg:0})
+    links.push({host:homePorts[craft],guest:`${craft}/dock`,twistDeg:0})
   }
   return { schemaVersion: 1, presetId: id, present,
     roots: { Tianhe: pose(new Matrix4()) }, links }
@@ -155,6 +153,20 @@ export function connect(layout: Layout, host: Port, guest: Port, twistDeg: numbe
   const mobile = moving.has('Tianhe') ? component(layout,owner(host)) : moving
   for (const id of mobile) delete roots[id]
   return {...layout, presetId:null, roots, links:[...layout.links,{host,guest,twistDeg}]}
+}
+export function setCraftVisible(layout:Layout, craft:CraftId, visible:boolean, frames:Frames):Layout {
+  if(layout.present.includes(craft)===visible) return layout
+  const dock:Port=`${craft}/dock`
+  if(visible) {
+    const withCraft={...layout,present:[...layout.present,craft],
+      roots:{...layout.roots,[craft]:pose(new Matrix4())}}
+    return connect(withCraft,homePorts[craft],dock,0)
+  }
+  const attached=layout.links.some(edge=>edge.host===dock || edge.guest===dock)
+  const free=attached ? detach(layout,dock,frames) : layout
+  const roots={...free.roots}
+  delete roots[craft]
+  return {...free,presetId:null,present:free.present.filter(id=>id!==craft),roots}
 }
 export function anchorFrames(nodes: Record<'Port_Forward'|'Port_WentianSide'|'Port_MengtianSide', Matrix4>): Frames {
   const aft=new Matrix4().makeRotationX(Math.PI/2)

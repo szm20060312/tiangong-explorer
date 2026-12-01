@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { Matrix4, Quaternion, Vector3 } from 'three'
-import { anchorFrames, connect, detach, owner, preset, solve, type PresetId } from '../src/layout.ts'
+import { anchorFrames, connect, detach, owner, preset, setCraftVisible, solve, type CraftId, type PresetId } from '../src/layout.ts'
 import { collides } from '../src/collision.ts'
 
 const base = new URL('../public/tiangong/', import.meta.url)
@@ -17,14 +17,28 @@ function anchor(name:string) {
 const frames=anchorFrames({Port_Forward:anchor('Port_Forward'),Port_WentianSide:anchor('Port_WentianSide'),
   Port_MengtianSide:anchor('Port_MengtianSide')})
 
-test('单船展示仅占用对应飞船的端口，姿态与其历史快照一致',()=>{
-  for (const [ship,port] of [['Shenzhou14','Tianhe/nadir'],['Tianzhou5','Tianhe/aft'],['Shenzhou15','Tianhe/forward']] as const) {
-    const solo=preset(ship)
-    assert.deepEqual(solo.present,['Tianhe','Wentian','Mengtian',ship])
-    assert.equal(solo.links.length,3)
-    assert(solo.links.some(edge=>edge.host===port && edge.guest===ship+'/dock'))
-    assert.deepEqual(solve(solo,frames).get(ship)!.elements,solve(preset('afterArrival'),frames).get(ship)!.elements)
+test('任意飞船组合独立增减，保留其他物体的连接和姿态',()=>{
+  const ships:CraftId[]=['Shenzhou14','Tianzhou5','Shenzhou15']
+  const full=preset('afterArrival')
+  const baseline=solve(full,frames)
+  for(let mask=0;mask<8;mask++) {
+    let layout=preset('tee')
+    for(const [i,id] of ships.entries()) if(mask & (1<<i)) layout=setCraftVisible(layout,id,true,frames)
+    for(const id of ships) {
+      const removing=layout.present.includes(id)
+      const next=setCraftVisible(layout,id,!removing,frames)
+      const after=solve(next,frames)
+      for(const body of [...layout.present,id]){
+        if(body===id && removing){assert(!after.has(id));continue}
+        assert.deepEqual(after.get(body)!.elements,baseline.get(body)!.elements)
+      }
+      assert.equal(next.links.length,layout.links.length+(removing?-1:1))
+    }
   }
+  const inline=preset('inline')
+  assert.throws(()=>setCraftVisible(inline,'Shenzhou15',true,frames),/问天实验舱占用/)
+  const detached=detach(full,'Shenzhou14/dock',frames)
+  assert(!setCraftVisible(detached,'Shenzhou14',false,frames).roots.Shenzhou14)
 })
 
 // Read the shipped position stream including its stride, quantization and node

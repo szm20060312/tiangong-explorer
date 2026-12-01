@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test'
 
-test('船名只展示该船，完整历史快照单独选择',async({page})=>{
+test('船名独立开关，三艘可并存，预设恢复占用与按钮状态',async({page})=>{
   const errs:string[]=[]
   page.on('pageerror',e=>errs.push(e.message))
   const loaded:string[]=[]
@@ -12,7 +12,7 @@ test('船名只展示该船，完整历史快照单独选择',async({page})=>{
   const tz5=page.getByRole('button',{name:'天舟五号',exact:true})
   const sh15=page.getByRole('button',{name:'神舟十五号',exact:true})
   await sh14.click()
-  await expect(page.locator('#status')).toContainText('神舟十四号 · 单船展示')
+  await expect(page.locator('#status')).toContainText('1 艘来访飞船')
   const menu=page.locator('#module-select')
   const available=()=>menu.locator('option:enabled').evaluateAll(options=>options.map(o=>(o as HTMLOptionElement).value).filter(Boolean))
   const cabins=['Tianhe','Wentian','Mengtian']
@@ -28,14 +28,22 @@ test('船名只展示该船，完整历史快照单独选择',async({page})=>{
   await page.locator('#tools').click()
   await tz5.click()
   await expect(menu).toHaveValue('Tianzhou5')
-  expect(await available()).toEqual([...cabins,'Tianzhou5'])
+  expect(await available()).toEqual([...cabins,'Shenzhou14','Tianzhou5'])
   await expect(page.locator('#selection-status')).toContainText('后向')
   await expect(tz5).toHaveAttribute('aria-pressed','true')
-  await expect(sh14).toHaveAttribute('aria-pressed','false')
+  await expect(sh14).toHaveAttribute('aria-pressed','true')
   await sh15.click()
   await expect(menu).toHaveValue('Shenzhou15')
-  expect(await available()).toEqual([...cabins,'Shenzhou15'])
+  expect(await available()).toEqual([...cabins,'Shenzhou14','Shenzhou15','Tianzhou5'])
   await expect(page.locator('#selection-status')).toContainText('前向')
+  await tz5.click()
+  expect(await available()).toEqual([...cabins,'Shenzhou14','Shenzhou15'])
+  await expect(tz5).toHaveAttribute('aria-pressed','false')
+  await expect(menu).toHaveValue('Shenzhou15')
+  await sh15.click()
+  await sh14.click()
+  expect(await available()).toEqual(cabins)
+  await expect(menu).toHaveValue('')
   const history=page.getByLabel('历史全貌')
   await history.selectOption('beforeArrival')
   await expect(page.locator('#status')).toContainText('三舱两船')
@@ -53,11 +61,35 @@ test('船名只展示该船，完整历史快照单独选择',async({page})=>{
   expect((await page.locator('#view').screenshot()).equals(first)).toBe(true)
   await sh15.click()
   await expect(menu).toHaveValue('Shenzhou15')
-  expect(await available()).toEqual([...cabins,'Shenzhou15'])
+  expect(await available()).toEqual([...cabins,'Shenzhou14','Shenzhou15','Tianzhou5'])
   await page.locator('#tools').click()
   await page.locator('#detach').click()
   await expect(page.locator('#selection-status')).toContainText('尚未连接')
   await sh14.click()
-  await expect(menu).toHaveValue('Shenzhou14')
+  expect(await available()).toEqual([...cabins,'Shenzhou15','Tianzhou5'])
+  await expect(menu).toHaveValue('Shenzhou15')
   expect(errs).toEqual([])
+})
+
+test('并行加载时各自可撤销，端口冲突不替换问天',async({page})=>{
+  let release!:()=>void
+  const gate=new Promise<void>(resolve=>{release=resolve})
+  await page.route('**/visitors/*',async route=>{await gate;await route.continue()})
+  await page.goto('./')
+  const sh14=page.getByRole('button',{name:'神舟十四号',exact:true})
+  const tz5=page.getByRole('button',{name:'天舟五号',exact:true})
+  const sh15=page.getByRole('button',{name:'神舟十五号',exact:true})
+  await sh14.click();await tz5.click();await sh15.click();await sh14.click()
+  release()
+  for(const b of [tz5,sh15]){
+    await expect(b).toHaveAttribute('aria-busy','false')
+    await expect(b).toHaveAttribute('aria-pressed','true')
+  }
+  await expect(sh14).toHaveAttribute('aria-pressed','false')
+  await expect(page.locator('#module-select')).toHaveValue('Shenzhou15')
+  await page.getByRole('button',{name:'一字',exact:true}).click()
+  await sh15.click()
+  await expect(page.locator('#status')).toContainText('问天实验舱占用')
+  await expect(sh15).toHaveAttribute('aria-pressed','false')
+  await expect(page.locator('#module-select option[value=Shenzhou15]')).toHaveJSProperty('disabled',true)
 })
