@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { Matrix4, Quaternion, Vector3 } from 'three'
+import { anchorFrames, connect, detach, owner, preset, solve, type PresetId } from '../src/layout.ts'
+import { collides } from '../src/collision.ts'
+
+const base = new URL('../public/tiangong/', import.meta.url)
+const binary = readFileSync(new URL('tiangong-t.glb', base))
+const model = JSON.parse(binary.toString('utf8',20,20+binary.readUInt32LE(12)))
+const recorded = JSON.parse(readFileSync(new URL('presets.json',base),'utf8'))
+function anchor(name:string) {
+  const node=model.nodes.find((n:{name:string})=>n.name===name)
+  return new Matrix4().compose(new Vector3().fromArray(node.translation),
+    new Quaternion().fromArray(node.rotation),new Vector3(1,1,1))
+}
+const frames=anchorFrames({Port_Forward:anchor('Port_Forward'),Port_WentianSide:anchor('Port_WentianSide'),
+  Port_MengtianSide:anchor('Port_MengtianSide')})
+for(const id of Object.keys(recorded) as PresetId[]) test(id+' matches original model poses and mating normals',()=>{
+  const layout=preset(id), transforms=solve(layout,frames)
+  for(const name of ['Wentian','Mengtian'] as const) {
+    const expected=recorded[id][name], transform=transforms.get(name)
+    assert.equal(Boolean(transform),expected.visible)
+    if(!transform) continue
+    const p=new Vector3(),q=new Quaternion()
+    transform.decompose(p,q,new Vector3())
+    assert(p.distanceTo(new Vector3().fromArray(expected.translation))<.0001)
+    assert(1-Math.abs(q.dot(new Quaternion().fromArray(expected.rotation)))<1e-6)
+    assert.equal(collides(transforms,new Set([name])),false)
+  }
+  for(const l of layout.links) {
+    const axis=(p:typeof l.host)=>new Vector3(0,0,1).transformDirection(transforms.get(owner(p))!.clone().multiply(frames[p]))
+    assert(axis(l.host).dot(axis(l.guest))<-.9999)
+  }
+})
+test('detach preserves pose, releases interface, and refuses double booking',()=>{
+  const t=preset('tee')
+  const free=detach(t,'Wentian/dock',frames)
+  const before=solve(t,frames).get('Wentian')!.elements
+  assert(solve(free,frames).get('Wentian')!.elements.every((v,i)=>Math.abs(v-before[i])<1e-8))
+  assert.throws(()=>connect(free,'Tianhe/mengtianSide','Wentian/dock',0),/占用/)
+  const joined=connect(free,'Tianhe/forward','Wentian/dock',-90)
+  assert.equal(joined.presetId,null)
+  assert.throws(()=>connect(joined,'Tianhe/forward','Wentian/dock',-90))
+  assert.throws(()=>connect(free,'Wentian/dock','Wentian/dock',0))
+  const overlap=solve(free,frames)
+  overlap.set('Wentian',new Matrix4().makeTranslation(6,6,0))
+  assert(collides(overlap,new Set(['Wentian'])))
+})

@@ -1,0 +1,50 @@
+import { test, expect } from '@playwright/test'
+
+test('翼片点选、环绕、历史切换和隐藏舱选择', async ({ page }) => {
+  await page.goto('/')
+  const menu = page.locator('#module-select')
+  await expect(menu).toBeEnabled()
+  const canvas = page.locator('#view')
+  const box = (await canvas.boundingBox())!
+  // Reference point on Wentian’s outer wing in the initial T view.
+  const x = box.x + box.width / 2 + .235 * box.height
+  const y = box.y + .17 * box.height
+  await page.mouse.click(x, y)
+  await expect(menu).toHaveValue('Wentian')
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 75, y + 25, { steps: 8 })
+  await page.mouse.up()
+  await expect(menu).toHaveValue('Wentian')
+  await page.getByRole('button', {name:'一字', exact:true}).click()
+  await expect(page.locator('#selection-status')).toContainText('前向')
+  await page.getByRole('button', {name:'T 字', exact:true}).click()
+  await menu.selectOption('Mengtian')
+  await page.getByRole('button', {name:'L 字', exact:true}).click()
+  await expect(menu).toHaveValue('')
+  await expect(page.locator('#status')).toContainText('2022-09-30')
+})
+
+for (const width of [1080,390]) test('分离、换口、取消预览、确认与复位 '+width, async ({page})=>{
+  await page.setViewportSize({width,height:780})
+  await page.goto('/')
+  await page.locator('#module-select').selectOption('Wentian')
+  await page.locator('#tools').click()
+  await page.locator('#detach').click()
+  await expect(page.locator('#selection-status')).toContainText('尚未连接')
+  await expect(page.locator('#status')).toHaveText('自由拼装')
+  await page.locator('#minus').click()
+  await page.locator('#target-port').selectOption('Tianhe/mengtianSide')
+  await page.locator('#preview').click()
+  await expect(page.locator('#operation')).toContainText('占用')
+  await page.locator('#target-port').selectOption('Tianhe/forward')
+  await page.locator('#preview').click()
+  await expect(page.locator('#confirm')).toBeEnabled()
+  await page.locator('#cancel').click()
+  await expect(page.locator('#confirm')).toBeDisabled()
+  await page.locator('#preview').click()
+  await page.locator('#confirm').click()
+  await expect(page.locator('#selection-status')).toContainText('前向端口')
+  await page.getByRole('button',{name:'T 字',exact:true}).click()
+  await expect(page.locator('#selection-status')).toContainText('问天侧停泊口')
+})

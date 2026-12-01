@@ -1,18 +1,13 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { bindModuleSelection, presetConnections } from './selection'
-
-type Pose = { visible: false } | {
-  visible: true
-  translation: [number, number, number]
-  rotation: [number, number, number, number]
-}
-type Preset = { date: string; Wentian: Pose; Mengtian: Pose }
+import { bindModuleSelection } from './selection'
+import { assemblyEditor } from './assembly'
+import { anchorFrames, moduleIds, solve, type Layout, type PresetId } from './layout'
 
 const status = document.querySelector<HTMLElement>('#status')!
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!
-const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('footer button'))
+const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-preset]'))
 
 async function start() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
@@ -49,7 +44,7 @@ async function start() {
     fetch(assets + 'presets.json')
   ])
   if (!response.ok) throw new Error('presets.json 加载失败')
-  const presets: Record<string, Preset> = await response.json()
+  const presets: Record<PresetId, {date:string}> = await response.json()
   scene.add(gltf.scene)
 
   function findGroup(name: string) {
@@ -60,30 +55,33 @@ async function start() {
   const groups = {
     Tianhe: findGroup('Tianhe'), Wentian: findGroup('Wentian'), Mengtian: findGroup('Mengtian'),
   }
-  const updateConnections = bindModuleSelection(canvas, camera, groups)
-
-  function show(key: keyof typeof presetConnections) {
-    const preset = presets[key]
-    for (const name of ['Wentian', 'Mengtian'] as const) {
+  const localFrame=(name:string)=>{
+    const node=findGroup(name)
+    node.updateMatrix()
+    return node.matrix.clone()
+  }
+  const frames=anchorFrames({Port_Forward:localFrame('Port_Forward'),
+    Port_WentianSide:localFrame('Port_WentianSide'),Port_MengtianSide:localFrame('Port_MengtianSide')})
+  function renderLayout(layout:Layout) {
+    const transforms=solve(layout,frames)
+    for (const name of moduleIds) {
       const group = groups[name]
-      const pose = preset[name]
-      group.visible = pose.visible
-      if (pose.visible) {
-        group.position.fromArray(pose.translation)
-        group.quaternion.fromArray(pose.rotation)
-      }
+      const transform=transforms.get(name)
+      group.visible=Boolean(transform)
+      transform?.decompose(group.position,group.quaternion,group.scale)
     }
     for (const button of buttons) {
-      button.setAttribute('aria-pressed', String(button.value === key))
+      button.setAttribute('aria-pressed', String(button.value === layout.presetId))
     }
-    status.textContent = preset.date + ' · 主舱段构型'
-    updateConnections(presetConnections[key])
+    status.textContent = layout.presetId ? presets[layout.presetId].date + ' · 主舱段构型' : '自由拼装'
+    updateConnections(layout.links)
   }
-
-  show('tee')
+  const editor=assemblyEditor(findGroup('Station'),groups,frames,controls,canvas,renderLayout)
+  const updateConnections=bindModuleSelection(canvas,camera,groups,editor.select,editor.pickingEnabled)
+  editor.show('tee')
   for (const button of buttons) {
     button.disabled = false
-    button.addEventListener('click', () => show(button.value as keyof typeof presetConnections))
+    button.addEventListener('click', () => editor.show(button.value as PresetId))
   }
   renderer.setAnimationLoop(() => {
     controls.update()

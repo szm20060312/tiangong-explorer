@@ -15,6 +15,10 @@
     button { min-height: 44px; padding-inline: .9rem; }
     button[aria-pressed="true"] { font-weight: bold; outline: 2px solid #72bcff; }
     a { color: #a5d7ff; }
+    #assembly { position: absolute; top: .75rem; right: .75rem; width: min(21rem,calc(100vw - 1.5rem)); box-sizing: border-box; padding: .9rem; border: 1px solid #40536a; border-radius: .5rem; background: #15202eef; max-height: 58dvh; overflow: auto; }
+    #assembly .toolbar + .toolbar { margin-top: .6rem; }
+    #assembly select { max-width: 100%; }
+    #operation { display:block; margin-top:.6rem; }
   </style>
 </head>
 <body>
@@ -22,9 +26,10 @@
     <canvas id="view" aria-label="中国空间站三维外观。点按舱体或太阳翼选择舱段，拖动环绕，滚轮或双指缩放"></canvas>
     <footer>
       <div class="toolbar">
-        <button value="inline" disabled>一字</button>
-        <button value="elbow" disabled>L 字</button>
-        <button value="tee" disabled>T 字</button>
+        <button data-preset value="inline" disabled>一字</button>
+        <button data-preset value="elbow" disabled>L 字</button>
+        <button data-preset value="tee" disabled>T 字</button>
+        <button id="tools" aria-controls="assembly" aria-expanded="false" disabled>装配工具</button>
         <span id="status" role="status">正在加载三舱模型…</span>
         <a href="./tiangong/README.txt">模型署名</a>
       </div>
@@ -34,6 +39,15 @@
         <output id="selection-status" for="module-select" aria-live="polite">点选舱体或太阳翼</output>
       </div>
     </footer>
+    <section id="assembly" aria-label="手动装配" hidden>
+      <div class="toolbar"><label for="own-port">所选舱接口</label><select id="own-port"></select><button id="detach">分离</button></div>
+      <div class="toolbar"><label for="target-port">目标口</label><select id="target-port"></select></div>
+      <div class="toolbar"><label for="roll">滚转角</label><select id="roll"><option value="auto">自动对齐</option><option>0</option><option>90</option><option>180</option><option>-90</option></select></div>
+      <div class="toolbar"><button id="preview">预览对接</button><button id="confirm" disabled>确认</button><button id="cancel" disabled>取消</button></div>
+      <div class="toolbar"><label for="axis">移动轴</label><select id="axis"><option>X</option><option>Y</option><option>Z</option></select><button id="minus">−2 米</button><button id="plus">+2 米</button><button id="rotate">转动 15°</button></div>
+      <div class="toolbar"><button id="take-out">取出梦天</button></div>
+      <output id="operation" aria-live="polite">在下方选择要操作的舱段</output>
+    </section>
   </main>
   <script type="module" src="/src/main.ts"></script>
 </body>
