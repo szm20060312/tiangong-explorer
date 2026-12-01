@@ -17,6 +17,13 @@ function anchor(name:string) {
 const frames=anchorFrames({Port_Forward:anchor('Port_Forward'),Port_WentianSide:anchor('Port_WentianSide'),
   Port_MengtianSide:anchor('Port_MengtianSide')})
 
+test('reject incompatible snapshot roots, repeated edges and invalid rotations',()=>{
+  const state=preset('tee')
+  assert.throws(()=>solve({...state,roots:{...state.roots,Wentian:state.roots.Tianhe}},frames))
+  assert.throws(()=>solve({...state,links:[...state.links,state.links[0]]},frames))
+  assert.throws(()=>solve({...state,roots:{Tianhe:{translation:[0,0,0],rotation:[0,0,0,0]}}},frames))
+})
+
 test('2022-11-29 to 11-30 adds the forward ship at the same station pose',()=>{
   const before=preset('beforeArrival'),after=preset('afterArrival')
   assert.equal(before.present.length,5)

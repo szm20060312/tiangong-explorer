@@ -2,15 +2,17 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: 'tests/browser',
+  timeout: process.env.TEST_SITE_URL ? 90000 : 30000,
+  expect: { timeout: process.env.TEST_SITE_URL ? 20000 : 5000 },
   use: {
-    baseURL: 'http://127.0.0.1:5185',
+    baseURL: process.env.TEST_SITE_URL || 'http://127.0.0.1:5185/',
     viewport: { width: 1080, height: 775 },
     launchOptions: {
       executablePath: process.env.CHROME_PATH || undefined,
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     },
   },
-  webServer: {
+  webServer: process.env.TEST_SITE_URL ? undefined : {
     command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 5185 --strictPort',
     url: 'http://127.0.0.1:5185',
     reuseExistingServer: false,

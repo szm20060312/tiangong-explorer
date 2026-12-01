@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test'
 test('到访前后只新增前向神舟，可接手拆装',async({page})=>{
   const errs:string[]=[]
   page.on('pageerror',e=>errs.push(e.message))
-  await page.goto('/')
+  await page.goto('./')
   await page.locator('[value=beforeArrival]').click()
   await expect(page.locator('#status')).toContainText('三舱两船')
   const menu=page.locator('#module-select')

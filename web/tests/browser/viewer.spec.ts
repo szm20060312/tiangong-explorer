@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 test('翼片点选、环绕、历史切换和隐藏舱选择', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   const menu = page.locator('#module-select')
   await expect(menu).toBeEnabled()
   const canvas = page.locator('#view')
@@ -27,7 +27,7 @@ test('翼片点选、环绕、历史切换和隐藏舱选择', async ({ page }) 
 
 for (const width of [1080,390]) test('分离、换口、取消预览、确认与复位 '+width, async ({page})=>{
   await page.setViewportSize({width,height:780})
-  await page.goto('/')
+  await page.goto('./')
   await page.locator('#module-select').selectOption('Wentian')
   await page.locator('#tools').click()
   await page.locator('#detach').click()
@@ -53,7 +53,7 @@ test('触控点选、取出缺席舱及键盘取消待接姿态', async ({browse
   const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:390,height:844}})
   try {
     const page=await context.newPage()
-    await page.goto('http://127.0.0.1:5185/')
+    await page.goto(process.env.TEST_SITE_URL || 'http://127.0.0.1:5185/')
     await page.getByRole('button',{name:'一字',exact:true}).tap()
     await page.locator('#tools').tap()
     await page.locator('#take-out').tap()
@@ -75,7 +75,7 @@ test('接口近景按需加载并可返回整站',async({page})=>{
   const models:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('response',r=>{if(r.url().endsWith('/hatch.glb')) models.push(String(r.status()))})
-  await page.goto('/')
+  await page.goto('./')
   await page.locator('#module-select').selectOption('Wentian')
   expect(models).toEqual([])
   await page.locator('#tools').click()

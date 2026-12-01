@@ -13,7 +13,21 @@ export function setupBenchmark(renderer:WebGLRenderer, controls:OrbitControls) {
   download.textContent='下载测试记录'
   download.download='tiangong-performance.json'
   download.hidden=true
-  footer.append(button,result,download)
+  const hardware=document.createElement('input')
+  hardware.placeholder='设备型号'
+  hardware.setAttribute('aria-label','设备型号')
+  const resourceButton=document.createElement('button')
+  resourceButton.textContent='记录资源计数'
+  const resourceOutput=document.createElement('output')
+  resourceOutput.id='resource-count'
+  resourceButton.onclick=()=>{
+    const {geometries,textures}=renderer.info.memory
+    resourceOutput.value=JSON.stringify({geometries,textures})
+  }
+  const diagnostics=document.createElement('div')
+  diagnostics.className='toolbar'
+  diagnostics.append(hardware,button,resourceButton,resourceOutput,result,download)
+  footer.append(diagnostics)
   button.onclick=async()=>{
     button.disabled=true
     download.hidden=true
@@ -46,7 +60,7 @@ export function setupBenchmark(renderer:WebGLRenderer, controls:OrbitControls) {
           draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,
           geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures})
       }
-      const report={date:new Date().toISOString(),browser:navigator.userAgent,
+      const report={date:new Date().toISOString(),device:hardware.value.trim()||null,browser:navigator.userAgent,
         gpu:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):null,
         width:renderer.domElement.clientWidth,height:renderer.domElement.clientHeight,
         pixelRatio:renderer.getPixelRatio(),firstFrameMs:performance.getEntriesByName('station-first-frame')[0]?.startTime,runs}

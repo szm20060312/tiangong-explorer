@@ -72,6 +72,8 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     const own=selectedPort(), next=peer(own)
     button('door-own').textContent=open.has(own)?'关闭本侧舱门':'打开本侧舱门'
     button('door-peer').textContent=next && open.has(next)?'关闭对侧舱门':'打开对侧舱门'
+    button('door-own').setAttribute('aria-pressed',String(open.has(own)))
+    button('door-peer').setAttribute('aria-pressed',String(!!next && open.has(next)))
     button('door-own').disabled=button('door-peer').disabled=!next
     button('cross').disabled=!canPass(own)
     visibleRooms.clear()
@@ -111,6 +113,16 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       ...observations[id].map((o,i)=>new Option(o.name,String(i))))
     el<HTMLAnchorElement>('room-source').hidden=true
     refresh()
+    const epoch=generation
+    for(const p of ports.filter(p=>owner(p)===id)) {
+      const n=peer(p)
+      if(!n || !open.has(p) || !open.has(n) || rooms.has(owner(n)))continue
+      void load(owner(n)).catch(()=>{
+        if(epoch===generation && current===id && peer(p)===n) {
+          open.delete(n);refresh();note.value='邻舱载入失败，再次打开对侧舱门可重试'
+        }
+      })
+    }
   }
   function leave() {
     generation++;entering=false;current=null;drag=null;keys.clear()

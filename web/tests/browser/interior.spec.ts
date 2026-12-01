@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test'
 test('双门控制、连续穿舱、分离跟随与预设移除',async({page})=>{
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto('/')
+  await page.goto('./')
   await page.locator('#enter').click()
   await expect(page.locator('#room-name')).toContainText('天和')
   await expect(page.locator('#cross')).toBeDisabled()
@@ -33,7 +33,7 @@ test('双门控制、连续穿舱、分离跟随与预设移除',async({page})=>
 
 test('内景失败后可重试并返回',async({page})=>{
   await page.route('**/interior/Tianhe.glb',route=>route.abort())
-  await page.goto('/')
+  await page.goto('./')
   await page.locator('#enter').click()
   await expect(page.locator('#room-status')).toContainText('失败')
   await page.unroute('**/interior/Tianhe.glb')

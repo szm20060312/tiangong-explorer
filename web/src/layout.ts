@@ -41,7 +41,7 @@ export function owner(port: Port) { return port.split('/')[0] as ModuleId }
 const up = new Vector3(1, 1, 1)
 const flip = new Matrix4().makeRotationY(Math.PI)
 export function matrix(p: Pose) {
-  return new Matrix4().compose(new Vector3(...p.translation), new Quaternion(...p.rotation), up)
+  return new Matrix4().compose(new Vector3(...p.translation), new Quaternion(...p.rotation).normalize(), up)
 }
 export function pose(m: Matrix4): Pose {
   const p = new Vector3(), q = new Quaternion()
@@ -82,7 +82,34 @@ export function component(layout: Layout, id: ModuleId) {
   }
   return found
 }
+export function validateLayout(layout:Layout) {
+  const active=new Set(layout.present)
+  if(layout.schemaVersion!==1 || active.size!==layout.present.length || !active.has('Tianhe') ||
+    layout.present.some(id=>!moduleIds.includes(id))) throw new Error('无效的出场舱段')
+  const occupied=new Set<Port>()
+  for(const [key,p] of Object.entries(layout.roots)) {
+    if(!active.has(key as ModuleId) || !p || p.translation.length!==3 || p.rotation.length!==4 ||
+      ![...p.translation,...p.rotation].every(Number.isFinite) || Math.hypot(...p.rotation)<1e-8)
+      throw new Error('无效的根姿态')
+  }
+  for(const edge of layout.links) {
+    if(!Number.isFinite(edge.twistDeg) || owner(edge.host)===owner(edge.guest)) throw new Error('无效连接')
+    for(const p of [edge.host,edge.guest]) {
+      if(!Object.hasOwn(portNames,p) || !active.has(owner(p)) || occupied.has(p)) throw new Error('接口缺失或重复占用')
+      occupied.add(p)
+    }
+  }
+  const seen=new Set<ModuleId>()
+  for(const id of layout.present) {
+    if(seen.has(id))continue
+    const members=component(layout,id)
+    if([...members].filter(m=>layout.roots[m]).length!==1 ||
+      layout.links.filter(edge=>members.has(owner(edge.host))).length!==members.size-1) throw new Error('组合需要一个根且不能闭环')
+    members.forEach(m=>seen.add(m))
+  }
+}
 export function solve(layout: Layout, frames: Frames) {
+  validateLayout(layout)
   const result = new Map<ModuleId, Matrix4>()
   for (const id of layout.present) {
     const root = layout.roots[id]

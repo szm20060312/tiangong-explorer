@@ -3,29 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>中国空间站 · 构型预览</title>
+  <title>天宫 · 中国空间站交互模型</title>
   <style>
+    :root { color-scheme:dark; --surface:#182433; --stroke:#435970; --muted:#acc0d2; --active:#c9edff; }
+    * { box-sizing:border-box; }
     body { margin: 0; color: #edf3fa; background: #101721; font: 1rem/1.5 system-ui, sans-serif; }
-    main { height: 100dvh; display: grid; grid-template-rows: 1fr auto; }
+    main { height: 100dvh; display: grid; grid-template-rows:auto minmax(0,1fr) auto; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:.6rem; padding:.55rem clamp(.7rem,3vw,2rem); border-bottom:1px solid #26394a; }
+    h1 { margin:0; font-size:clamp(1.08rem,2.5vw,1.55rem); letter-spacing:.07em; font-weight:600; }
+    header nav { display:flex; gap:.85rem; align-items:center; }
+    header a { display:inline-flex; align-items:center; min-height:36px; font-size:.87rem; }
     canvas { display: block; width: 100%; height: 100%; min-height: 0; touch-action: none; }
-    footer { padding: .6rem 1rem; display: grid; gap: .5rem; }
+    footer { padding: .65rem clamp(.7rem,3vw,2rem) max(.65rem, env(safe-area-inset-bottom)); display:grid; gap:.5rem; background:#131e2a; border-top:1px solid var(--stroke); }
     .toolbar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
-    select { font: inherit; min-height: 44px; }
+    select,button { font:inherit; color:#eef7ff; background:var(--surface); border:1px solid var(--stroke); border-radius:6px; }
+    select { min-height:44px; padding-inline:.45rem; }
     #selection-status { color: #b9ddff; }
-    button { min-height: 44px; padding-inline: .9rem; }
-    button[aria-pressed="true"] { font-weight: bold; outline: 2px solid #72bcff; }
-    a { color: #a5d7ff; }
-    #assembly { position: absolute; top: .75rem; right: .75rem; width: min(21rem,calc(100vw - 1.5rem)); box-sizing: border-box; padding: .9rem; border: 1px solid #40536a; border-radius: .5rem; background: #15202eef; max-height: 58dvh; overflow: auto; }
+    button { min-height:44px; padding-inline:.75rem; cursor:pointer; }
+    button:hover:not(:disabled),select:hover:not(:disabled) { border-color:#72bcff; }
+    button:disabled,select:disabled { opacity:.5; cursor:default; }
+    button[aria-pressed="true"],button[aria-expanded="true"] { color:#081a24; background:var(--active); border-color:var(--active); }
+    :focus-visible { outline:3px solid #8dd9ff; outline-offset:2px; }
+    a { color: #a5d7ff; text-underline-offset:.18em; }
+    #status { color:var(--muted); font-size:.92rem; }
+    #assembly { position:absolute; top:4.25rem; right:.75rem; width:min(22rem,calc(100vw - 1.5rem)); padding:.9rem; border:1px solid var(--stroke); border-radius:.6rem; background:#15202ef7; max-height:52dvh; overflow:auto; z-index:2; }
     #assembly .toolbar + .toolbar { margin-top: .6rem; }
     #assembly select { max-width: 100%; }
     #operation { display:block; margin-top:.6rem; }
-    #room-panel { position:absolute; top:.75rem; left:.75rem; width:min(22rem,calc(100vw - 1.5rem)); max-height:49dvh; overflow:auto; box-sizing:border-box; padding:.8rem; border-radius:.5rem; background:#182532ed; }
+    #room-panel { position:absolute; top:4.25rem; left:.75rem; width:min(22rem,calc(100vw - 1.5rem)); max-height:50dvh; overflow:auto; padding:.8rem; border:1px solid var(--stroke); border-radius:.6rem; background:#182532f7; }
     #room-panel .toolbar { margin-top:.5rem; }
     [data-move] { touch-action:none; }
+    @media(max-width:650px) {
+      .toolbar {gap:.4rem}
+      footer {font-size:.88rem}
+      #assembly,#room-panel {max-height:45dvh;top:3.75rem}
+      main:has(#assembly:not([hidden])) #room-panel {visibility:hidden}
+      header a {min-height:44px}
+    }
   </style>
 </head>
 <body>
   <main>
+    <header><h1>中国空间站</h1><nav aria-label="资料"><a href="./tiangong/history.html">历史资料</a><a href="./tiangong/README.txt">模型署名</a></nav></header>
     <canvas id="view" aria-label="中国空间站三维外观。点按舱体或太阳翼选择舱段，拖动环绕，滚轮或双指缩放"></canvas>
     <footer>
       <div class="toolbar">
@@ -37,8 +56,6 @@
         <button id="tools" aria-controls="assembly" aria-expanded="false" disabled>装配工具</button>
         <button id="enter" disabled>进入天和</button>
         <span id="status" role="status">正在加载三舱模型…</span>
-        <a href="./tiangong/README.txt">模型署名</a>
-        <a href="./tiangong/history.html">历史资料</a>
       </div>
       <div class="toolbar">
         <label for="module-select">舱段</label>
