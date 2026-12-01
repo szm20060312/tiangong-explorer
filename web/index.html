@@ -52,10 +52,15 @@
         <button data-preset="elbow" value="elbow" disabled>L 字</button>
         <button data-preset="tee" value="tee" disabled>T 字</button>
         <div class="toolbar" role="group" aria-label="来访飞船">
-          <button data-preset="beforeArrival" data-craft="Shenzhou14" disabled>神舟十四号</button>
-          <button data-preset="beforeArrival" data-craft="Tianzhou5" disabled>天舟五号</button>
-          <button data-preset="afterArrival" data-craft="Shenzhou15" disabled>神舟十五号</button>
+          <button data-preset="Shenzhou14" disabled>神舟十四号</button>
+          <button data-preset="Tianzhou5" disabled>天舟五号</button>
+          <button data-preset="Shenzhou15" disabled>神舟十五号</button>
         </div>
+        <label>历史全貌 <select id="history-layout" disabled>
+          <option value="" disabled selected>选择日期</option>
+          <option value="beforeArrival">11月29日 · 三舱两船</option>
+          <option value="afterArrival">11月30日 · 三舱三船</option>
+        </select></label>
         <button id="tools" aria-controls="assembly" aria-expanded="false" disabled>装配工具</button>
         <button id="enter" disabled>进入天和</button>
         <span id="status" role="status">正在加载三舱模型…</span>

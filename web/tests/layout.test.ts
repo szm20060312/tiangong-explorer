@@ -17,6 +17,16 @@ function anchor(name:string) {
 const frames=anchorFrames({Port_Forward:anchor('Port_Forward'),Port_WentianSide:anchor('Port_WentianSide'),
   Port_MengtianSide:anchor('Port_MengtianSide')})
 
+test('单船展示仅占用对应飞船的端口，姿态与其历史快照一致',()=>{
+  for (const [ship,port] of [['Shenzhou14','Tianhe/nadir'],['Tianzhou5','Tianhe/aft'],['Shenzhou15','Tianhe/forward']] as const) {
+    const solo=preset(ship)
+    assert.deepEqual(solo.present,['Tianhe','Wentian','Mengtian',ship])
+    assert.equal(solo.links.length,3)
+    assert(solo.links.some(edge=>edge.host===port && edge.guest===ship+'/dock'))
+    assert.deepEqual(solve(solo,frames).get(ship)!.elements,solve(preset('afterArrival'),frames).get(ship)!.elements)
+  }
+})
+
 // Read the shipped position stream including its stride, quantization and node
 // transform. Matching two abstract port matrices alone misses shell penetration.
 function shellVertices(file:string,nodeName:string):Vector3[] {

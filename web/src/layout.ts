@@ -10,8 +10,10 @@ export const names = { Tianhe: '天和核心舱', Wentian: '问天实验舱', Me
   Shenzhou14:'神舟十四号', Shenzhou15:'神舟十五号', Tianzhou5:'天舟五号' }
 export type ModuleId = keyof typeof names
 export const moduleIds = Object.keys(names) as ModuleId[]
-export type PresetId = 'inline' | 'elbow' | 'tee' | 'beforeArrival' | 'afterArrival'
-export const snapshots:Record<PresetId,{date:string;title:string}>={
+export type HistoryId = 'inline' | 'elbow' | 'tee' | 'beforeArrival' | 'afterArrival'
+export type PresetId = HistoryId | CraftId
+export function isCraft(id:ModuleId | PresetId):id is CraftId { return Object.hasOwn(craftFiles,id) }
+export const snapshots:Record<HistoryId,{date:string;title:string}>={
   inline:{date:'2022-07-25',title:'一字 · 主舱段'},elbow:{date:'2022-09-30',title:'L 字 · 主舱段'},
   tee:{date:'2022-11-03',title:'T 字 · 主舱段'},
   beforeArrival:{date:'2022-11-29',title:'神舟十五号对接前 · 三舱两船'},
@@ -58,13 +60,16 @@ export function preset(id: PresetId): Layout {
     present.push('Mengtian')
     links.push({ host: 'Tianhe/mengtianSide', guest: 'Mengtian/dock', twistDeg: 0 })
   }
-  if (id==='beforeArrival'||id==='afterArrival') {
-    present.push('Shenzhou14','Tianzhou5')
-    links.push({host:'Tianhe/nadir',guest:'Shenzhou14/dock',twistDeg:0},
-      {host:'Tianhe/aft',guest:'Tianzhou5/dock',twistDeg:0})
-    if(id==='afterArrival'){
-      present.push('Shenzhou15');links.push({host:'Tianhe/forward',guest:'Shenzhou15/dock',twistDeg:0})
-    }
+  const ports:Record<CraftId,Port>={
+    Shenzhou14:'Tianhe/nadir', Tianzhou5:'Tianhe/aft', Shenzhou15:'Tianhe/forward',
+  }
+  const visitors:CraftId[]=[]
+  if (isCraft(id)) visitors.push(id)
+  if (id==='beforeArrival'||id==='afterArrival') visitors.push('Shenzhou14','Tianzhou5')
+  if (id==='afterArrival') visitors.push('Shenzhou15')
+  for (const craft of visitors) {
+    present.push(craft)
+    links.push({host:ports[craft],guest:`${craft}/dock`,twistDeg:0})
   }
   return { schemaVersion: 1, presetId: id, present,
     roots: { Tianhe: pose(new Matrix4()) }, links }
