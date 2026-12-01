@@ -35,6 +35,8 @@ https://cdn.jsdelivr.net/npm/@johnmorrisdotca/uchusen-rockets@0.39.0/dist/model/
 
   tianGong © w29572227，CC BY 4.0。John Morris 减面、拆分并制作贴图，本项目组合舱段、调整太阳翼连接并添加教学对接口。原作与许可见上方链接。
 
+网页版另按原来的翼展和分节补全了神舟、天舟模型的太阳翼表面。蓝色电池网格和金色背面为自制教学材质，同样按 CC BY 4.0 提供。
+
 历史构型参考
 问天前向对接 https://www.cmse.gov.cn/xwzx/202207/t20220725_50405.html
 问天转位 https://www.cmse.gov.cn/xwzx/202209/t20220930_50861.html

@@ -209,3 +209,5 @@ npm.cmd run preview
 
 三维原作 *tianGong* 出自 w29572227。John Morris 完成了减面、分件和贴图，本项目组合三舱、微调太阳翼连接，添加教学用端口和构型。网页中的署名入口应随公开版本一起发布。完整说明和许可证在压缩包中。[原作](https://sketchfab.com/3d-models/tiangong-aca22b1dd6d242c1ae7b88de2f483b77) · [上游项目](https://github.com/johnmorrisdotca/uchusen-rockets) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans)
 
+网页里的两艘神舟和天舟五号保留了素材包的太阳翼尺寸、分节和支架，并补全正反面。蓝色电池网格与金色背板为教学示意。在已安装 NumPy、Pillow 的 Python 环境运行 `python art/repair_visitor_arrays.py` 可从原素材包重新生成三份飞船 GLB。
+
