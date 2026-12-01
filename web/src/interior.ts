@@ -20,7 +20,7 @@ function dispose(room:T.Object3D) {
 }
 
 export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:Frames,
-  onMode:(inside:boolean)=>void) {
+  onMode:(inside:boolean,resetView?:boolean)=>void) {
   const el=<E extends HTMLElement>(id:string)=>document.getElementById(id) as E
   const button=(id:string)=>el<HTMLButtonElement>(id)
   const panel=el('room-panel'), note=el<HTMLOutputElement>('room-status')
@@ -124,11 +124,11 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       })
     }
   }
-  function leave() {
+  function leave(resetView=false) {
     generation++;entering=false;current=null;drag=null;keys.clear()
     rooms.forEach(dispose);rooms.clear();pending.clear();doors.clear()
     panel.hidden=true;button('enter').disabled=false
-    onMode(false)
+    onMode(false,resetView)
   }
   async function enter() {
     if(entering || current)return
@@ -204,7 +204,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     }
     old.copy(next)
   }
-  button('enter').onclick=()=>void enter();button('exit').onclick=leave
+  button('enter').onclick=()=>void enter();button('exit').onclick=()=>leave()
   button('approach').onclick=facePort
   button('door-own').onclick=()=>void door('own');button('door-peer').onclick=()=>void door('peer')
   button('cross').onclick=()=>{if(canPass(selectedPort())){facePort();cross(selectedPort())}}
@@ -251,7 +251,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
         const edge=old?.links.find(l=>l.host===p||l.guest===p)
         if(next.presetId || !edge || !next.links.includes(edge))open.delete(p)
       }
-      if(current && !next.present.includes(current))leave()
+      if(current && !next.present.includes(current))leave(true)
       else refresh()
     },
     render(renderer:T.WebGLRenderer,dt:number) {

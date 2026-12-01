@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { PerspectiveCamera,Vector3 } from 'three'
 
 test('翼片点选、环绕、历史切换和隐藏舱选择', async ({ page }) => {
   await page.goto('./')
@@ -88,4 +89,29 @@ test('接口近景按需加载并可返回整站',async({page})=>{
   await page.locator('#overview').click()
   await expect(page.locator('#overview')).toBeHidden()
   expect(errors).toEqual([])
+})
+
+test('拖动平移手柄，太阳翼随问天移动',async({page})=>{
+  await page.goto('./')
+  await page.locator('#module-select').selectOption('Wentian')
+  await page.locator('#tools').click()
+  await page.locator('#detach').click()
+  const box=(await page.locator('#view').boundingBox())!
+  const aspect=box.width/box.height
+  const camera=new PerspectiveCamera(42,aspect,.1,500)
+  const center=new Vector3(0,14,0)
+  camera.position.copy(center).addScaledVector(new Vector3(.38,.35,-1).normalize(),90/Math.min(1,aspect))
+  camera.lookAt(center);camera.updateMatrixWorld()
+  const root=new Vector3(-1.66,14.4,0)
+  const size=root.distanceTo(camera.position)*1.9*Math.tan(21*Math.PI/180)*.65/4
+  const point=root.clone().add(new Vector3(size*.48,0,0)).project(camera)
+  const x=box.x+(point.x+1)*box.width/2, y=box.y+(1-point.y)*box.height/2
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x-60,y,{steps:8})
+  await page.mouse.up()
+  await expect(page.locator('#operation')).toHaveText('已移动游离组合')
+  await expect(page.locator('#module-select')).toHaveValue('Wentian')
+  await page.locator('#rotate').click()
+  await expect(page.locator('#operation')).toHaveText('已移动或转动游离组合')
 })

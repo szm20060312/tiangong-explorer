@@ -95,11 +95,19 @@ async function start() {
     updateConnections(layout.links)
   }
   const editor=assemblyEditor(findGroup('Station'),groups,frames,controls,canvas,renderLayout)
-  const interior=interiorViewer(canvas,assets,frames,inside=>{
+  const interior=interiorViewer(canvas,assets,frames,(inside,resetView)=>{
     controls.enabled=!inside
     editor.inside(inside)
     const tools=document.querySelector<HTMLButtonElement>('#tools')!
     if(inside && tools.getAttribute('aria-expanded')==='true')tools.click()
+    if(resetView){
+      document.querySelector<HTMLButtonElement>('#overview')!.hidden=true
+      editor.inspect(false)
+      controls.target.set(0,14,0)
+      camera.position.copy(controls.target).addScaledVector(
+        new THREE.Vector3(.38,.35,-1).normalize(),90/Math.min(1,camera.aspect))
+      controls.update()
+    }
   })
   document.querySelector<HTMLButtonElement>('#enter')!.disabled=false
   const updateConnections=bindModuleSelection(canvas,camera,groups,editor.select,()=>!interior.active() && editor.pickingEnabled())
