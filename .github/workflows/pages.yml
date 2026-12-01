@@ -28,7 +28,7 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       # The browser suite builds dist and serves that exact build.
-      - run: npm run test:browser
+      - run: npm run test:browser -- --workers=1
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -65,4 +65,4 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser -- --workers=2
+      - run: npm run test:browser -- --workers=1

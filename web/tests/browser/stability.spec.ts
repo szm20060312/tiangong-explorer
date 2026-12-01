@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test'
 
 test('20 轮预设切换及 5 轮进出舱后的资源计数稳定',async({page})=>{
-  test.setTimeout(90000)
+  test.slow()
   await page.goto('./?benchmark=1')
   const visit=async()=>{
     await page.locator('#enter').click()

@@ -29,6 +29,9 @@ async function start() {
 
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 500)
   const controls = new OrbitControls(camera, canvas)
+  let exteriorDirty = true
+  function invalidateExterior() { exteriorDirty = true }
+  controls.addEventListener('change', invalidateExterior)
   controls.target.set(0, 14, 0)
   controls.enableDamping = true
   function resize() {
@@ -37,6 +40,7 @@ async function start() {
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    invalidateExterior()
   }
   resize()
   new ResizeObserver(resize).observe(canvas)
@@ -82,6 +86,7 @@ async function start() {
     previous?.dispose()
     reflections.dispose()
     room.dispose()
+    invalidateExterior()
   }
   scene.environmentIntensity = 0.8
   rebuildEnvironment()
@@ -142,6 +147,7 @@ async function start() {
     historyMenu.value=displayedPreset==='beforeArrival' || displayedPreset==='afterArrival' ? displayedPreset : ''
   }
   function renderLayout(layout:Layout) {
+    invalidateExterior()
     revision++
     const transforms=solve(layout,frames)
     for (const name of moduleIds) {
@@ -159,8 +165,9 @@ async function start() {
     interior.layout(layout)
     selection.updateConnections(layout.links)
   }
-  const editor=assemblyEditor(findGroup('Station'),groups,frames,controls,canvas,renderLayout)
+  const editor=assemblyEditor(findGroup('Station'),groups,frames,controls,canvas,renderLayout,invalidateExterior)
   const interior=interiorViewer(canvas,assets,frames,(inside,resetView)=>{
+    invalidateExterior()
     renderer.toneMapping = inside ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping
     controls.enabled=!inside
     editor.inside(inside)
@@ -246,7 +253,10 @@ async function start() {
     previous=now
     if (interior.active()) {interior.render(renderer,dt);return}
     controls.update()
-    renderer.render(scene, camera)
+    if (exteriorDirty) {
+      exteriorDirty = false
+      renderer.render(scene, camera)
+    }
   })
   renderer.render(scene,camera)
   performance.mark('station-first-frame')

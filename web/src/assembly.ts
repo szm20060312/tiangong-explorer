@@ -6,7 +6,8 @@ import { component, connect, detach, matrix, names, owner, portNames, pose, pres
   type CraftId, type Frames, type Layout, type ModuleId, type Port, type PresetId } from './layout'
 
 export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,THREE.Object3D>,
-  frames:Frames, orbit:OrbitControls, canvas:HTMLCanvasElement, render:(state:Layout)=>void) {
+  frames:Frames, orbit:OrbitControls, canvas:HTMLCanvasElement, render:(state:Layout)=>void,
+  invalidate:()=>void) {
   const el = <T extends HTMLElement>(id:string) => document.getElementById(id) as T
   const btn = (id:string) => el<HTMLButtonElement>(id)
   const menu = (id:string) => el<HTMLSelectElement>(id)
@@ -18,12 +19,14 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
   const previewModels = new Map<ModuleId, THREE.Object3D>()
   const handle=new THREE.Group()
   const gizmo=new TransformControls(orbit.object,canvas)
+  gizmo.addEventListener('change',invalidate)
   gizmo.setSize(.65)
   station.add(ghost,handle,gizmo.getHelper())
   let state=preset('tee'), selected:ModuleId|null=null
   let draft:Layout|null=null
   let inspecting=false
   function cancel() {
+    invalidate()
     ghost.clear()
     draft=null
     btn('confirm').disabled=btn('cancel').disabled=true
@@ -34,6 +37,7 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
     if (!members.has('Tianhe')) return [...members].find(id=>state.roots[id])
   }
   function refresh() {
+    invalidate()
     const current=own.value, dest=target.value
     own.replaceChildren(); target.replaceChildren()
     for (const p of ports.filter(p=>state.present.includes(owner(p)))) {
