@@ -19,6 +19,9 @@
     #assembly .toolbar + .toolbar { margin-top: .6rem; }
     #assembly select { max-width: 100%; }
     #operation { display:block; margin-top:.6rem; }
+    #room-panel { position:absolute; top:.75rem; left:.75rem; width:min(22rem,calc(100vw - 1.5rem)); max-height:49dvh; overflow:auto; box-sizing:border-box; padding:.8rem; border-radius:.5rem; background:#182532ed; }
+    #room-panel .toolbar { margin-top:.5rem; }
+    [data-move] { touch-action:none; }
   </style>
 </head>
 <body>
@@ -30,6 +33,7 @@
         <button data-preset value="elbow" disabled>L 字</button>
         <button data-preset value="tee" disabled>T 字</button>
         <button id="tools" aria-controls="assembly" aria-expanded="false" disabled>装配工具</button>
+        <button id="enter" disabled>进入天和</button>
         <span id="status" role="status">正在加载三舱模型…</span>
         <a href="./tiangong/README.txt">模型署名</a>
       </div>
@@ -48,6 +52,17 @@
       <div class="toolbar"><button id="take-out">取出梦天</button></div>
       <div class="toolbar"><button id="inspect">近看接口</button><button id="overview" hidden>返回原视角</button></div>
       <output id="operation" aria-live="polite">在下方选择要操作的舱段</output>
+    </section>
+    <section id="room-panel" hidden aria-label="舱内探索">
+      <strong id="room-name">载入舱室</strong>
+      <button id="exit">返回舱外</button>
+      <div id="room-walk" hidden>
+        <div class="toolbar"><label for="observation">参观</label><select id="observation"></select><a id="room-source" target="_blank" rel="noreferrer" hidden>查看参考</a></div>
+        <div class="toolbar"><label for="room-port">舱门</label><select id="room-port"></select><button id="approach">到门前</button></div>
+        <div class="toolbar"><button id="door-own">打开本侧舱门</button><button id="door-peer">打开对侧舱门</button><button id="cross" disabled>穿过舱门</button></div>
+        <div class="toolbar" aria-label="移动"><button data-move="KeyW">前进</button><button data-move="KeyS">后退</button><button data-move="KeyA">左移</button><button data-move="KeyD">右移</button><button data-move="KeyE">上浮</button><button data-move="KeyQ">下沉</button></div>
+      </div>
+      <output id="room-status" aria-live="polite"></output>
     </section>
   </main>
   <script type="module" src="/src/main.ts"></script>

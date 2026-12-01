@@ -5,6 +5,7 @@ import { bindModuleSelection } from './selection'
 import { assemblyEditor } from './assembly'
 import { setupBenchmark } from './benchmark'
 import { installHatches } from './hatches'
+import { interiorViewer } from './interior'
 import { anchorFrames, moduleIds, solve, type Layout, type PresetId } from './layout'
 
 const status = document.querySelector<HTMLElement>('#status')!
@@ -76,17 +77,29 @@ async function start() {
       button.setAttribute('aria-pressed', String(button.value === layout.presetId))
     }
     status.textContent = layout.presetId ? presets[layout.presetId].date + ' · 主舱段构型' : '自由拼装'
+    interior.layout(layout)
     updateConnections(layout.links)
   }
   const editor=assemblyEditor(findGroup('Station'),groups,frames,controls,canvas,renderLayout)
-  const updateConnections=bindModuleSelection(canvas,camera,groups,editor.select,editor.pickingEnabled)
+  const interior=interiorViewer(canvas,assets,frames,inside=>{
+    controls.enabled=!inside
+    editor.inside(inside)
+    const tools=document.querySelector<HTMLButtonElement>('#tools')!
+    if(inside && tools.getAttribute('aria-expanded')==='true')tools.click()
+  })
+  document.querySelector<HTMLButtonElement>('#enter')!.disabled=false
+  const updateConnections=bindModuleSelection(canvas,camera,groups,editor.select,()=>!interior.active() && editor.pickingEnabled())
   const updateHatches=installHatches(groups,frames,controls,renderer,assets,editor.inspect)
   editor.show('tee')
   for (const button of buttons) {
     button.disabled = false
     button.addEventListener('click', () => editor.show(button.value as PresetId))
   }
-  renderer.setAnimationLoop(() => {
+  let previous=performance.now()
+  renderer.setAnimationLoop((now) => {
+    const dt=(now-previous)/1000
+    previous=now
+    if (interior.active()) {interior.render(renderer,dt);return}
     controls.update()
     updateHatches()
     renderer.render(scene, camera)
