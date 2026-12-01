@@ -6,7 +6,7 @@ import { assemblyEditor } from './assembly'
 import { setupBenchmark } from './benchmark'
 import { installHatches } from './hatches'
 import { interiorViewer } from './interior'
-import { anchorFrames, craftFiles, moduleIds, preset, snapshots, solve, type CraftId, type Layout, type PresetId } from './layout'
+import { anchorFrames, craftFiles, moduleIds, preset, snapshots, solve, type CraftId, type Layout, type ModuleId, type PresetId } from './layout'
 
 const status = document.querySelector<HTMLElement>('#status')!
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!
@@ -78,6 +78,14 @@ async function start() {
   const frames=anchorFrames({Port_Forward:localFrame('Port_Forward'),
     Port_WentianSide:localFrame('Port_WentianSide'),Port_MengtianSide:localFrame('Port_MengtianSide')})
   let revision=0
+  let displayedPreset:PresetId|null=null
+  function onSelect(id:ModuleId|null) {
+    editor.select(id)
+    for (const button of buttons) {
+      const {preset,craft}=button.dataset
+      button.setAttribute('aria-pressed',String(preset===displayedPreset && (!craft || craft===id)))
+    }
+  }
   function renderLayout(layout:Layout) {
     revision++
     const transforms=solve(layout,frames)
@@ -87,12 +95,10 @@ async function start() {
       group.visible=Boolean(transform)
       transform?.decompose(group.position,group.quaternion,group.scale)
     }
-    for (const button of buttons) {
-      button.setAttribute('aria-pressed', String(button.value === layout.presetId))
-    }
+    displayedPreset=layout.presetId
     status.textContent = layout.presetId ? (basePresets[layout.presetId]?.date ?? snapshots[layout.presetId].date) + ' · '+snapshots[layout.presetId].title : '自由拼装'
     interior.layout(layout)
-    updateConnections(layout.links)
+    selection.updateConnections(layout.links)
   }
   const editor=assemblyEditor(findGroup('Station'),groups,frames,controls,canvas,renderLayout)
   const interior=interiorViewer(canvas,assets,frames,(inside,resetView)=>{
@@ -110,19 +116,23 @@ async function start() {
     }
   })
   document.querySelector<HTMLButtonElement>('#enter')!.disabled=false
-  const updateConnections=bindModuleSelection(canvas,camera,groups,editor.select,()=>!interior.active() && editor.pickingEnabled())
+  const selection=bindModuleSelection(canvas,camera,groups,onSelect,()=>!interior.active() && editor.pickingEnabled())
   const updateHatches=installHatches(groups,frames,controls,renderer,assets,editor.inspect)
   editor.show('tee')
   for (const button of buttons) {
     button.disabled = false
     button.addEventListener('click', async () => {
-      const id=button.value as PresetId, epoch=++revision
+      const id=button.dataset.preset as PresetId, epoch=++revision
+      const craft=button.dataset.craft as CraftId|undefined
       const ships=preset(id).present.filter((n):n is CraftId=>n in craftFiles)
       if(ships.length)status.textContent='正在载入来访飞船…'
       try {
         await Promise.all(ships.map(loadCraft))
-        if(epoch===revision) editor.show(id)
-      } catch {if(epoch===revision)status.textContent='飞船加载失败，点日期重试'}
+        if(epoch!==revision) return
+        if(craft) interior.returnOutside()
+        editor.show(id)
+        if(craft) selection.select(craft)
+      } catch {if(epoch===revision)status.textContent='飞船加载失败，请再点一次船名重试'}
     })
   }
   let previous=performance.now()

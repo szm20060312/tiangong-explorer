@@ -90,7 +90,7 @@ export function bindModuleSelection(
     select(ids.find(id=>groups[id]===picked) ?? null)
   })
 
-  return function updateConnections(next: Link[]) {
+  function updateConnections(next: Link[]) {
     connections = next
     for(const id of ['Shenzhou14','Shenzhou15','Tianzhou5'] as const) if(groups[id].visible) register(id)
     menu.disabled = false
@@ -99,4 +99,5 @@ export function bindModuleSelection(
     }
     select(selected)
   }
+  return {select,updateConnections}
 }

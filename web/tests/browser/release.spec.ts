@@ -32,7 +32,7 @@ test('迟到的飞船资源不会覆盖后来选择的一字构型',async({page}
   const delayed=new Promise<void>(resolve=>{ready=resolve})
   await page.route('**/visitors/*',async route=>{await delayed;await route.continue()})
   await page.goto('./')
-  await page.locator('[data-preset][value=afterArrival]').click()
+  await page.getByRole('button',{name:'神舟十五号',exact:true}).click()
   await expect(page.locator('#status')).toContainText('载入来访')
   await page.locator('[data-preset][value=inline]').click()
   const finished=page.waitForResponse(r=>r.url().endsWith('tiangong-shenzhou-forward.glb'))

@@ -244,6 +244,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   }
   return {
     active:()=>current!==null,
+    returnOutside() { if(!panel.hidden)leave() },
     layout(next:Layout) {
       const old=layout
       layout=next;worlds=solve(layout,frames)

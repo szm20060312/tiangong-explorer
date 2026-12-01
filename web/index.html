@@ -48,11 +48,14 @@
     <canvas id="view" aria-label="中国空间站三维外观。点按舱体或太阳翼选择舱段，拖动环绕，滚轮或双指缩放"></canvas>
     <footer>
       <div class="toolbar">
-        <button data-preset value="inline" disabled>一字</button>
-        <button data-preset value="elbow" disabled>L 字</button>
-        <button data-preset value="tee" disabled>T 字</button>
-        <button data-preset value="beforeArrival" disabled>11月29日 · 对接前</button>
-        <button data-preset value="afterArrival" disabled>11月30日 · 对接后</button>
+        <button data-preset="inline" value="inline" disabled>一字</button>
+        <button data-preset="elbow" value="elbow" disabled>L 字</button>
+        <button data-preset="tee" value="tee" disabled>T 字</button>
+        <div class="toolbar" role="group" aria-label="来访飞船">
+          <button data-preset="beforeArrival" data-craft="Shenzhou14" disabled>神舟十四号</button>
+          <button data-preset="beforeArrival" data-craft="Tianzhou5" disabled>天舟五号</button>
+          <button data-preset="afterArrival" data-craft="Shenzhou15" disabled>神舟十五号</button>
+        </div>
         <button id="tools" aria-controls="assembly" aria-expanded="false" disabled>装配工具</button>
         <button id="enter" disabled>进入天和</button>
         <span id="status" role="status">正在加载三舱模型…</span>
