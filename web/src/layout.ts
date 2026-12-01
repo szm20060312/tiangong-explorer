@@ -157,8 +157,10 @@ export function anchorFrames(nodes: Record<'Port_Forward'|'Port_WentianSide'|'Po
     'Tianhe/forward':nodes.Port_Forward, 'Tianhe/wentianSide':nodes.Port_WentianSide,
     'Tianhe/mengtianSide':nodes.Port_MengtianSide,
     'Wentian/dock':new Matrix4().makeRotationY(Math.PI/2), 'Mengtian/dock':new Matrix4().makeRotationY(-Math.PI/2),
-    'Tianhe/aft':aft,'Tianhe/nadir':new Matrix4().makeTranslation(0,14.4,1.66),
-    'Shenzhou14/dock':flip.clone(),
+    // Centres of the open rim loops in Part_hub and shenzhou-nadir, in their
+    // respective module coordinates after the glTF node transforms (metres).
+    'Tianhe/aft':aft,'Tianhe/nadir':new Matrix4().makeTranslation(.022,14.450,3.5121),
+    'Shenzhou14/dock':flip.clone().setPosition(.019,.0345,-.1635),
     'Shenzhou15/dock':nodes.Port_Forward.clone().setPosition(0,0,0).multiply(flip),
     'Tianzhou5/dock':aft.clone().multiply(flip).setPosition(0,10.6,0),
   }

@@ -17,6 +17,49 @@ function anchor(name:string) {
 const frames=anchorFrames({Port_Forward:anchor('Port_Forward'),Port_WentianSide:anchor('Port_WentianSide'),
   Port_MengtianSide:anchor('Port_MengtianSide')})
 
+// Read the shipped position stream including its stride, quantization and node
+// transform. Matching two abstract port matrices alone misses shell penetration.
+function shellVertices(file:string,nodeName:string):Vector3[] {
+  const bytes=readFileSync(new URL(file,base))
+  const length=bytes.readUInt32LE(12)
+  const gltf=JSON.parse(bytes.toString('utf8',20,20+length))
+  const node=gltf.nodes.find((n:{name:string})=>n.name===nodeName)
+  const primitive=gltf.meshes[node.mesh].primitives[0]
+  const a=gltf.accessors[primitive.attributes.POSITION],view=gltf.bufferViews[a.bufferView]
+  assert.equal(a.type,'VEC3')
+  assert.equal(a.componentType,5122)
+  assert.equal(a.normalized,true)
+  const transform=new Matrix4().compose(new Vector3().fromArray(node.translation),
+    new Quaternion().fromArray(node.rotation??[0,0,0,1]),new Vector3().fromArray(node.scale))
+  return Array.from({length:a.count},(_,i)=>{
+    const offset=28+length+(view.byteOffset??0)+(a.byteOffset??0)+i*(view.byteStride??6)
+    const xyz=[0,2,4].map(k=>Math.max(-1,bytes.readInt16LE(offset+k)/32767))
+    return new Vector3().fromArray(xyz).applyMatrix4(transform)
+  })
+}
+test('径向接口与神舟十四号真实网格端面同心相接，分离再接回也不穿模',()=>{
+  const hub=shellVertices('tiangong-t.glb','Part_hub')
+  const nose=shellVertices('visitors/tiangong-shenzhou-nadir.glb','shenzhou-nadir')
+  const hostFace=Math.max(...hub.map(p=>p.z))
+  function centre(points:Vector3[],face:number) {
+    const rim=points.filter(p=>Math.abs(p.z-face)<.012)
+    const x=rim.map(p=>p.x),y=rim.map(p=>p.y)
+    return new Vector3((Math.min(...x)+Math.max(...x))/2,(Math.min(...y)+Math.max(...y))/2,0)
+  }
+  const loose=detach(preset('afterArrival'),'Shenzhou14/dock',frames)
+  const redocked=connect(loose,'Tianhe/nadir','Shenzhou14/dock',0)
+  for(const state of [preset('beforeArrival'),preset('afterArrival'),redocked]){
+    const positions=solve(state,frames)
+    const ship=nose.map(p=>p.clone().applyMatrix4(positions.get('Shenzhou14')!))
+    const shipFace=Math.min(...ship.map(p=>p.z))
+    assert(shipFace-hostFace>=-.001 && shipFace-hostFace<=.003,'mesh rims must meet')
+    assert(centre(ship,shipFace).distanceTo(centre(hub,hostFace))<.004,'rim centres must align')
+    assert(!collides(positions,new Set(['Shenzhou14'])))
+    positions.set('Shenzhou14',new Matrix4().makeTranslation(0,14.4,1.66))
+    assert(collides(positions,new Set(['Shenzhou14'])),'old penetrating pose must be rejected')
+  }
+})
+
 test('reject incompatible snapshot roots, repeated edges and invalid rotations',()=>{
   const state=preset('tee')
   assert.throws(()=>solve({...state,roots:{...state.roots,Wentian:state.roots.Tianhe}},frames))
