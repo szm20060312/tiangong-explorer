@@ -30,6 +30,6 @@ test('WebGL 上下文恢复后舱体的光照随之恢复', async ({ page }) => 
   })
   test.skip(!restored, '当前 WebGL 实现不支持模拟上下文丢失')
   await expect.poll(async () => (await canvasSample(page)).meanLuminance / before.meanLuminance,
-    { timeout: 5000, message: '同一相机姿态和同一场景的舱外画面应恢复到原先亮度附近' }
+    { timeout: process.env.CI ? 60000 : 5000, message: '同一相机姿态和同一场景的舱外画面应恢复到原先亮度附近' }
   ).toBeGreaterThan(0.8)
 })

@@ -149,6 +149,7 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
     cancel();refresh()
   }
   return {
+    suspend() {cancel();gizmo.detach()},
     inside(active:boolean) { gizmo.enabled=!active },
     select(id:ModuleId|null) {
       if (selected!==id) {cancelFeedback();selected=id}
