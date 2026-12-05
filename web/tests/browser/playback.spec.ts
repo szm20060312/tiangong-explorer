@@ -43,6 +43,10 @@ test('手机上按序排队、去重、清空、暂停、接管和一键跳到�
 
 test('完整播放两个目标，最终画面、选舱、舱门与跳过相同',async({page})=>{
   test.slow()
+  // The player caps progress at 120 ms per display frame. SwiftShader
+  // must still render ~300 full frames even with an accelerated clock.
+  const softwareCI=!!process.env.CI && process.platform!=='win32'
+  if(softwareCI)test.setTimeout(45*60_000)
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
   // Advance virtual display time. WebGL still draws each sampled frame.
@@ -83,8 +87,8 @@ test('完整播放两个目标，最终画面、选舱、舱门与跳过相同',
   })
   await play()
   await expect(page.locator('#motion-route')).toContainText('目标 L 字')
-  await expect(page.locator('#motion-route')).toContainText('目标 T 字',{timeout:120000})
-  await expect(page.locator('#playback')).toBeHidden({timeout:120000})
+  await expect(page.locator('#motion-route')).toContainText('目标 T 字',{timeout:softwareCI?15*60_000:120000})
+  await expect(page.locator('#playback')).toBeHidden({timeout:softwareCI?25*60_000:120000})
   expect(await phases.evaluate(({emitted,observer})=>{
     observer.disconnect()
     return emitted

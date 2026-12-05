@@ -1,9 +1,14 @@
 import { defineConfig } from '@playwright/test'
 
+// CI rasterizes the full GLB in software, including screenshots and any
+// frames awaited by Playwright's actionability checks.
+const softwareCI = !!process.env.CI && process.platform !== 'win32'
+
 export default defineConfig({
   testDir: 'tests/browser',
-  timeout: process.env.TEST_SITE_URL ? 180000 : 90000,
-  expect: { timeout: process.env.TEST_SITE_URL ? 120000 : 30000 },
+  timeout: softwareCI ? 300000 : process.env.TEST_SITE_URL ? 180000 : 90000,
+  expect: { timeout: softwareCI || process.env.TEST_SITE_URL ? 120000 : 30000 },
+  reporter: softwareCI ? 'list' : undefined,
   use: {
     // Snapshot/assembly regressions exercise immediate transitions. The
     // playback suite overrides this to test the normal animated path.
