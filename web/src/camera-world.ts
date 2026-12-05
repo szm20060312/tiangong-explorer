@@ -97,6 +97,7 @@ export class CameraWorld {
   private parts:Part[]=[]
   private hardware?:Object3D
   private wings=new Map<ModuleId,Object3D>()
+  private socketMeshes=new WeakMap<Object3D,Mesh[]>()
   update(groups:Record<ModuleId,Object3D>,station:Object3D,radius:number,continuous=true){
     const previous=this.parts
     this.parts=[]
@@ -112,6 +113,13 @@ export class CameraWorld {
       add(node,id,false,data[id].body)
       const wing=this.wings.get(id)??node.getObjectByName(data[id].arrays)
       if(wing){this.wings.set(id,wing);add(wing,id,true,data[id].wing)}
+      let collars=this.socketMeshes.get(node)
+      if(!collars){
+        collars=[]
+        node.traverse(m=>{if(m instanceof Mesh && (m.name==='CaptureFace'||m.name==='SocketBase'))collars!.push(m)})
+        this.socketMeshes.set(node,collars)
+      }
+      for(const m of collars)add(m,id)
     }
     this.hardware??=station.children.find(n=>n.name==='TransferHardware')
     this.hardware?.traverseVisible(mesh=>{if(mesh instanceof Mesh)add(mesh,null)})

@@ -106,20 +106,38 @@ test('问天回前向口：同相位确实会穿模，错位后两侧瓣尖同�
 test('手动换口保留舱体所选滚转角，正反选择主客端口均可交错入槽',()=>{
   let free=preset('afterArrival')
   for(const link of free.links)free=detach(free,link.guest,frames)
-  for(const id of ['Wentian','Mengtian','Shenzhou14','Shenzhou15','Tianzhou5'] as const){
-    const self:Port=`${id}/dock`,module=modules[id]!,surfaces=new Map<string,Surface>()
-    for(const port of (Object.keys(frames) as Port[]).filter(p=>owner(p)==='Tianhe')){
-      for(const twist of [0,90,180,-90]){
-        const l=connect(free,port,self,twist)
-        const fit=guideFit(l,id)!
-        assert.deepEqual(fit,guideFit(connect(free,self,port,twist),id))
-        setGuideFit(module,fit)
-        const k=JSON.stringify(fit)
-        if(!surfaces.has(k))surfaces.set(k,aperture(self))
-        const poses=solve(l,frames),m=poses.get('Tianhe')!.clone().multiply(frames[port]).invert()
-          .multiply(poses.get(id)!).multiply(frames[self])
-        assert(gap(surfaces.get(k)!,receiver(port),m)>.001,`${id} ${port} ${twist}°`)
-      }
+  const ports=Object.keys(frames) as Port[],cache=new Map<string,Surface>()
+  const directions=new Map<Surface,Vector3[]>()
+  function tips(s:Surface){
+    if(directions.has(s))return directions.get(s)!
+    const points=s.points.filter(p=>p.z>.018),angles=points.map(p=>Math.atan2(p.y,p.x))
+    const center=Math.atan2(angles.reduce((v,a)=>v+Math.sin(3*a),0),angles.reduce((v,a)=>v+Math.cos(3*a),0))/3
+    const bins=[new Vector3(),new Vector3(),new Vector3()]
+    for(const [i,a] of angles.entries()){
+      const k=(Math.round((a-center)/(Math.PI*2/3))+3)%3
+      bins[k].addScaledVector(new Vector3(Math.cos(a),Math.sin(a),0),points[i].z**2)
+    }
+    assert(bins.every(v=>v.lengthSq()>0),'three projecting petals')
+    const result=bins.map(v=>v.normalize())
+    directions.set(s,result);return result
+  }
+  for(const a of ports)for(const b of ports)for(const twist of [0,90,180,-90]){
+    if(owner(a)===owner(b))continue
+    const l=connect(free,a,b,twist),poses=solve(l,frames)
+    function surface(p:Port){
+      const fit=guideFit(l,owner(p)),k=p+JSON.stringify(fit)
+      setGuideFit(modules[owner(p)]!,fit)
+      if(!cache.has(k))cache.set(k,aperture(p))
+      return cache.get(k)!
+    }
+    const host=surface(a),guest=surface(b)
+    const m=poses.get(owner(a))!.clone().multiply(frames[a]).invert().multiply(poses.get(owner(b))!).multiply(frames[b])
+    const label=b+' → '+a+' '+twist+'°'
+    assert(gap(guest,host,m)>.001,label)
+    for(const v of tips(guest)){
+      const dir=v.clone().transformDirection(m)
+      const nearest=Math.min(...tips(host).map(other=>dir.angleTo(other)*180/Math.PI))
+      assert(nearest>50 && nearest<67,label+' tip-to-tip angle '+nearest)
     }
   }
 })

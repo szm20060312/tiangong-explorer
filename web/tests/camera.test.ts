@@ -22,7 +22,7 @@ const groups=Object.fromEntries(await Promise.all(moduleIds.map(async id=>{
 const frames=anchorFrames(Object.fromEntries(['Forward','Aft','Nadir','MengtianSide','WentianSide'].map(
   name=>['Port_'+name,part(file,'Port_'+name).matrix.clone()])))
 const wing=wingRig(part(file,'Part_mengtian_arrays'))
-const rig=mechanism(station,frames)
+const rig=mechanism(station)
 const world=new CameraWorld()
 function set(poses=solve(preset('tee'),frames),m=new Matrix4(),continuous=false){
   for(const id of moduleIds){

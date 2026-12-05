@@ -75,6 +75,10 @@ export function installDockGuides(module:Object3D,id:Exclude<ModuleId,'Tianhe'>,
 }
 
 type Fit={roll:number;inset:number}
+export function currentGuideFit(module:Object3D):Fit|undefined{
+  const rotor=module.getObjectByName(rotorName)
+  return rotor?{roll:rotor.rotation.z,inset:-rotor.position.z}:undefined
+}
 export function guideFit(layout:Layout,id:ModuleId):Fit|undefined {
   const edge=layout.links.find(l=>owner(l.host)===id || owner(l.guest)===id)
   if(!edge || id==='Tianhe')return
@@ -87,7 +91,9 @@ export function guideFit(layout:Layout,id:ModuleId):Fit|undefined {
   // The GLBs were scaled separately. The aft socket has a shallower pocket;
   // seat the insert farther back inside its sleeve so its tips clear that floor.
   const lab=id==='Wentian'||id==='Mengtian'
-  const inset=fixed==='Tianhe/aft' ? (lab ? .22 : .085) : fixed==='Tianhe/nadir' && lab ? .025 : 0
+  // At the nadir port, the laboratory petal flanks meet the sloped pocket
+  // wall before their tips reach its floor. Include clearance for the flanks.
+  const inset=fixed==='Tianhe/aft' ? (lab ? .22 : .085) : fixed==='Tianhe/nadir' && lab ? .050 : 0
   return {roll:((degrees%120+120)%120)*Math.PI/180,inset}
 }
 

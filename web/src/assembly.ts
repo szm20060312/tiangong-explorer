@@ -5,7 +5,8 @@ import { collides } from './collision'
 import { component, connect, detach, matrix, names, owner, portNames, pose, preset, solve,
   type Frames, type Layout, type ModuleId, type Port, type PresetId } from './layout'
 import type { CraftChange } from './transition'
-import { guideFit, setGuideFit } from './docking-guides'
+import { currentGuideFit, guideFit, setGuideFit } from './docking-guides'
+import { previewClamps } from './dock-contacts'
 
 export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,THREE.Object3D>,
   frames:Frames, orbit:OrbitControls, canvas:HTMLCanvasElement, render:(state:Layout)=>void,
@@ -26,8 +27,11 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
   station.add(ghost,handle,gizmo.getHelper())
   let state=preset('tee'), selected:ModuleId|null=null
   let draft:Layout|null=null
+  let restorePeer:(()=>void)|undefined
   let inspecting=false
   function cancel() {
+    restorePeer?.()
+    restorePeer=undefined
     invalidate()
     ghost.clear()
     draft=null
@@ -122,6 +126,12 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
   btn('preview').onclick=()=>run(()=>{
     cancel()
     const {next,mobile,positions}=propose()
+    const link=next.links.at(-1)!
+    const [movingPort,peerPort]=mobile.has(owner(link.guest))?[link.guest,link.host]:[link.host,link.guest]
+    const peerId=owner(peerPort),peer=groups[peerId],prior=currentGuideFit(peer)
+    setGuideFit(peer,guideFit(next,peerId))
+    previewClamps(peer,peerPort,true)
+    restorePeer=()=>{setGuideFit(peer,prior);previewClamps(peer,peerPort,false)}
     for (const id of mobile) {
       let copy = previewModels.get(id)
       if (!copy) {
@@ -134,6 +144,7 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
       }
       positions.get(id)!.decompose(copy.position,copy.quaternion,copy.scale)
       setGuideFit(copy,guideFit(next,id))
+      if(id===owner(movingPort))previewClamps(copy,movingPort,true)
       ghost.add(copy)
     }
     draft=next

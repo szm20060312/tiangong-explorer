@@ -13,6 +13,7 @@ import { planCraftChange, type CraftChange } from './transition'
 import { exteriorCamera } from './exterior-camera'
 import { correctTianzhouHullLighting } from './visitor-materials'
 import { guideFit, installDockGuides, setGuideFit } from './docking-guides'
+import { dockingContacts } from './dock-contacts'
 
 const status = document.querySelector<HTMLElement>('#status')!
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!
@@ -111,6 +112,7 @@ async function start() {
         .then(file=>{
           if(id==='Tianzhou5')correctTianzhouHullLighting(file.scene)
           installDockGuides(file.scene,id,frames[`${id}/dock`])
+          contacts.install(file.scene,id)
           groups[id].add(file.scene)
         })
         .catch(error=>{loads.delete(id);throw error})
@@ -132,6 +134,8 @@ async function start() {
     Port_Nadir:localFrame('Port_Nadir'),
   })
   for(const id of ['Wentian','Mengtian'] as const)installDockGuides(groups[id],id,frames[`${id}/dock`])
+  const contacts=dockingContacts(frames)
+  for(const id of ['Tianhe','Wentian','Mengtian'] as const)contacts.install(groups[id],id)
   let displayedLayout:Layout
   let locked=false
   const pendingCrafts=new Map<CraftId,symbol>()
@@ -171,6 +175,7 @@ async function start() {
       transform?.decompose(group.position,group.quaternion,group.scale)
       setGuideFit(group,guideFit(layout,name))
     }
+    contacts.settle(layout)
     displayedLayout=layout
     inspection.updateLayout()
     syncHistoryMenu()
@@ -217,7 +222,7 @@ async function start() {
     }
   }
   const player=transitionPlayer({
-    station:findGroup('Station'),groups,camera,controls,frames,canvas,
+    station:findGroup('Station'),groups,camera,controls,frames,canvas,contacts,
     load:loadCraft,current:()=>displayedLayout,invalidate:invalidateExterior,
     commit(target){
       if(typeof target==='string')editor.show(target)

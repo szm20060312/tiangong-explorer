@@ -6,6 +6,7 @@ import { ease, planTransition, sampleStep, type CraftChange, type Step } from '.
 import { mechanism, wingRig } from './mechanism'
 import { director } from './shots'
 import { flightGuideFit, guideFit, setGuideFit } from './docking-guides'
+import type { DockingContacts } from './dock-contacts'
 
 type Target = PresetId | CraftChange
 const layoutOf=(target:Target)=>typeof target==='string'?preset(target):target.after
@@ -16,6 +17,7 @@ const label=(target:Target)=>typeof target==='string'
 type Scene = {
   station:Object3D; groups:Record<ModuleId,Object3D>; camera:PerspectiveCamera
   controls:OrbitControls; frames:Frames; canvas:HTMLCanvasElement
+  contacts:DockingContacts
   current():Layout
   commit(target:Target):void
   load(id:CraftId):Promise<void>
@@ -65,6 +67,7 @@ export function transitionPlayer(scene:Scene) {
   function showLayout(layout:Layout){
     position(solve(layout,frames))
     for(const id of layout.present)setGuideFit(groups[id],guideFit(layout,id))
+    scene.contacts.settle(layout)
   }
   function resetVisual(){
     rig?.hide()
@@ -163,7 +166,7 @@ export function transitionPlayer(scene:Scene) {
         mode='playing'
         steps=plan
         total=steps.reduce((sum,s)=>sum+duration(s),0)
-        rig??=mechanism(station,frames)
+        rig??=mechanism(station)
         shots.begin()
       }
       buttons()
@@ -202,6 +205,7 @@ export function transitionPlayer(scene:Scene) {
     if(!paused||!elapsed){
       position(frame.poses)
       setGuideFit(groups[step.id],flightGuideFit(step,t))
+      scene.contacts.update(step,frame)
       wings(frame.wing)
       rig!.update(step,frame,t)
       if(t===1 && step.kind==='depart')groups[step.id].visible=false

@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DoubleSide, Matrix4, Mesh, Raycaster, Vector3 } from 'three'
+import { DoubleSide, Matrix4, Mesh, Raycaster, Vector3, type Object3D } from 'three'
 import { forEachVertex, part, readAsset } from '../scripts/asset-geometry.ts'
-import { anchorFrames, detach, preset } from '../src/layout.ts'
+import { anchorFrames, craftFiles, detach, preset, type ModuleId } from '../src/layout.ts'
+import { dockingContacts } from '../src/dock-contacts.ts'
+import { installDockGuides, setGuideFit, flightGuideFit } from '../src/docking-guides.ts'
 import { mechanism } from '../src/mechanism.ts'
 import { dockingWindow, planTransition, point, sampleStep, type Step } from '../src/transition.ts'
 
@@ -13,7 +15,17 @@ const frames=anchorFrames({
   Port_Forward:anchor('Forward'),Port_WentianSide:anchor('WentianSide'),Port_MengtianSide:anchor('MengtianSide'),
   Port_Nadir:anchor('Nadir'),Port_Aft:anchor('Aft'),
 })
-const rig=mechanism(station,frames)
+const modules:Partial<Record<ModuleId,Object3D>>={Tianhe:core,Wentian:part(station,'Wentian'),Mengtian:part(station,'Mengtian')}
+for(const [id,file] of Object.entries(craftFiles)){
+  const vehicle=await readAsset('visitors/'+file)
+  station.add(vehicle);modules[id as ModuleId]=vehicle
+}
+const contacts=dockingContacts(frames)
+for(const id of Object.keys(modules) as ModuleId[]){
+  if(id!=='Tianhe')installDockGuides(modules[id]!,id,frames[`${id}/dock`])
+  contacts.install(modules[id]!,id)
+}
+const rig=mechanism(station)
 station.traverse(node=>{if(node instanceof Mesh)node.material.side=DoubleSide})
 
 const build=planTransition(preset('inline'),'afterArrival',frames)!
@@ -24,8 +36,14 @@ const reset=planTransition(free,'tee',frames)!
 const tolerance=.00001 // metres, 0.01 mm in the model
 function draw(step:Step,t:number){
   const frame=sampleStep(step,t,frames)
+  for(const [id,pose] of frame.poses){
+    const node=modules[id]!
+    pose.decompose(node.position,node.quaternion,node.scale)
+  }
+  setGuideFit(modules[step.id]!,flightGuideFit(step,t))
+  contacts.update(step,frame)
   rig.update(step,frame,t)
-  part(station,'TransferHardware').updateWorldMatrix(true,true)
+  station.updateWorldMatrix(true,true)
   return frame
 }
 
@@ -64,19 +82,21 @@ test('五个真实端口、反向转位及自由复位都先接触，再捕获�
   assert.equal(new Set(steps.map(s=>s.port)).size,5)
   for(const step of steps){
     const host=frames[step.port],inv=host.clone().invert()
-    const key=step.port.split('/')[1]
-    const rim=part(core,'Rim_'+key[0].toUpperCase()+key.slice(1))
-    const crest=new Vector3(0,0,-Infinity)
-    forEachVertex(rim,inv,v=>{if(v.z>crest.z)crest.copy(v)})
+    const rim=part(part(core,'DockSocket:'+step.port),'CaptureFace')
+    // Shoot through the interior of the machined face, away from its bevel.
+    const crest=new Vector3(.71,.12,0)
     const axis=new Vector3(0,0,1).transformDirection(host)
     const origin=crest.clone().applyMatrix4(host).addScaledVector(axis,-.1)
     const ray=new Raycaster(origin,axis,0,1)
-    const plate=part(station,'CaptureFace')
+    const plate=part(modules[step.id]!,'CaptureFace')
     const {touch,seated}=dockingWindow(step.kind)
     const before=draw(step,touch-.012)
+    const passive=new Raycaster(origin.clone().addScaledVector(axis,.2),axis.clone().negate(),0,.2).intersectObject(rim)[0]
+    assert(passive && Math.abs(passive.distance-.1)<tolerance)
     assert(!stages.includes(before.phase))
     assert.equal(before.ring.caught,0)
-    assert(ray.intersectObject(plate)[0].distance>.1+tolerance)
+    const approaching=ray.intersectObject(plate)[0]
+    assert(approaching && approaching.distance>.1+tolerance,step.summary+' capture approach')
     const seen=new Set<string>()
     const stroke=new Map<string,number>()
     let last=Infinity
