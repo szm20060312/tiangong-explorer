@@ -7,7 +7,9 @@ import { assemblyEditor } from './assembly'
 import { setupBenchmark } from './benchmark'
 import { installHatches } from './hatches'
 import { interiorViewer } from './interior'
-import { anchorFrames, craftFiles, isCraft, moduleIds, names, preset, snapshots, solve, type CraftId, type Layout, type PresetId } from './layout'
+import { anchorFrames, craftFiles, isCraft, moduleIds, names, snapshots, solve, type CraftId, type Layout, type ModuleId, type PresetId } from './layout'
+import { transitionPlayer } from './player'
+import { exteriorCamera } from './exterior-camera'
 
 const status = document.querySelector<HTMLElement>('#status')!
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!
@@ -74,8 +76,6 @@ async function start() {
   if (!response.ok) throw new Error('presets.json 加载失败')
   const basePresets:Partial<Record<PresetId,{date:string}>>=await response.json()
   scene.add(gltf.scene)
-  const bounds = new THREE.Box3().setFromObject(gltf.scene).getBoundingSphere(new THREE.Sphere())
-  controls.maxDistance = Math.max(camera.near, camera.far - 2 * bounds.radius)
   let environment: THREE.WebGLRenderTarget | undefined
   function rebuildEnvironment() {
     const room = new RoomEnvironment()
@@ -124,8 +124,8 @@ async function start() {
     Port_Aft:localFrame('Port_Aft'),
     Port_Nadir:localFrame('Port_Nadir'),
   })
-  let revision=0
   let displayedLayout:Layout
+  let locked=false
   const pendingCrafts=new Map<CraftId,symbol>()
   let latestCraft:symbol|null=null
   function syncCraftButtons() {
@@ -144,11 +144,11 @@ async function start() {
   }
   function syncHistoryMenu() {
     const displayedPreset=displayedLayout.presetId
-    historyMenu.value=displayedPreset==='beforeArrival' || displayedPreset==='afterArrival' ? displayedPreset : ''
+    historyMenu.value=!locked && (displayedPreset==='beforeArrival' || displayedPreset==='afterArrival') ? displayedPreset : ''
   }
   function renderLayout(layout:Layout) {
     invalidateExterior()
-    revision++
+    if(!locked)player.hideNotice()
     const transforms=solve(layout,frames)
     for (const name of moduleIds) {
       const group = groups[name]
@@ -164,12 +164,14 @@ async function start() {
     status.textContent=layoutStatus()
     interior.layout(layout)
     selection.updateConnections(layout.links)
+    moduleMenu.disabled=locked
   }
   const editor=assemblyEditor(findGroup('Station'),groups,frames,controls,canvas,renderLayout,invalidateExterior)
   const interior=interiorViewer(canvas,assets,frames,(inside,resetView)=>{
     invalidateExterior()
     renderer.toneMapping = inside ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping
     controls.enabled=!inside
+    navigation.inside(inside)
     editor.inside(inside)
     const tools=document.querySelector<HTMLButtonElement>('#tools')!
     if(inside && tools.getAttribute('aria-expanded')==='true')tools.click()
@@ -182,27 +184,50 @@ async function start() {
   const cancelAutoSelection=()=>{ latestCraft=null }
   enterButton.disabled=false
   enterButton.addEventListener('click',cancelAutoSelection)
-  const inspection=installHatches(groups,frames,controls,editor.inspect,resetExteriorView)
-  const selection=bindModuleSelection(canvas,camera,groups,editor.select,()=>!interior.active() && editor.pickingEnabled(),cancelAutoSelection)
+  const inspection=installHatches(groups,frames,controls,active=>{
+    editor.inspect(active)
+    if(active)navigation.inspect()
+    else navigation.cut()
+  },resetExteriorView)
+  const selection=bindModuleSelection(canvas,camera,groups,editor.select,()=>!locked && !interior.active() && editor.pickingEnabled(),cancelAutoSelection)
+  const moduleMenu=document.querySelector<HTMLSelectElement>('#module-select')!
+  const tools=document.querySelector<HTMLButtonElement>('#tools')!
+  let savedSelection:ModuleId|null=null
+  const player=transitionPlayer({
+    station:findGroup('Station'),groups,camera,controls,frames,canvas,
+    load:loadCraft,current:()=>displayedLayout,commit:editor.show,invalidate:invalidateExterior,
+    lock(active){
+      locked=active
+      if(active){
+        pendingCrafts.clear()
+        latestCraft=null
+        syncCraftButtons()
+        interior.returnOutside()
+        inspection.finish()
+        savedSelection=moduleMenu.value as ModuleId || null
+        selection.select(null)
+        editor.suspend()
+      }else{
+        selection.select(savedSelection)
+        status.textContent=layoutStatus()
+      }
+      syncHistoryMenu()
+      editor.inside(active)
+      for(const button of [tools,enterButton,moduleMenu,...craftButtons])button.disabled=active
+      document.querySelector('main')!.classList.toggle('playing',active)
+      navigation.cut()
+    },
+  })
+  const navigation=exteriorCamera({
+    camera,controls,station:findGroup('Station'),groups,player,invalidate:invalidateExterior,
+    clearInspection:inspection.clear,
+  })
+  enterButton.addEventListener('click',navigation.release)
+  document.querySelector('#motion-auto')!.addEventListener('click',navigation.release)
   editor.show('tee')
-  async function showPreset(id:PresetId) {
-    const epoch=++revision
-    pendingCrafts.clear()
-    latestCraft=null
-    syncCraftButtons()
-    const ships=preset(id).present.filter(isCraft)
-    if(ships.length) {
-      interior.returnOutside()
-      status.textContent='正在载入来访飞船…'
-    }
-    try {
-      await Promise.all(ships.map(loadCraft))
-      if(epoch!==revision) return
-      editor.show(id)
-    } catch {if(epoch===revision)status.textContent='飞船加载失败，请重新选择重试'}
-  }
+  navigation.update(0,true)
   async function toggleCraft(craft:CraftId) {
-    ++revision
+    player.hideNotice()
     if(pendingCrafts.delete(craft)) {
       syncCraftButtons()
       status.textContent=layoutStatus()
@@ -235,7 +260,7 @@ async function start() {
   }
   for (const button of buttons) {
     button.disabled=false
-    button.onclick=()=>void showPreset(button.dataset.preset as PresetId)
+    button.onclick=()=>player.request(button.dataset.preset as PresetId,button)
   }
   for(const button of craftButtons) {
     button.disabled=false
@@ -245,14 +270,16 @@ async function start() {
   historyMenu.onchange=()=>{
     const id=historyMenu.value as PresetId
     syncHistoryMenu()
-    void showPreset(id)
+    player.request(id,historyMenu)
   }
   let previous=performance.now()
   renderer.setAnimationLoop((now) => {
     const dt=(now-previous)/1000
     previous=now
     if (interior.active()) {interior.render(renderer,dt);return}
+    player.tick(dt)
     controls.update()
+    navigation.update(dt,exteriorDirty)
     if (exteriorDirty) {
       exteriorDirty = false
       renderer.render(scene, camera)

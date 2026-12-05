@@ -53,6 +53,7 @@ export function installHatches(
   }
   return {
     clear,
+    finish() { if(inspected){clear();resetView()} },
     updateLayout() {
       if (inspected && !groups[owner(inspected)].visible) {
         clear()

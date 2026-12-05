@@ -5,6 +5,9 @@ export default defineConfig({
   timeout: process.env.TEST_SITE_URL ? 180000 : 90000,
   expect: { timeout: process.env.TEST_SITE_URL ? 120000 : 30000 },
   use: {
+    // Snapshot/assembly regressions exercise immediate transitions. The
+    // playback suite overrides this to test the normal animated path.
+    reducedMotion: 'reduce',
     baseURL: process.env.TEST_SITE_URL || 'http://127.0.0.1:5185/',
     viewport: { width: 1080, height: 775 },
     launchOptions: {
