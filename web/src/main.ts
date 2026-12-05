@@ -9,7 +9,10 @@ import { installHatches } from './hatches'
 import { interiorViewer } from './interior'
 import { anchorFrames, craftFiles, isCraft, moduleIds, names, snapshots, solve, type CraftId, type Layout, type ModuleId, type PresetId } from './layout'
 import { transitionPlayer } from './player'
+import { planCraftChange, type CraftChange } from './transition'
 import { exteriorCamera } from './exterior-camera'
+import { correctTianzhouHullLighting } from './visitor-materials'
+import { guideFit, installDockGuides, setGuideFit } from './docking-guides'
 
 const status = document.querySelector<HTMLElement>('#status')!
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!
@@ -105,7 +108,11 @@ async function start() {
   function loadCraft(id:CraftId) {
     if(!loads.has(id)) {
       const task=new GLTFLoader().loadAsync(assets+'visitors/'+craftFiles[id])
-        .then(file=>{groups[id].add(file.scene)})
+        .then(file=>{
+          if(id==='Tianzhou5')correctTianzhouHullLighting(file.scene)
+          installDockGuides(file.scene,id,frames[`${id}/dock`])
+          groups[id].add(file.scene)
+        })
         .catch(error=>{loads.delete(id);throw error})
       loads.set(id,task)
     }
@@ -124,19 +131,23 @@ async function start() {
     Port_Aft:localFrame('Port_Aft'),
     Port_Nadir:localFrame('Port_Nadir'),
   })
+  for(const id of ['Wentian','Mengtian'] as const)installDockGuides(groups[id],id,frames[`${id}/dock`])
   let displayedLayout:Layout
   let locked=false
   const pendingCrafts=new Map<CraftId,symbol>()
-  let latestCraft:symbol|null=null
+  let latestCraft:CraftId|null=null,selectionVersion=0
+  let craftError=''
   function syncCraftButtons() {
     for(const button of craftButtons) {
       const craft=button.dataset.craft as CraftId
       button.setAttribute('aria-pressed',String(displayedLayout.present.includes(craft) || pendingCrafts.has(craft)))
       button.setAttribute('aria-busy',String(pendingCrafts.has(craft)))
+      button.disabled=locked && !pendingCrafts.has(craft)
     }
   }
   function layoutStatus() {
-    if(pendingCrafts.size) return '正在载入来访飞船… '+Array.from(pendingCrafts.keys(), id=>names[id]).join('、')
+    if(pendingCrafts.size) return (craftError?craftError+'。':'')+'正在载入来访飞船… '+Array.from(pendingCrafts.keys(), id=>names[id]).join('、')
+    if(craftError)return craftError
     const id=displayedLayout.presetId
     if(id) return (basePresets[id]?.date ?? snapshots[id].date)+' · '+snapshots[id].title
     const count=displayedLayout.present.filter(isCraft).length
@@ -148,13 +159,17 @@ async function start() {
   }
   function renderLayout(layout:Layout) {
     invalidateExterior()
-    if(!locked)player.hideNotice()
+    if(!locked){
+      craftError=''
+      player.hideNotice()
+    }
     const transforms=solve(layout,frames)
     for (const name of moduleIds) {
       const group = groups[name]
       const transform=transforms.get(name)
       group.visible=Boolean(transform)
       transform?.decompose(group.position,group.quaternion,group.scale)
+      setGuideFit(group,guideFit(layout,name))
     }
     displayedLayout=layout
     inspection.updateLayout()
@@ -181,7 +196,7 @@ async function start() {
     }
   })
   const enterButton=document.querySelector<HTMLButtonElement>('#enter')!
-  const cancelAutoSelection=()=>{ latestCraft=null }
+  const cancelAutoSelection=()=>{ latestCraft=null;selectionVersion++ }
   enterButton.disabled=false
   enterButton.addEventListener('click',cancelAutoSelection)
   const inspection=installHatches(groups,frames,controls,active=>{
@@ -193,19 +208,30 @@ async function start() {
   const moduleMenu=document.querySelector<HTMLSelectElement>('#module-select')!
   const tools=document.querySelector<HTMLButtonElement>('#tools')!
   let savedSelection:ModuleId|null=null
+  function commitCraft(change:CraftChange){
+    editor.showCraft(change)
+    if(latestCraft && change.after.present.includes(latestCraft) && !interior.showing()){
+      if(locked)savedSelection=latestCraft
+      else selection.select(latestCraft)
+      latestCraft=null
+    }
+  }
   const player=transitionPlayer({
     station:findGroup('Station'),groups,camera,controls,frames,canvas,
-    load:loadCraft,current:()=>displayedLayout,commit:editor.show,invalidate:invalidateExterior,
-    lock(active){
+    load:loadCraft,current:()=>displayedLayout,invalidate:invalidateExterior,
+    commit(target){
+      if(typeof target==='string')editor.show(target)
+      else commitCraft(target)
+    },
+    lock(active,craftPlayback){
       locked=active
       if(active){
-        pendingCrafts.clear()
-        latestCraft=null
-        syncCraftButtons()
-        interior.returnOutside()
-        inspection.finish()
+        if(!craftPlayback){
+          interior.returnOutside()
+          inspection.finish()
+        }
         savedSelection=moduleMenu.value as ModuleId || null
-        selection.select(null)
+        if(!craftPlayback)selection.select(null)
         editor.suspend()
       }else{
         selection.select(savedSelection)
@@ -213,7 +239,8 @@ async function start() {
       }
       syncHistoryMenu()
       editor.inside(active)
-      for(const button of [tools,enterButton,moduleMenu,...craftButtons])button.disabled=active
+      for(const button of [tools,enterButton,moduleMenu])button.disabled=active
+      syncCraftButtons()
       document.querySelector('main')!.classList.toggle('playing',active)
       navigation.cut()
     },
@@ -226,51 +253,66 @@ async function start() {
   document.querySelector('#motion-auto')!.addEventListener('click',navigation.release)
   editor.show('tee')
   navigation.update(0,true)
-  async function toggleCraft(craft:CraftId) {
+  async function toggleCraft(craft:CraftId,button:HTMLButtonElement) {
     player.hideNotice()
+    craftError=''
     if(pendingCrafts.delete(craft)) {
+      if(latestCraft===craft)latestCraft=null
       syncCraftButtons()
       status.textContent=layoutStatus()
       return
     }
-    if(displayedLayout.present.includes(craft)) {
-      editor.showCraft(craft,false)
-      return
+    const visible=!displayedLayout.present.includes(craft)
+    const request=Symbol(craft),selectionAtClick=selectionVersion
+    if(visible){
+      pendingCrafts.set(craft,request)
+      latestCraft=interior.showing()?null:craft
+      syncCraftButtons()
+      status.textContent=layoutStatus()
+      try { await loadCraft(craft) }
+      catch {
+        if(pendingCrafts.get(craft)!==request)return
+        pendingCrafts.delete(craft)
+        craftError=names[craft]+'加载失败，可再点船名重试'
+        syncCraftButtons()
+        status.textContent=layoutStatus()
+        return
+      }
+      if(pendingCrafts.get(craft)!==request)return
+      pendingCrafts.delete(craft)
     }
-    const request=Symbol(craft)
-    pendingCrafts.set(craft,request)
-    latestCraft=interior.showing()?null:request
+    try {
+      // Include any other visitor already in flight or queued. Jumping to
+      // the last target must leave both ships in their requested states.
+      const change=planCraftChange(player.destination(),craft,visible,frames)
+      if(interior.showing() || !change.step && !player.busy())commitCraft(change)
+      else player.request(change,button,selectionAtClick!==selectionVersion)
+    } catch(error) {
+      craftError=names[craft]+(visible?'未接入。':'未撤离。')+(error instanceof Error?error.message:'请再点船名重试')
+    }
     syncCraftButtons()
     status.textContent=layoutStatus()
-    let failure=''
-    try {
-      await loadCraft(craft)
-      if(pendingCrafts.get(craft)!==request) return
-      editor.showCraft(craft,true)
-      if(latestCraft===request && !interior.showing()) selection.select(craft)
-    } catch(error) {
-      failure=names[craft]+'未接入。'+(error instanceof Error?error.message:'请再点船名重试')
-    } finally {
-      if(pendingCrafts.get(craft)===request) {
-        pendingCrafts.delete(craft)
-        syncCraftButtons()
-        status.textContent=failure && pendingCrafts.size ? failure+'。'+layoutStatus() : failure || layoutStatus()
-      }
-    }
+  }
+  function requestPreset(id:PresetId,source:HTMLElement){
+    pendingCrafts.clear()
+    latestCraft=null
+    craftError=''
+    syncCraftButtons()
+    player.request(id,source)
   }
   for (const button of buttons) {
     button.disabled=false
-    button.onclick=()=>player.request(button.dataset.preset as PresetId,button)
+    button.onclick=()=>requestPreset(button.dataset.preset as PresetId,button)
   }
   for(const button of craftButtons) {
     button.disabled=false
-    button.onclick=()=>void toggleCraft(button.dataset.craft as CraftId)
+    button.onclick=()=>void toggleCraft(button.dataset.craft as CraftId,button)
   }
   historyMenu.disabled=false
   historyMenu.onchange=()=>{
     const id=historyMenu.value as PresetId
     syncHistoryMenu()
-    player.request(id,historyMenu)
+    requestPreset(id,historyMenu)
   }
   let previous=performance.now()
   renderer.setAnimationLoop((now) => {

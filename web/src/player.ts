@@ -2,21 +2,27 @@ import { Matrix4, type Object3D, type PerspectiveCamera } from 'three'
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { isCraft, moduleIds, names, preset, snapshots, solve,
   type CraftId,type Frames,type Layout,type ModuleId,type PresetId } from './layout'
-import { ease, planTransition, sampleStep, type Step } from './transition'
+import { ease, planTransition, sampleStep, type CraftChange, type Step } from './transition'
 import { mechanism, wingRig } from './mechanism'
 import { director } from './shots'
+import { flightGuideFit, guideFit, setGuideFit } from './docking-guides'
+
+type Target = PresetId | CraftChange
+const layoutOf=(target:Target)=>typeof target==='string'?preset(target):target.after
+const label=(target:Target)=>typeof target==='string'
+  ? snapshots[target].title.split(' · ')[target.endsWith('Arrival')?1:0]
+  : names[target.craft]+(target.visible?'对接':'撤离')
 
 type Scene = {
   station:Object3D; groups:Record<ModuleId,Object3D>; camera:PerspectiveCamera
   controls:OrbitControls; frames:Frames; canvas:HTMLCanvasElement
   current():Layout
-  commit(id:PresetId):void
+  commit(target:Target):void
   load(id:CraftId):Promise<void>
-  lock(locked:boolean):void
+  lock(locked:boolean,craftPlayback?:boolean):void
   invalidate():void
 }
 
-const label=(id:PresetId)=>snapshots[id].title.split(' · ')[id.endsWith('Arrival')?1:0]
 const el=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T
 function say(node:HTMLElement,value:string) {
   if(node.textContent!==value)node.textContent=value
@@ -31,17 +37,22 @@ export function transitionPlayer(scene:Scene) {
   const retry=el<HTMLButtonElement>('motion-retry')
   const summary=el<HTMLDetailsElement>('motion-summary')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  const shots=director(scene.camera,controls,frames)
+  const shots=director(scene.camera,controls)
   let rig:ReturnType<typeof mechanism>|undefined
   const wings=wingRig(groups.Mengtian.getObjectByName('Part_mengtian_arrays')!)
   const identity=new Matrix4()
-  const queue:PresetId[]=[]
-  let ticket=0, active:PresetId|null=null
+  const queue:Target[]=[]
+  let ticket=0, active:Target|null=null
   let steps:Step[]=[], index=0, elapsed=0, cameraAge=0, total=0, done=0
   let mode:'loading'|'playing'|'fade'|'idle'='idle'
-  let paused=false,manual=false,skipping=false
+  let paused=false,manual=false,keepView=false,skipping=false
   let trigger:HTMLElement|null=null
   const busy=()=>active!==null
+  const automatic=()=>busy()&&!manual&&!keepView
+  function destination(){
+    const last=queue.at(-1)??active
+    return last?layoutOf(last):scene.current()
+  }
 
   function position(poses:Map<ModuleId,Matrix4>) {
     for(const id of moduleIds){
@@ -51,11 +62,15 @@ export function transitionPlayer(scene:Scene) {
     }
     scene.invalidate()
   }
+  function showLayout(layout:Layout){
+    position(solve(layout,frames))
+    for(const id of layout.present)setGuideFit(groups[id],guideFit(layout,id))
+  }
   function resetVisual(){
     rig?.hide()
     wings(identity)
     canvas.style.opacity=''
-    position(solve(scene.current(),frames))
+    showLayout(scene.current())
   }
   function buttons(){
     if(!active)return
@@ -67,12 +82,12 @@ export function transitionPlayer(scene:Scene) {
     pause.disabled=skipping
     say(pause,paused?'继续':'暂停')
     pause.setAttribute('aria-pressed',String(paused))
-    auto.disabled=!manual||skipping
-    say(auto,manual?'恢复自动镜头':'自动镜头')
+    auto.disabled=automatic()||skipping
+    say(auto,automatic()?'自动镜头':'恢复自动镜头')
     panel.dataset.mode=mode
   }
   function stop(){
-    if(!manual)shots.restore()
+    if(automatic())shots.restore()
     resetVisual()
     const refocus=panel.contains(document.activeElement)
     active=null
@@ -107,13 +122,15 @@ export function transitionPlayer(scene:Scene) {
     }
     summary.hidden=!list.childElementCount
   }
-  async function start(target:PresetId,instant:boolean){
+  async function start(target:Target,instant:boolean,preserveView=false){
     const token=++ticket
     if(!busy()){
-      scene.lock(true)
+      scene.lock(true,typeof target!=='string')
       shots.remember()
       paused=false
+      keepView=preserveView
     }
+    if(typeof target==='string')keepView=false
     active=target
     mode='loading'
     skipping=instant||reduced.matches
@@ -123,12 +140,15 @@ export function transitionPlayer(scene:Scene) {
     buttons()
     progress.removeAttribute('value')
     say(title,skipping?'正在显示'+label(target):'正在载入来访飞船')
-    say(note,'目标日期 '+snapshots[target].date)
+    say(note,typeof target==='string'?'目标日期 '+snapshots[target].date:'单船操作 · 教学示意')
     try{
-      const ships=preset(target).present.filter(isCraft)
-      if(ships.length)await Promise.all(ships.map(scene.load))
+      if(typeof target==='string'){
+        const ships=preset(target).present.filter(isCraft)
+        if(ships.length)await Promise.all(ships.map(scene.load))
+      }
       if(token!==ticket)return
-      const plan=instant&&!reduced.matches?[]:planTransition(scene.current(),target,frames)
+      const plan=instant&&!reduced.matches?[]:typeof target==='string'
+        ? planTransition(scene.current(),target,frames) : target.step?[target.step]:[]
       if(skipping||plan?.length===0){
         if(reduced.matches)showSummary(plan)
         finish()
@@ -172,7 +192,7 @@ export function transitionPlayer(scene:Scene) {
       const t=Math.min(1,elapsed/1.65)
       progress.value=t
       canvas.style.opacity=String(1-ease(t,.34,.6)+ease(t,.6,1))
-      if(t>=.6)position(solve(preset(active),frames))
+      if(t>=.6)showLayout(layoutOf(active))
       if(t===1){showSummary(null);finish()}
       return
     }
@@ -181,6 +201,7 @@ export function transitionPlayer(scene:Scene) {
     const frame=sampleStep(step,t,frames)
     if(!paused||!elapsed){
       position(frame.poses)
+      setGuideFit(groups[step.id],flightGuideFit(step,t))
       wings(frame.wing)
       rig!.update(step,frame,t)
       if(t===1 && step.kind==='depart')groups[step.id].visible=false
@@ -188,7 +209,7 @@ export function transitionPlayer(scene:Scene) {
       say(note,(step.date||'模拟变换')+' · '+(index+1)+' / '+steps.length+' · 教学示意')
       progress.value=Math.min(1,(done+elapsed)/total)
     }
-    if(!manual && !paused){
+    if(automatic() && !paused){
       cameraAge+=Math.min(dt,.12)
       shots.draw(step,frame,t,cameraAge,(elapsed-step.seconds)/1.25)
       scene.invalidate()
@@ -206,18 +227,18 @@ export function transitionPlayer(scene:Scene) {
     if(!active)return
     const last=queue.at(-1)??active
     queue.length=0
-    if(!manual)shots.restore()
+    if(automatic())shots.restore()
     resetVisual()
     void start(last,true)
   }
-  function request(id:PresetId,source:HTMLElement){
+  function request(target:Target,source:HTMLElement,preserveView=false){
     trigger=source
     if(busy()){
-      if(id===(queue.at(-1)??active))return
-      queue.push(id)
+      if(target===(queue.at(-1)??active))return
+      queue.push(target)
       buttons()
       if(reduced.matches)jump()
-    }else void start(id,false)
+    }else void start(target,false,preserveView)
   }
   pause.onclick=()=>{paused=!paused;buttons()}
   clear.onclick=()=>{queue.length=0;buttons()}
@@ -228,7 +249,7 @@ export function transitionPlayer(scene:Scene) {
   }
   controls.addEventListener('start',takeCamera)
   auto.onclick=()=>{
-    manual=false
+    manual=keepView=false
     cameraAge=0
     shots.begin()
     if(paused && mode==='playing'){
@@ -243,7 +264,7 @@ export function transitionPlayer(scene:Scene) {
     const step=steps[index]
     // The incoming vehicle can be outside the establishing shot; the
     // port and vehicle together are the subject until the return shot.
-    return mode==='playing'&&!manual&&elapsed<step.seconds ? step.id : null
+    return mode==='playing'&&automatic()&&elapsed<step.seconds ? step.id : null
   }
-  return {busy,tick,request,hideNotice,takeCamera,action,automatic:()=>busy()&&!manual}
+  return {busy,destination,tick,request,hideNotice,takeCamera,action,automatic}
 }

@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Matrix4, Vector3 } from 'three'
 import { part, readAsset } from '../scripts/asset-geometry.ts'
-import { anchorFrames, detach, owner, preset, snapshots, solve, type PresetId } from '../src/layout.ts'
+import { anchorFrames, connect, detach, owner, portNames, preset, setCraftVisible, snapshots, solve, type Port, type PresetId } from '../src/layout.ts'
 import { collides } from '../src/collision.ts'
-import { planTransition, sampleStep, point } from '../src/transition.ts'
+import { planCraftChange, planTransition, sampleStep, point } from '../src/transition.ts'
 
 const model=await readAsset('tiangong-t.glb')
 const anchor=(id:string)=>part(model,'Tianhe').matrixWorld.clone().invert().multiply(part(model,'Port_'+id).matrixWorld)
@@ -87,4 +87,75 @@ test('安全游离舱可复位，穿舱路径和非标准连接改用淡切',()=
   free.roots.Mengtian!.translation[0]-=50
   assert.equal(planTransition(free,'tee',frames),null)
   assert.equal(planTransition(detach(preset('afterArrival'),'Shenzhou15/dock',frames),'tee',frames),null)
+})
+
+for(const [craft,port,other] of [
+  ['Shenzhou14','Tianhe/nadir','Shenzhou15'],
+  ['Tianzhou5','Tianhe/aft','Shenzhou15'],['Shenzhou15','Tianhe/forward','Tianzhou5'],
+] as const)test(craft+' 单船对接与撤离沿真实端口轴线，其他模型全程不动',()=>{
+  let layout=setCraftVisible(preset('tee'),other,true,frames)
+  const axis=new Vector3(0,0,1).transformDirection(frames[port])
+  for(const visible of [true,false]){
+    const original=solve(layout,frames)
+    const {step,after}=planCraftChange(layout,craft,visible,frames)
+    assert(step)
+    assert.equal(step.port,port)
+    assert.equal(step.date,'')
+    assert.equal(step.kind,visible?'arrive':'depart')
+    const dock=`${craft}/dock` as Port
+    const fixed=solve(visible?after:layout,frames).get(craft)!
+    equal(visible?sampleStep(step,1,frames).poses.get(craft)!:sampleStep(step,0,frames).poses.get(craft)!,fixed)
+    const seat=fixed.clone().multiply(frames[dock])
+    assert(point(seat).distanceTo(point(frames[port]))<1e-7)
+    assert(new Vector3(0,0,1).transformDirection(seat).dot(axis)<-.999999)
+    let previous=visible?Infinity:0
+    const phases=new Set<string>()
+    for(let i=0;i<=480;i++){
+      const frame=sampleStep(step,i/480,frames)
+      const offset=point(frame.poses.get(craft)!).sub(point(fixed)),distance=offset.dot(axis)
+      assert(distance>=-1e-8 && offset.cross(axis).length()<1e-7)
+      assert(visible?distance<=previous+1e-8:distance>=previous-1e-8)
+      if(i===(visible?0:480))assert(distance>80)
+      previous=distance
+      phases.add(frame.phase)
+      for(const [id,m] of original)if(id!==craft)equal(frame.poses.get(id)!,m)
+      assert(!collides(frame.poses,new Set([craft]),frame.wing))
+    }
+    assert.deepEqual([...phases],visible
+      ? ['接近'+portNames[port],'减速对准','对接环接触','对接环捕获','缓冲','收拢','锁紧','对接完成']
+      : ['对接环解锁','伸出对接环','释放捕获','沿端口轴线撤离'])
+    assert.equal(after.links.some(l=>l.host===port && l.guest===dock),visible)
+    assert.deepEqual(after.links.filter(l=>l.guest!==dock),layout.links.filter(l=>l.guest!==dock))
+    assert.equal(solve(after,frames).has(craft),visible)
+    layout=after
+  }
+})
+
+test('单船按钮保留端口占用检查，三艘飞船手动分离后均可直接收起',()=>{
+  const line=preset('inline'),original=structuredClone(line)
+  assert.throws(()=>planCraftChange(line,'Shenzhou15',true,frames),/前向端口已由问天实验舱占用/)
+  assert.deepEqual(line,original)
+  for(const craft of ['Shenzhou14','Tianzhou5','Shenzhou15'] as const){
+    const free=detach(preset('afterArrival'),`${craft}/dock`,frames)
+    const change=planCraftChange(free,craft,false,frames)
+    assert.equal(change.step,null)
+    assert(!change.after.present.includes(craft))
+    assert.deepEqual(change.after.links,free.links)
+  }
+})
+
+test('手工换口的飞船从实际停靠的实验舱撤离，不带动宿主',()=>{
+  const free=detach(detach(preset('afterArrival'),'Tianzhou5/dock',frames),'Wentian/dock',frames)
+  free.roots.Wentian={translation:[150,90,50],rotation:[0,0,Math.SQRT1_2,Math.SQRT1_2]}
+  const layout=connect(free,'Wentian/dock','Tianzhou5/dock',0)
+  const {step,after}=planCraftChange(layout,'Tianzhou5',false,frames)
+  assert(step)
+  assert.equal(step.port,'Wentian/dock')
+  const host=solve(layout,frames).get('Wentian')!
+  const axis=new Vector3(0,0,1).transformDirection(host.clone().multiply(frames[step.port]))
+  assert.equal(sampleStep(step,0,frames).ring.locked,1)
+  const last=sampleStep(step,1,frames)
+  const offset=point(last.poses.get(step.id)!).sub(point(step.start))
+  assert(offset.dot(axis)>80 && offset.cross(axis).length()<1e-7)
+  equal(solve(after,frames).get('Wentian')!,host)
 })

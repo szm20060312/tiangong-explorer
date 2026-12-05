@@ -1,7 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { collides } from './collision.ts'
 import { isCraft, names, owner, portNames, preset, setCraftVisible, solve,
-  type Frames, type Layout, type Link, type ModuleId, type Port, type PresetId } from './layout.ts'
+  type CraftId, type Frames, type Layout, type Link, type ModuleId, type Port, type PresetId } from './layout.ts'
 
 type Kind = 'transfer' | 'arrive' | 'depart' | 'align'
 export type Step = {
@@ -32,6 +32,45 @@ const dock = (id:ModuleId, host:Port):Link => ({
 const mounted = (layout:Layout,id:ModuleId) => layout.links.find(l=>owner(l.guest)===id)
 const same = (a:Matrix4,b:Matrix4) => a.elements.every((x,i)=>Math.abs(x-b.elements[i])<1e-6)
 
+function makeStep(before:Layout,after:Layout,frames:Frames,kind:Kind,id:ModuleId,port:Port,date:string):Step {
+  const poses=solve(before,frames)
+  const start=poses.get(id),end=solve(after,frames).get(id)
+  const verb=kind==='transfer'?'转至':kind==='depart'?'撤离':kind==='align'?'复位至':'对接'
+  return {kind,id,before,after,port,poses,start:(start??end)!,end:(end??start)!,
+    reverse:kind==='depart'||kind==='transfer' && port===forward,
+    seconds:kind==='transfer'?12:8,date,summary:names[id]+verb+portNames[port]}
+}
+
+function pathIsClear(step:Step,frames:Frames) {
+  const moving=new Set([step.id])
+  const count=Math.max(120,Math.ceil(point(step.start).distanceTo(point(step.end))*24))
+  if(count>2400)return false
+  for(let i=0;i<=count;i++){
+    const frame=sampleStep(step,i/count,frames)
+    if(collides(frame.poses,moving,frame.wing))return false
+  }
+  return true
+}
+
+export type CraftChange = {craft:CraftId; visible:boolean; after:Layout; step:Step|null}
+
+export function planCraftChange(before:Layout,craft:CraftId,visible:boolean,frames:Frames):CraftChange {
+  const after=setCraftVisible(before,craft,visible,frames)
+  if(visible && collides(solve(after,frames),new Set([craft])))
+    throw new Error('停靠位置与现有模型相交，请先移开遮挡的舱段')
+  const dock:Port=`${craft}/dock`
+  const edge=(visible?after:before).links.find(l=>l.guest===dock || l.host===dock)
+  const port=edge && (edge.guest===dock?edge.host:edge.guest)
+  // No release stroke for a ship already detached in the editor.
+  let step:Step|null=null
+  if(after!==before && port){
+    step=makeStep(before,after,frames,visible?'arrive':'depart',craft,port,'')
+    if(!before.presetId && !pathIsClear(step,frames))
+      throw new Error((visible?'接近':'撤离')+'路径受阻，请先移开遮挡的舱段')
+  }
+  return {craft,visible,after,step}
+}
+
 // Stable layouts belong to the editor. Intermediate layouts and poses are private
 // to the player, so nobody can walk through a hatch halfway through a transfer.
 export function planTransition(from:Layout, target:PresetId, frames:Frames):Step[]|null {
@@ -39,13 +78,7 @@ export function planTransition(from:Layout, target:PresetId, frames:Frames):Step
   const steps:Step[]=[]
   let state=from
   function add(kind:Kind,id:ModuleId,next:Layout,port:Port,date='') {
-    const poses=solve(state,frames)
-    const start=poses.get(id), end=solve(next,frames).get(id)
-    const reverse=kind==='depart'||kind==='transfer' && port===forward
-    const verb=kind==='transfer'?'转至':kind==='depart'?'撤离':kind==='align'?'复位至':'对接'
-    steps.push({kind,id,before:state,after:next,port,poses,start:(start??end)!,end:(end??start)!,
-      reverse,seconds:kind==='transfer'?12:8,date:from.presetId?date:'',
-      summary:names[id]+verb+portNames[port]})
+    steps.push(makeStep(state,next,frames,kind,id,port,from.presetId?date:''))
     state=next
   }
   function place(id:ModuleId,port:Port|null,kind:Kind,date='') {
@@ -104,17 +137,7 @@ export function planTransition(from:Layout, target:PresetId, frames:Frames):Step
     if(!has(id)) add('arrive',id,setCraftVisible(state,id,true,frames),mounted(goal,id)!.host,
       id==='Shenzhou15'?'2022-11-30':'')
   }
-  if(!from.presetId) {
-    for(const step of steps) {
-      const moving=new Set([step.id])
-      const count=Math.max(120,Math.ceil(point(step.start).distanceTo(point(step.end))*24))
-      if(count>2400) return null
-      for(let i=0;i<=count;i++) {
-        const frame=sampleStep(step,i/count,frames)
-        if(collides(frame.poses,moving,frame.wing)) return null
-      }
-    }
-  }
+  if(!from.presetId && !steps.every(step=>pathIsClear(step,frames)))return null
   return steps
 }
 
@@ -138,7 +161,11 @@ function transfer(step:Step,u:number,grip:number) {
   const start=a.clone().sub(base),end=b.clone().sub(base)
   const angle=Math.atan2(start.x*end.y-start.y*end.x,start.x*end.x+start.y*end.y)
   const shoulder=start.applyAxisAngle(zAxis,angle*u).add(base).setZ(a.z+(b.z-a.z)*u)
-  const transform=new Matrix4().makeRotationZ(sign*(1-u)*Math.PI/2)
+  // Counter-rotate the cabin sooner on release and later on capture. A
+  // constant yaw rate sweeps the projecting petals sideways through the
+  // opposite set, even with their final azimuths correctly staggered.
+  const yaw=.30*u+.35*(1-(1-u)**6+u**6)
+  const transform=new Matrix4().makeRotationZ(sign*(1-yaw)*Math.PI/2)
   const offset=new Vector3(sign*shoulderReach,0,armZ).applyMatrix4(transform)
   transform.setPosition(shoulder.clone().sub(offset))
   // Aim clear of the hub fittings. The end of the post and underside
@@ -169,7 +196,8 @@ export function sampleStep(step:Step,t:number,frames:Frames) {
   const {id,kind,reverse}=step
   const poses=new Map(step.poses)
   let phase:string,arm:Arm|undefined,pose:Matrix4,tilt=0,span=1
-  let port=step.port
+  const port=kind==='transfer' && t<.53?mounted(step.before,id)!.host:step.port
+  const host=poses.get(owner(port))!.clone().multiply(frames[port])
   const guest=frames[(id+'/dock') as Port]
   const seat=step.end.clone().multiply(guest)
   const {touch,seated}=dockingWindow(kind)
@@ -191,12 +219,11 @@ export function sampleStep(step:Step,t:number,frames:Frames) {
     pose=result.transform
     arm=result.arm
     if(id==='Mengtian') tilt=1-ease(arc,.27,.83)
-    port=t<.53 ? mounted(step.before,id)!.host : step.port
     face=interpolate(pose.clone().multiply(guest),seat,ease(t,touch-.055,touch))
     phase=t<.21?'转位臂抓接基座':t<.29?'原端口解锁':t<.355?'离开原端口':
       t<touch-.065?'平面转位':t<seated?'对准'+portNames[step.port]:t<.99?'转位臂收回':'转位完成'
   } else {
-    const axis=zAxis.clone().transformDirection(frames[port])
+    const axis=zAxis.clone().transformDirection(host)
     const offset=(m:Matrix4,d:number)=>m.clone().setPosition(point(m).addScaledVector(axis,d))
     const stroke=.18*(1-closure)
     // Free flight ends when the leading face reaches the host. After
@@ -224,8 +251,8 @@ export function sampleStep(step:Step,t:number,frames:Frames) {
   // Gate both the caption and the two sets of claws on actual concentric,
   // opposing mating frames, independently of the requested playback time.
   const source=kind==='transfer' && port!==step.port
-  const touching=point(face).distanceToSquared(point(frames[port]))<1e-12 &&
-    zAxis.clone().transformDirection(face).dot(zAxis.clone().transformDirection(frames[port]))<-1+1e-10
+  const touching=point(face).distanceToSquared(point(host))<1e-12 &&
+    zAxis.clone().transformDirection(face).dot(zAxis.clone().transformDirection(host))<-1+1e-10
   const caught=source?1-ease(t,.25,.29):touching?ease(s,capture,buffer):0
   const locked=source?1-ease(t,.21,.25):touching?ease(s,lock,1):0
   if(kind!=='depart' && s>=0){
@@ -234,6 +261,6 @@ export function sampleStep(step:Step,t:number,frames:Frames) {
   }
   poses.set(id,pose)
   const wing=new Matrix4().makeRotationX(tilt*Math.PI/6).scale(new Vector3(1,span,1))
-  return {poses,wing,arm,ring:{face,caught,locked},port,phase}
+  return {poses,wing,arm,ring:{face,caught,locked},port,host,phase}
 }
 export type MotionFrame = ReturnType<typeof sampleStep>

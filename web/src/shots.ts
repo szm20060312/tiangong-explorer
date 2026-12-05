@@ -1,6 +1,5 @@
 import { Spherical, Vector3, type PerspectiveCamera } from 'three'
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import type { Frames } from './layout'
 import { dockingWindow, ease, point, type Step, type MotionFrame } from './transition'
 
 type Shot={ focus:Vector3; eye:Vector3 }
@@ -22,7 +21,7 @@ function blend(a:Shot,b:Shot,u:number):Shot {
   }
 }
 
-export function director(camera:PerspectiveCamera,controls:OrbitControls,frames:Frames) {
+export function director(camera:PerspectiveCamera,controls:OrbitControls) {
   const current=():Shot=>({focus:controls.target.clone(),eye:camera.position.clone().sub(controls.target)})
   let home=current(),origin=home
   function apply(shot:Shot){
@@ -32,16 +31,17 @@ export function director(camera:PerspectiveCamera,controls:OrbitControls,frames:
   }
   function compose(step:Step,frame:MotionFrame,t:number):Shot {
     const s=step.id==='Wentian'?-1:1
-    const radial=step.id==='Shenzhou14'
     const shot=(focus:Vector3,dir:Vector3,d:number):Shot=>({
       focus,eye:dir.normalize().multiplyScalar(d/Math.min(1,camera.aspect)),
     })
-    const port=point(frames[frame.port])
+    const port=point(frame.host)
     const {touch,seated}=dockingWindow(step.kind)
     // View the mating plane edge-on and hold the shot through the entire
     // compression stroke. An oblique view masks the first few cm of travel.
-    const side=frame.port.endsWith('Side')
-    const close=shot(port,radial?V(.36,1,.025):side?V(.015*s,-.06,-1):V(.18*s,.018,-1),3.45)
+    const targetPort=frame.arm?step.port:frame.port
+    const radial=targetPort==='Tianhe/nadir',side=targetPort.endsWith('Side')
+    const close=shot(frame.arm?point(step.end):port,
+      radial?V(.36,1,.025):side?V(.015*s,-.06,-1):V(.18*s,.018,-1),3.45)
     if(frame.arm){
       const {shoulder,base}=frame.arm
       const release=ease(t,.21,.32)
@@ -49,9 +49,11 @@ export function director(camera:PerspectiveCamera,controls:OrbitControls,frames:
       const joint=shot(base.clone().lerp(shoulder,.56).lerp(port,.52*release),
         V(.44*s,.35,-1).lerp(profile,release),camera.aspect<1?7.6:6.5)
       const top=shot(V(5*s,18,0),V(.09*s,.09,-1),88)
-      if(t<.53)return blend(joint,top,ease(t,.321,.433))
+      if(t<.47)return blend(joint,top,ease(t,.321,.433))
       const final=shot(port.clone().lerp(base,.42).lerp(shoulder,.23),V(.52*s,.64,-1),camera.aspect<1?9:7.6)
-      if(t<touch)return blend(top,close,ease(t,.53,touch-.012))
+      // Arrive at the receiving port in time to see the two sets of tips
+      // enter their pockets, before the outer bearing faces obscure them.
+      if(t<touch)return blend(top,close,ease(t,.47,touch-.07))
       return blend(close,final,ease(t,seated-.022,.955))
     }
     const u=step.reverse?1-t:t

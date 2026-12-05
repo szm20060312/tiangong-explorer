@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import type { Frames, Port } from './layout'
+import { isCraft, owner, type Frames, type Port } from './layout.ts'
 import { ease, type Arm, type MotionFrame, type Step } from './transition.ts'
 import { mountingPad } from './mount.ts'
 
@@ -61,8 +61,10 @@ function support(station:T.Object3D,arm:Arm,material:T.Material){
 // Register the movable face to the foremost point of the real rim, not
 // the mathematical centre plane of the editor's anchor.
 function rimRise(station:T.Object3D,port:Port,frame:T.Matrix4){
-  const key=port.split('/')[1]
-  const rim=station.getObjectByName('Rim_'+key[0].toUpperCase()+key.slice(1))!
+  const id=owner(port),key=port.split('/')[1]
+  const module=station.getObjectByName(isCraft(id)?id+'_exterior':id)!
+  const rimName=key==='dock' && !isCraft(id)?id+'Dock':key[0].toUpperCase()+key.slice(1)
+  const rim=module.getObjectByName('Rim_'+rimName)!
   rim.updateWorldMatrix(true,true)
   const local=station.matrixWorld.clone().multiply(frame).invert(),p=V()
   let rise=-Infinity
@@ -121,7 +123,7 @@ function dockingRig(station:T.Object3D,frames:Frames,ring:T.Group,material:T.Mat
     const dock=frame.poses.get(step.id)!.clone().multiply(frames[(step.id+'/dock') as Port])
     dock.decompose(ring.position,ring.quaternion,ring.scale)
     const {port,ring:{face,caught,locked}}=frame
-    if(!rises.has(port))rises.set(port,rimRise(station,port,frames[port]))
+    if(!rises.has(port))rises.set(port,rimRise(station,port,frame.host))
     const relative=dock.invert().multiply(face).multiply(new T.Matrix4().makeTranslation(0,0,-rises.get(port)!))
     relative.decompose(collar.position,collar.quaternion,collar.scale)
     for(const {mesh,radial} of catches)

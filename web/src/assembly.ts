@@ -2,8 +2,10 @@ import * as THREE from 'three'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { collides } from './collision'
-import { component, connect, detach, matrix, names, owner, portNames, pose, preset, setCraftVisible, solve,
-  type CraftId, type Frames, type Layout, type ModuleId, type Port, type PresetId } from './layout'
+import { component, connect, detach, matrix, names, owner, portNames, pose, preset, solve,
+  type Frames, type Layout, type ModuleId, type Port, type PresetId } from './layout'
+import type { CraftChange } from './transition'
+import { guideFit, setGuideFit } from './docking-guides'
 
 export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,THREE.Object3D>,
   frames:Frames, orbit:OrbitControls, canvas:HTMLCanvasElement, render:(state:Layout)=>void,
@@ -131,6 +133,7 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
         previewModels.set(id, copy)
       }
       positions.get(id)!.decompose(copy.position,copy.quaternion,copy.scale)
+      setGuideFit(copy,guideFit(next,id))
       ghost.add(copy)
     }
     draft=next
@@ -156,10 +159,8 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
       refresh()
     },
     show(id:PresetId) {commit(preset(id),'已载入历史构型')},
-    showCraft(craft:CraftId, visible:boolean) {
-      const next=setCraftVisible(state,craft,visible,frames)
-      if(visible && collides(solve(next,frames),new Set([craft]))) throw new Error('停靠位置与现有模型相交，请先移开遮挡的舱段')
-      commit(next,names[craft]+(visible?'已停靠':'已隐藏'))
+    showCraft({craft,visible,after}:CraftChange) {
+      commit(after,names[craft]+(visible?'已停靠':'已撤下'))
     },
     inspect(active:boolean) { inspecting=active;refresh() },
     pickingEnabled:()=>!gizmo.dragging && (!gizmo.enabled || !gizmo.object || !gizmo.axis),

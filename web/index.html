@@ -48,8 +48,11 @@
     #room-panel { position:absolute; top:4.25rem; left:.75rem; width:min(22rem,calc(100vw - 1.5rem)); max-height:50dvh; overflow:auto; padding:.8rem; border:1px solid var(--stroke); border-radius:.6rem; background:#182532f7; }
     #room-panel .toolbar { margin-top:.5rem; }
     [data-move] { touch-action:none; }
-    .playing :is(#assembly,#tools,#enter,#status,[aria-label="来访飞船"]),
+    .playing :is(#assembly,#tools,#enter,#status),
+    .playing [aria-label="来访飞船"]:not(:has([aria-busy="true"])),
+    .playing [data-craft]:not([aria-busy="true"]),
     .playing footer > .toolbar:not(:first-child) { display:none; }
+    .playing [aria-label="来访飞船"]:has([aria-busy="true"])::before { content:"点船名取消载入"; color:var(--muted); }
     #playback:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.5rem 1.5rem; }
     #motion-route,#motion-note { color:var(--muted); font-size:.85rem; font-variant-numeric:tabular-nums; }
     #motion-route { display:none; }
@@ -75,6 +78,7 @@
       .playing [data-preset] { padding-inline:.4rem; min-width:44px; }
       .playing label:has(#history-layout) { font-size:0; }
       .playing #history-layout { width:100%; font-size:.8rem; }
+      .playing [aria-label="来访飞船"] { grid-column:1/-1; order:1; }
       #motion-route { grid-column:1/-1; }
       #motion-title { font-size:1rem; }
       #motion-note { width:100%; }
@@ -148,9 +152,9 @@
         <button data-preset="elbow" value="elbow" disabled>L 字</button>
         <button data-preset="tee" value="tee" disabled>T 字</button>
         <div class="toolbar" role="group" aria-label="来访飞船">
-          <button data-craft="Shenzhou14" aria-pressed="false" disabled>神舟十四号</button>
-          <button data-craft="Tianzhou5" aria-pressed="false" disabled>天舟五号</button>
-          <button data-craft="Shenzhou15" aria-pressed="false" disabled>神舟十五号</button>
+          <button data-craft="Shenzhou14" aria-pressed="false" title="在天和径向端口对接或撤离" disabled>神舟十四号</button>
+          <button data-craft="Tianzhou5" aria-pressed="false" title="在天和后向端口对接或撤离" disabled>天舟五号</button>
+          <button data-craft="Shenzhou15" aria-pressed="false" title="在天和前向端口对接或撤离" disabled>神舟十五号</button>
         </div>
         <label>历史全貌 <select id="history-layout" disabled>
           <option value="" disabled selected>选择日期</option>

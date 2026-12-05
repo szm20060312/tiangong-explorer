@@ -3,9 +3,10 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { unzipSync } from 'three/addons/libs/fflate.module.js'
-import { Box3, Mesh, Vector3 } from 'three'
+import { Box3, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import { forEachVertex, part, readAsset } from '../scripts/asset-geometry.ts'
 import { craftFiles, type ModuleId } from '../src/layout.ts'
+import { correctTianzhouHullLighting } from '../src/visitor-materials.ts'
 
 interface Document {
   scene?: number
@@ -113,6 +114,26 @@ test('三舱三船逐材质保留原作的全部三角面及旗帜贴图', () =>
   for (const [id, file] of Object.entries(craftFiles)) inspect('visitors/' + file, id as ModuleId)
   assert.deepEqual(delivered, reference)
   assert.deepEqual(flags, new Set(['Tianhe/flag', 'Mengtian/flag.001', 'Wentian/flag.002']))
+})
+
+test('天舟五号只关闭两种船身材质的白色自发光，其余材质参数原样保留', async () => {
+  const model=await readAsset('visitors/'+craftFiles.Tianzhou5)
+  const materials=new Set<MeshStandardMaterial>()
+  model.traverse(node=>{
+    if(node instanceof Mesh)for(const m of Array.isArray(node.material)?node.material:[node.material])
+      if(m instanceof MeshStandardMaterial)materials.add(m)
+  })
+  const before=[...materials].map(m=>[m,m.toJSON()] as const)
+  const corrected=new Set<string>()
+  correctTianzhouHullLighting(model)
+  for(const [material,original] of before){
+    if(material.name==='Material.003' || material.name==='Material'){
+      assert.equal(original.emissive,0xffffff)
+      assert.deepEqual(material.toJSON(),{...original,emissive:0})
+      corrected.add(material.name)
+    } else assert.deepEqual(material.toJSON(),original)
+  }
+  assert.deepEqual(corrected,new Set(['Material.003','Material']))
 })
 
 type Axis = 'x' | 'y' | 'z'
