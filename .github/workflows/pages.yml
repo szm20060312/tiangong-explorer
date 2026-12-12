@@ -2,6 +2,10 @@ name: Test and publish Tiangong
 on:
   push:
     branches: [main]
+    # Recording the public acceptance results must not redeploy the same site.
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
   workflow_dispatch:
 
 permissions:
@@ -14,6 +18,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.fingerprint.outputs.digest }}
     defaults:
       run:
         working-directory: web
@@ -26,15 +32,44 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm test
-      - run: npx playwright install --with-deps chromium
-      # The browser suite builds dist and serves that exact build.
-      - run: npm run test:browser -- --workers=1
+      - run: npm run build
+      - name: Fingerprint the complete static site
+        id: fingerprint
+        run: echo "digest=$(find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
           path: web/dist
-  deploy:
+  verify-local:
     needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Give each software renderer its own runner. Playwright builds and
+      # serves dist, then we compare that exact tree with the Pages artifact.
+      - run: npm run test:browser -- --workers=1 --shard=${{ matrix.shard }}/5
+      - name: Verify that the tested files match the release
+        env:
+          EXPECTED: ${{ needs.build.outputs.digest }}
+        run: |
+          actual=$(find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          test -n "$EXPECTED" && test "$actual" = "$EXPECTED"
+  deploy:
+    needs: verify-local
     runs-on: ubuntu-latest
     outputs:
       public_url: ${{ steps.pages.outputs.page_url }}
@@ -51,6 +86,10 @@ jobs:
   verify-public:
     needs: deploy
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     defaults:
       run:
         working-directory: web
@@ -65,4 +104,4 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser -- --workers=1
+      - run: npm run test:browser -- --workers=1 --shard=${{ matrix.shard }}/5
