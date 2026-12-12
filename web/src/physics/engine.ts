@@ -76,7 +76,9 @@ export class Simulation{
     this.groups=structure(this.s.layout,frames)
     if(config.initial.kind==='gp')this.gp=readGP(config.initial.data)
     this.s.playing=false
-    this.update(0)
+    // A validated checkpoint already has the solved instruments and resource
+    // flows. Re-evaluating it with dt=0 can change the load-shed decision.
+    if(!restored)this.update(0)
   }
   update(dt:number){
     const s=this.s,ref=s.bodies[s.reference]

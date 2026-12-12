@@ -1,5 +1,5 @@
 import {Matrix3,Matrix4,Quaternion,Vector3} from 'three'
-import {matingTransform,matrix,type Frames} from '../layout.ts'
+import {matingTransform,matrix,pose,type Frames} from '../layout.ts'
 import {members,parentId,portFrame,instance,resolveLayout,join,split,type LayoutV2} from '../workspace.ts'
 import {localAxes,DEG} from '../orbit/earth.ts'
 import {combineMass,lumped} from './properties.ts'
@@ -23,10 +23,12 @@ export function rootOf(layout:LayoutV2,id:string){
   return root
 }
 export function structure(layout:LayoutV2,frames:Frames){
-  const poses=resolveLayout(layout,frames)
+  // Solve directly in each tree's root frame. Inverting a changing world
+  // pose on restore needlessly perturbs the off-diagonal inertia entries.
+  const roots=Object.fromEntries(Object.keys(layout.roots).map(k=>[k,pose(new Matrix4())]))
+  const poses=resolveLayout({...layout,roots},frames)
   return Object.fromEntries(Object.keys(layout.roots).map(root=>{
-    const inverse=poses.get(root)!.clone().invert()
-    return [root,[...members(layout,root)].map(id=>({id,local:inverse.clone().multiply(poses.get(id)!)}))]
+    return [root,[...members(layout,root)].map(id=>({id,local:poses.get(id)!}))]
   }))
 }
 export type Structure=ReturnType<typeof structure>

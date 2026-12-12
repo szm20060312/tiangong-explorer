@@ -4,7 +4,8 @@ import type {Frames} from '../layout.ts'
 import {units,type ParameterKey} from './properties.ts'
 import {faultNames,stock} from './resources.ts'
 import {rates,type Journal,type SimulationSave,type SimulationState,type Telemetry} from './contracts.ts'
-import {modes} from './attitude.ts'
+import {angularVelocity,modes} from './attitude.ts'
+import {massFor,structure} from './mechanics.ts'
 import {missions} from './tasks.ts'
 import {validateConfig,validateValue} from './engine.ts'
 
@@ -50,6 +51,7 @@ export function restore(raw:unknown,frames:Frames){
     s.log.every(k=>typeof k.message==='string'&&Number.isFinite(k.time))&&Array.isArray(s.alarms)&&
     s.alarms.every(k=>typeof k==='string')&&Array.isArray(s.doors)&&Array.isArray(s.faults))
   const ids=s.layout.instances.map(i=>i.id)
+  const groups=structure(s.layout,frames)
   assertValid(Object.keys(s.bodies).length===Object.keys(s.layout.roots).length&&
     (ids.length?Object.hasOwn(s.bodies,s.reference):s.reference==='')&&
     Object.keys(s.stores).length===ids.length&&Object.keys(s.params).length===ids.length)
@@ -63,6 +65,9 @@ export function restore(raw:unknown,frames:Frames){
     assertValid(Number.isInteger(r.crew)&&r.crew>=0&&r.charge>=0&&r.charge<=r.capacity+.01&&r.temperature>0&&
       Math.min(r.propellant,r.food,r.water,r.oxygen,r.nitrogen,r.spares,r.science,r.vapor,r.waste,r.co2)>=0)
     for(const [key,val] of Object.entries(defaults.settings))assertValid(typeof r.settings[key]===typeof val)
+    assertValid(r.devices?.bus&&Object.values(r.devices).every(d=>
+      typeof d.name==='string'&&Number.isFinite(d.watts)&&d.watts>=0&&Number.isInteger(d.priority)&&
+      ['正常','关闭','待机','降级','故障','维修中'].includes(d.state)))
   }
   for(const id of Object.keys(s.layout.roots)){
     const b=s.bodies[id]
@@ -70,6 +75,11 @@ export function restore(raw:unknown,frames:Frames){
       validNumbers(b.target,4)&&Math.abs(Math.hypot(...b.q)-1)<1e-7&&Math.abs(Math.hypot(...b.target)-1)<1e-6&&
       Object.hasOwn(modes,b.mode)&&[b.center,b.momentum,b.gyro,b.angularVelocity,b.position,b.velocity,b.torque].every(v=>validNumbers(v,3))&&
       Math.hypot(...b.position)>6378137&&Math.hypot(...b.velocity)<50000&&Math.hypot(...b.angularVelocity)<50)
+    const expected=massFor(s,groups[id])
+    const close=(x:number,y:number)=>Math.abs(x-y)<=1e-8*Math.max(1,Math.abs(y))
+    assertValid(close(b.mass,expected.mass)&&b.center.every((v,i)=>close(v,expected.center.getComponent(i)))&&
+      b.inertia.every((v,i)=>close(v,expected.inertia.elements[i]))&&
+      b.angularVelocity.every((v,i)=>close(v,angularVelocity(b).getComponent(i))))
   }
   for(const f of s.faults)assertValid(ids.includes(f.id)&&Object.hasOwn(faultNames,f.key)&&Number.isFinite(f.start)&&
     (f.end===null||Number.isFinite(f.end)))
