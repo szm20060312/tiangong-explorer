@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DoubleSide, Matrix4, Mesh, Raycaster, Vector3, type Object3D } from 'three'
-import { forEachVertex, part, readAsset } from '../scripts/asset-geometry.ts'
+import { forEachVertex, part, auditAsset as readAsset } from '../scripts/asset-geometry.ts'
 import { anchorFrames, craftFiles, detach, preset, type ModuleId } from '../src/layout.ts'
 import { dockingContacts } from '../src/dock-contacts.ts'
 import { installDockGuides, setGuideFit, flightGuideFit } from '../src/docking-guides.ts'

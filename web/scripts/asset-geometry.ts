@@ -1,18 +1,36 @@
 import { readFile } from 'node:fs/promises'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { InstancedMesh, Matrix4, Mesh, Object3D, Texture, Vector3 } from 'three'
 
 // Measurements use the same normalized accessors, scene hierarchy and
 // instancing as the viewer, without decoding the embedded images in Node.
 export async function readAsset(file: string) {
   const bytes = await readFile(new URL('../public/tiangong/' + file, import.meta.url))
-  const loader = new GLTFLoader()
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   loader.register(() => ({name: 'GeometryTestTextures', loadTexture: async () => new Texture()}))
   const {scene} = await loader.parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''
   )
   scene.updateMatrixWorld(true)
   return scene
+}
+
+// Contact audits run unchanged against source, lite and split detailed assets.
+export async function auditAsset(file:string) {
+  if(process.env.DISPLAY_AUDIT==='lite')return readAsset('lite/'+file)
+  if(process.env.DISPLAY_AUDIT!=='high')return readAsset(file)
+  const {cabinIds,craftFiles}=await import('../src/layout.ts')
+  if(file==='tiangong-t.glb'){
+    const station=new Object3D()
+    station.name='Station'
+    for(const id of cabinIds)station.add(part(await readAsset('detail/'+id+'.glb'),id))
+    station.updateMatrixWorld(true)
+    return station
+  }
+  const pair=Object.entries(craftFiles).find(([,name])=>file==='visitors/'+name)
+  if(!pair)throw Error('Missing detail asset: '+file)
+  return readAsset('detail/'+pair[0]+'.glb')
 }
 
 export function part(root: Object3D, name: string) {

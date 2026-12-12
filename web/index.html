@@ -34,6 +34,13 @@
     select,button { font:inherit; color:#eef7ff; background:var(--surface); border:1px solid var(--stroke); border-radius:6px; }
     select { min-height:44px; padding-inline:.45rem; }
     #selection-status { color: #b9ddff; }
+    #quality-tools {display:flex;align-items:center;gap:.5rem;margin-left:auto;font-size:.86rem;color:var(--muted)}
+    #quality-status:empty {display:none}
+    #quality {font-size:.9rem}
+    @media(max-width:650px) {
+      #quality-tools {flex-wrap:wrap;gap:.35rem}
+      #quality-tools:has(#quality-status:not(:empty)) {width:100%}
+    }
     #benchmark {font-size:.86rem;font-variant-numeric:tabular-nums}
     #benchmark input {color:inherit;background:#101721;border:1px solid var(--stroke);border-radius:5px;padding:.55rem;width:10rem;max-width:100%}
     #benchmark input::placeholder {color:var(--muted)}
@@ -189,6 +196,12 @@
         <label for="module-select">舱段</label>
         <select id="module-select" disabled><option value="">未选择</option></select>
         <output id="selection-status" for="module-select" aria-live="polite">点选舱体或太阳翼</output>
+        <div id="quality-tools">
+          <label for="quality">画质</label>
+          <select id="quality" disabled><option value="auto">自动</option><option value="lite">流畅</option><option value="high">高清</option></select>
+          <output id="quality-status" aria-live="polite"></output>
+          <button id="quality-retry" hidden>重试高清</button>
+        </div>
       </div>
     </footer>
     <section id="assembly" aria-label="手动装配" hidden>

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { displayLoader, displayQuality } from './quality'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { bindModuleSelection } from './selection'
 import { assemblyEditor } from './assembly'
@@ -66,12 +66,12 @@ async function start() {
   }
   async function loadStation() {
     const file = new THREE.FileLoader().setResponseType('arraybuffer')
-    const buffer = await file.loadAsync(assets + 'tiangong-t.glb', event => {
+    const buffer = await file.loadAsync(assets + 'lite/tiangong-t.glb', event => {
       const megabytes = (event.loaded / 1_000_000).toFixed(1)
       reportLoading('正在加载三舱模型… 已读取 ' + megabytes + ' MB')
     })
     reportLoading('正在解析三舱模型…')
-    return new GLTFLoader().parseAsync(buffer, assets)
+    return displayLoader().parseAsync(buffer, assets)
   }
   const [gltf, response] = await Promise.all([
     loadStation(),
@@ -108,7 +108,7 @@ async function start() {
   const loads=new Map<CraftId,Promise<void>>()
   function loadCraft(id:CraftId) {
     if(!loads.has(id)) {
-      const task=new GLTFLoader().loadAsync(assets+'visitors/'+craftFiles[id])
+      const task=displayLoader().loadAsync(assets+'lite/visitors/'+craftFiles[id])
         .then(file=>{
           if(id==='Tianzhou5')correctTianzhouHullLighting(file.scene)
           installDockGuides(file.scene,id,frames[`${id}/dock`])
@@ -319,6 +319,7 @@ async function start() {
     syncHistoryMenu()
     requestPreset(id,historyMenu)
   }
+  const quality=displayQuality(assets,groups,frames,renderer,camera,resize,invalidateExterior)
   let previous=performance.now()
   renderer.setAnimationLoop((now) => {
     const dt=(now-previous)/1000
@@ -327,9 +328,11 @@ async function start() {
     player.tick(dt)
     controls.update()
     navigation.update(dt,exteriorDirty)
+    quality.update(now,player.busy())
     if (exteriorDirty) {
       exteriorDirty = false
       renderer.render(scene, camera)
+      quality.sample(now)
     }
   })
   renderer.render(scene,camera)

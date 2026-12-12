@@ -34,6 +34,26 @@ try {
   })
   const url=new URL('http://127.0.0.1:5186/?benchmark=1')
   if(process.env.QUALITY)url.searchParams.set('quality',process.env.QUALITY)
+  // Exercise the normal page with real input first. Navigate again for the
+  // three orbit samples so selection and damped drag cannot bias those runs.
+  await page.goto(new URL('./',url).href,{waitUntil:'domcontentloaded'})
+  const select=page.locator('#module-select')
+  await select.selectOption('Wentian',{timeout:180000})
+  await page.locator('#selection-status').filter({hasText:'问天'}).waitFor()
+  const view=()=>page.locator('#view').evaluate(async c=>{
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    const gl=c.getContext('webgl2')
+    const program=gl.getParameter(gl.CURRENT_PROGRAM)
+    return Array.from(gl.getUniform(program,gl.getUniformLocation(program,'viewMatrix')))
+  })
+  const initial=await view()
+  const box=await page.locator('#view').boundingBox()
+  await page.mouse.move(box.x+box.width*.4,box.y+box.height*.5)
+  await page.mouse.down()
+  await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5,{steps:3})
+  await page.mouse.up()
+  if(JSON.stringify(initial)===JSON.stringify(await view()))throw Error('Camera did not change after drag')
+  const interactiveMs=await page.evaluate(()=>performance.now())
   await page.goto(url.href,{waitUntil:'domcontentloaded'})
   await page.locator('#enter:enabled').waitFor({timeout:180000})
   await page.getByLabel('设备型号').fill(os.cpus()[0].model)
@@ -47,13 +67,16 @@ try {
   const report=await link.evaluate(async a=>(await fetch(a.href)).json())
   if(JSON.stringify(before)!==JSON.stringify(displayProfile()))throw Error('Power plan or display refresh rate changed during measurement')
   report.browserVersion=browser.version()
+  report.selectAndOrbitMs=interactiveMs
   report.platform=os.type()+' '+os.release()
   report.cpu=os.cpus()[0].model
   report.profile='Built static site, desktop headless Chrome, 10 Mbps, 100 ms, cold cache'
   const dir=path.resolve('../docs/qa')
   await mkdir(dir,{recursive:true})
   await writeFile(output,JSON.stringify(report,null,2)+'\n',{flag:'wx'})
-  console.log(output,'First frame (ms)',report.firstFrameMs,'Startup bytes',report.startupBytes,'P95 (ms)',report.runs.map(r=>r.p95Ms))
+  console.log(output,'First frame (ms)',report.firstFrameMs,'Select and orbit (ms)',interactiveMs,
+    'Startup bytes',report.startupBytes,'P95 (ms)',report.runs.map(r=>r.p95Ms))
+  if(report.startupBytes>4500000||interactiveMs>5000||report.runs.some(r=>r.p95Ms>20))process.exitCode=1
 } finally {
   await browser?.close()
   await server.close()

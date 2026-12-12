@@ -21,7 +21,7 @@ function annulus(profile:number[][],material:T.Material,name:string){
 // Register the socket against each actual annulus, not the bounding sphere
 // of the vehicle. Move the adjoining sleeve vertices together, including UV
 // seams. The bore and projecting guide petals keep their calibrated shape.
-function fitSocket(module:T.Object3D,port:Port,frame:T.Matrix4){
+export function fitSocket(module:T.Object3D,port:Port,frame:T.Matrix4){
   const id=owner(port),key=port.split('/')[1]
   const suffix=key==='dock' && !isCraft(id)?id+'Dock':key[0].toUpperCase()+key.slice(1)
   const rim=module.getObjectByName('Rim_'+suffix)!
