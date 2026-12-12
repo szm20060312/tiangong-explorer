@@ -1,8 +1,7 @@
 import {Matrix4,Vector3} from 'three'
 import {pose,preset,type Frames} from '../layout.ts'
 import {addPart,emptyLayout,fromV1,join,portFrame,resolveLayout,instance,type LayoutV2} from '../workspace.ts'
-import {properties} from './properties.ts'
-import {day,earthRadius,period} from '../orbit/earth.ts'
+import {day,geodetic,period} from '../orbit/earth.ts'
 import {vector} from './trajectory.ts'
 import type {SimulationState} from './contracts.ts'
 import {faulty} from './resources.ts'
@@ -55,16 +54,27 @@ export function progress(s:SimulationState){
       mark(s,id==='Wentian'?'问天就位':'梦天就位')
   }
   const body=s.bodies[s.reference]
-  if(m.index===5&&s.elapsed>=(m.target??period(vector(body.position),vector(body.velocity)))&&s.powerLoss<.1)mark(s,'安全运行一圈')
+  if(m.index===5&&s.elapsed>=(m.target??period(vector(body.position),vector(body.velocity)))&&s.powerLoss<=.1)mark(s,'安全运行一圈')
   if(m.index===9&&!faulty(s,'Tianhe','oxygen')&&s.stores.Tianhe.devices.oxygen?.state==='正常')mark(s,'恢复制氧')
   if(m.index===10&&s.elapsed>=30*day&&s.powerLoss<1)mark(s,'驻留三十日')
-  if(s.integrity<=0||s.elapsed>task.timeLimit||m.index===5&&s.powerLoss>.1||
-      m.index===10&&s.powerLoss>=1||
-      m.index===10&&Object.entries(s.stores).some(([id,r])=>properties(instance(s.layout,id).model).volume&&r.crew&&(r.food<=0||r.water<=0||r.oxygen<=0))){
-    m.result='失败';m.summary='达到任务失败条件，可从检查点恢复。'
+  let failure=''
+  if(s.integrity<=0)failure='已离开轨道模型的适用高度'
+  else if(s.elapsed>task.timeLimit)failure='超过任务时限'
+  else if(m.index===5&&s.powerLoss>.1||m.index===10&&s.powerLoss>=1)failure='供电中断累计 '+s.powerLoss.toFixed(2)+' s'
+  else if(m.index===10){
+    const cabin=Object.entries(s.stores).find(([,r])=>r.crew&&(r.food<=0||r.water<=0||r.oxygen<=0))
+    if(cabin){
+      const [id,r]=cabin
+      failure=instance(s.layout,id).name+'的'+(r.water<=0?'水':r.food<=0?'食物':'氧气')+'已耗尽'
+    }
+  }
+  if(failure){
+    m.result='失败';m.summary=failure+'，可从检查点恢复。'
   }else if(m.steps.length===task.required.length){
-    m.result='完成';m.summary='已完成 '+m.steps.length+' 个目标 · 用时 '+s.elapsed.toFixed(1)+' s · 高度 '+
-      ((vector(body.position).length()-earthRadius)/1000).toFixed(1)+' km'
+    const height=geodetic(vector(body.position),s.utc).height
+    const used=Object.values(s.stores).reduce((sum,r)=>sum+r.fuelSpent,0)
+    m.result='完成';m.summary='已完成 '+m.steps.length+' 个目标 · 模拟用时 '+s.elapsed.toFixed(1)+' s · 高度 '+
+      (height/1000).toFixed(1)+' km · 消耗推进剂 '+used.toFixed(3)+' kg'
   }else return
   s.playing=false;s.pausedBy=m.summary
   s.log.push({time:s.elapsed,level:m.result==='完成'?'complete':'failure',message:m.summary})

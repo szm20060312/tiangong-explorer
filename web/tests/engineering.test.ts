@@ -169,6 +169,16 @@ test('延时故障严格按半开区间记账，触发前电量不应变化',()=
   assert.equal(a.s.stores.Tianhe.devices.experiment.state,'关闭')
   assert.ok(Math.abs(telemetry(b.s).charge-telemetry(a.s).charge-42000*10*.92)<.01)
 })
+test('任务总结使用遥测中的 WGS 84 高度，失败时指明原因',()=>{
+  const a=simulate(5)
+  a.command({type:'play'});a.advance(5600)
+  const height=telemetry(a.s).altitude
+  assert.ok(a.s.mission.summary.includes((height/1000).toFixed(1)+' km'))
+  const b=simulate(10)
+  b.s.stores.Tianhe.food=0
+  b.command({type:'step'})
+  assert.equal(b.s.mission.result,'失败');assert.match(b.s.mission.summary,/食物已耗尽/)
+})
 test('九项故障消耗备件后可恢复，维修中不能提前恢复发电',()=>{
   for(const key of ['wing','battery','load','oxygen','scrubber','cooling','comms','joint','hatch'] as const){
     const run=simulate(),id='Tianhe',r=run.s.stores[id],initial=r.generation,spares=r.spares

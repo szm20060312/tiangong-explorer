@@ -1,13 +1,23 @@
 // Exercise the actual Worker, controls, IndexedDB and downloadable snapshots.
 // Default: all ten tasks. Pass explicit task numbers to repeat a failed case.
 import {execFileSync} from 'node:child_process'
-import {mkdir,readFile,writeFile} from 'node:fs/promises'
+import {mkdir,mkdtemp,cp,readFile,writeFile} from 'node:fs/promises'
+import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 import {preview} from 'vite'
 import {chromium} from 'playwright'
 const revision=execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim()
 const url=new URL(process.env.TEST_SITE_URL??'http://127.0.0.1:5198/')
-const server=process.env.TEST_SITE_URL?null:await preview({preview:{host:'127.0.0.1',port:5198,strictPort:true}})
+// The last task runs for twelve real minutes. Keep its lazy chunks immutable
+// while other regressions rebuild the usual web/dist directory.
+async function snapshot(){
+  const directory=resolve('../演示版本/任务验收')
+  await mkdir(directory,{recursive:true})
+  const outDir=await mkdtemp(resolve(directory,revision+'-'))
+  await cp(resolve('dist'),outDir,{recursive:true})
+  return preview({configFile:false,build:{outDir},preview:{host:'127.0.0.1',port:5198,strictPort:true}})
+}
+const server=process.env.TEST_SITE_URL?null:await snapshot()
 const folder='../docs/qa/v3.0'
 const selected=process.argv.slice(2).map(Number)
 await mkdir(folder,{recursive:true})
@@ -86,9 +96,10 @@ try{
       assert.ok(Object.values(state.config.forces).every(Boolean))
       assert.equal(state.mission.result,'完成')
       assert.ok(state.integrity>0&&state.mission.steps.length)
+      assert.ok(state.mission.summary.includes((file.telemetry.at(-1).altitude/1000).toFixed(1)+' km'))
       if(n===10)assert.ok(state.elapsed>=2592000&&state.powerLoss===0)
       const summary={mission:n,steps:state.mission.steps,result:state.mission.result,seconds:state.elapsed,
-        epoch:state.config.epoch,propagator:state.config.propagator,forces:state.config.forces,
+        epoch:state.config.epoch,propagator:state.config.propagator,forces:state.config.forces,summary:state.mission.summary,
         measuredSeconds:(performance.now()-start)/1000,records:file.telemetry.length,
         last:file.telemetry.at(-1),commands:file.commands.map(i=>i.command.type),alarms:state.alarms}
       console.log('complete',n,state.elapsed,summary.measuredSeconds)
