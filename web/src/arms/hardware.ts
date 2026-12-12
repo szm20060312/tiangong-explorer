@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {chain,type ArmFrame,type ArmKind} from './kinematics'
-import {position} from '../construction'
-import {type LayoutV2,type ModuleInstance} from '../workspace'
-import {catalog,isExtra} from '../catalog'
+import {chain,type ArmFrame,type ArmKind} from './kinematics.ts'
+import {position} from '../construction.ts'
+import {type LayoutV2,type ModuleInstance} from '../workspace.ts'
+import {catalog,isExtra} from '../catalog.ts'
 
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
 const paint=(color:number,metalness=.28)=>new T.MeshStandardMaterial({color,metalness,roughness:.42})
@@ -23,7 +23,7 @@ export function frameAt(x:number,y:number,z:number,normal=T.Object3D.DEFAULT_UP)
 }
 export function mountPoints(item:ModuleInstance){
   const outward=V(0,0,-1)
-  if(item.model==='Tianhe')return [frameAt(0,3,-2.55,outward),frameAt(0,7.5,-4.45,outward),frameAt(0,12,-5.2,outward)]
+  if(item.model==='Tianhe')return [frameAt(0,3,-2.55,outward),frameAt(0,7.5,-4.45,outward),frameAt(0,11.45,-6.45,outward)]
   if(item.model==='Wentian')return [frameAt(-3.5,0,-2.62,outward),frameAt(-7,0,-2.65,outward)]
   if(item.model==='Mengtian')return [frameAt(3.5,0,-2.65,outward),frameAt(7,0,-2.65,outward)]
   return []

@@ -176,7 +176,7 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
     for(const [i,[key,name]] of slots.entries()){
       const [x,y,z]=locations[i]
       const frame=key==='airlock'&&science?
-        world.get(science.id)!.clone().multiply(new T.Matrix4().makeRotationX(Math.PI).setPosition(10.6,0,-3.22)):
+        world.get(science.id)!.clone().multiply(new T.Matrix4().makeRotationX(Math.PI).setPosition(10.6,0,-4.08)):
         start.frame.clone().multiply(trans(x*scale,y*scale,z))
       register(key,{name:name+' · 教学工位',role:'socket',frame},fixture())
     }

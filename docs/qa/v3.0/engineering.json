@@ -1,0 +1,237 @@
+{
+  "sgp4": [
+    {
+      "id": "00005",
+      "samples": 13,
+      "positionM": 0.0000068195411374686965,
+      "velocityMS": 7.704807440655636e-7,
+      "roundtripM": 0.000006819541176527128,
+      "roundtripMS": 7.748043494990703e-7
+    },
+    {
+      "id": "04632",
+      "samples": 5,
+      "positionM": 0.000005972552791837685,
+      "velocityMS": 6.520348996499842e-7,
+      "roundtripM": 0.0000059669221025332745,
+      "roundtripMS": 7.024448052136492e-7
+    },
+    {
+      "id": "06251",
+      "samples": 25,
+      "positionM": 0.000007266358809065969,
+      "velocityMS": 6.893811888609535e-7,
+      "roundtripM": 0.000007265312069932139,
+      "roundtripMS": 6.986207621195836e-7
+    },
+    {
+      "id": "08195",
+      "samples": 25,
+      "positionM": 0.0000062718800522537305,
+      "velocityMS": 6.700866753394794e-7,
+      "roundtripM": 0.000006270376403092172,
+      "roundtripMS": 8.719987605826374e-7
+    }
+  ],
+  "twoBody": {
+    "periodS": 5884.810421570691,
+    "energyDrift": 1.4074923308814853e-11,
+    "closureM": 0.00043770090166680823,
+    "closureMS": 4.7676552837655546e-7,
+    "analyticM": 0.00012985426292664036,
+    "analyticMS": 3.091885000470288e-8
+  },
+  "nesc": {
+    "id": "NESC 2015 08B simulation B",
+    "samples": 481,
+    "time": 28800,
+    "angleRad": 1.8773588709901618e-11,
+    "rateRadS": 2.290778778802711e-15,
+    "quaternionError": 2.220446049250313e-16,
+    "angularMomentumDrift": 1.73844861017489e-15,
+    "energyDrift": 6.8833827526759706e-15
+  },
+  "balance": {
+    "massRelative": 0,
+    "energyRelative": 0,
+    "airKg": 1.2142928806566089e-15,
+    "netWatts": 3.637978807091713e-12
+  },
+  "separation": {
+    "centerM": 0,
+    "velocityMS": 0,
+    "angularRelative": 3.514107783126268e-10
+  },
+  "sensitivity": [
+    {
+      "key": "baseline",
+      "factor": 1,
+      "startKg": 68287.3618,
+      "dvKg": 23.60057502753324,
+      "initialWatts": 119030.39138021633,
+      "minimumSOC": 0.8576567273994321,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771359.523439969
+    },
+    {
+      "key": "dryMass",
+      "factor": 0.8,
+      "startKg": 64187.3618,
+      "dvKg": 22.183587241472857,
+      "initialWatts": 119030.39138021633,
+      "minimumSOC": 0.8576567269195069,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771358.860425567
+    },
+    {
+      "key": "dryMass",
+      "factor": 1.2,
+      "startKg": 72387.3618,
+      "dvKg": 25.01756281359362,
+      "initialWatts": 119030.39138021633,
+      "minimumSOC": 0.8576567278120093,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771360.111342342
+    },
+    {
+      "key": "baseLoad",
+      "factor": 0.8,
+      "startKg": 68287.3618,
+      "dvKg": 23.60057502753324,
+      "initialWatts": 119030.39138021633,
+      "minimumSOC": 0.8603242647543631,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771359.523439969
+    },
+    {
+      "key": "baseLoad",
+      "factor": 1.2,
+      "startKg": 68287.3618,
+      "dvKg": 23.60057502753324,
+      "initialWatts": 119030.39138021633,
+      "minimumSOC": 0.8549891900445009,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771359.523439969
+    },
+    {
+      "key": "solarArea",
+      "factor": 0.8,
+      "startKg": 68287.3618,
+      "dvKg": 23.60057502753324,
+      "initialWatts": 112130.47826377267,
+      "minimumSOC": 0.8539811052059055,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771360.217001107
+    },
+    {
+      "key": "solarArea",
+      "factor": 1.2,
+      "startKg": 68287.3618,
+      "dvKg": 23.60057502753324,
+      "initialWatts": 125930.30449665998,
+      "minimumSOC": 0.8613323495608233,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771358.829870712
+    },
+    {
+      "key": "efficiency",
+      "factor": 0.8,
+      "startKg": 68287.3618,
+      "dvKg": 23.60057502753324,
+      "initialWatts": 112130.47826377267,
+      "minimumSOC": 0.8539811049550288,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771359.523439969
+    },
+    {
+      "key": "efficiency",
+      "factor": 1.2,
+      "startKg": 68287.3618,
+      "dvKg": 23.60057502753324,
+      "initialWatts": 125930.30449665998,
+      "minimumSOC": 0.8613323498438356,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771359.523439969
+    },
+    {
+      "key": "cd",
+      "factor": 0.8,
+      "startKg": 68287.3618,
+      "dvKg": 23.60057502753324,
+      "initialWatts": 119030.39138021633,
+      "minimumSOC": 0.8576567276954217,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771360.336104449
+    },
+    {
+      "key": "cd",
+      "factor": 1.2,
+      "startKg": 68287.3618,
+      "dvKg": 23.60057502753324,
+      "initialWatts": 119030.39138021633,
+      "minimumSOC": 0.8576567271012644,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771358.710764295
+    },
+    {
+      "key": "isp",
+      "factor": 0.8,
+      "startKg": 68287.3618,
+      "dvKg": 27.43106760149331,
+      "initialWatts": 119030.39138021633,
+      "minimumSOC": 0.8576567273994321,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771359.523439969
+    },
+    {
+      "key": "isp",
+      "factor": 1.2,
+      "startKg": 68287.3618,
+      "dvKg": 20.708786290765268,
+      "initialWatts": 119030.39138021633,
+      "minimumSOC": 0.8576567273994321,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771359.523439969
+    },
+    {
+      "key": "waterPerDay",
+      "factor": 0.8,
+      "startKg": 68287.3618,
+      "dvKg": 23.60057502753324,
+      "initialWatts": 119030.39138021633,
+      "minimumSOC": 0.8576567273994321,
+      "waterUsed": 0.6485994999984541,
+      "finalA": 6771359.523439969
+    },
+    {
+      "key": "waterPerDay",
+      "factor": 1.2,
+      "startKg": 68287.3618,
+      "dvKg": 23.60057502753324,
+      "initialWatts": 119030.39138021633,
+      "minimumSOC": 0.8576567273994321,
+      "waterUsed": 0.919849500000737,
+      "finalA": 6771359.523439969
+    },
+    {
+      "key": "capacityKWh",
+      "factor": 0.8,
+      "startKg": 68287.3618,
+      "dvKg": 23.60057502753324,
+      "initialWatts": 119030.39138021633,
+      "minimumSOC": 0.8575125694951645,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771359.523439969
+    },
+    {
+      "key": "capacityKWh",
+      "factor": 1.2,
+      "startKg": 68287.3618,
+      "dvKg": 23.60057502753324,
+      "initialWatts": 119030.39138021633,
+      "minimumSOC": 0.8577850914194417,
+      "waterUsed": 0.7842244999837931,
+      "finalA": 6771359.523439969
+    }
+  ]
+}

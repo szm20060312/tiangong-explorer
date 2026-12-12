@@ -58,10 +58,16 @@ export function rotateBody(body:Body,interval:number,sun:Vector3,environment=tru
   const controlled=!!targetOverride||body.mode!=='free'
   const aim=targetOverride??reference(body.mode,r,v,sun,new Quaternion().fromArray(body.target))
   const track=body.mode==='nadir'||targetOverride?r.clone().cross(v).divideScalar(r.lengthSq()):new Vector3()
-  const torque=new Vector3()
+  const torque=new Vector3(),axis=track.clone().normalize()
+  const orbital=r.clone().cross(v).divideScalar(r.lengthSq())
+  const orbitalAxis=orbital.clone().normalize()
   for(let left=interval;left>1e-10;){
     const invQ=q.clone().invert()
-    const n=r.clone().normalize().applyQuaternion(invQ)
+    // Advance the reference during long engine slices. Holding the initial
+    // target while commanding the orbital rate would create artificial jitter.
+    const elapsed=interval-left
+    const currentAim=track.lengthSq()?new Quaternion().setFromAxisAngle(axis,elapsed*track.length()).multiply(aim):aim
+    const n=r.clone().normalize().applyAxisAngle(orbitalAxis,elapsed*orbital.length()).applyQuaternion(invQ)
     const w=h.clone().applyQuaternion(invQ).sub(wheel).applyMatrix3(inv)
     const dt=Math.min(left,.04/Math.max(.001,w.length()),controlled?2:4)
     left-=dt
@@ -73,7 +79,7 @@ export function rotateBody(body:Body,interval:number,sun:Vector3,environment=tru
     }
     torque.set(0,0,0)
     if(controlled&&actuator){
-      const wanted=rotationVector(aim,q).multiplyScalar(.022)
+      const wanted=rotationVector(currentAim,q).multiplyScalar(.022)
         .addScaledVector(track.clone().applyQuaternion(invQ).sub(w),.28)
       torque.copy(wanted.applyMatrix3(inertia)).sub(disturbance).clampLength(0,settings.cmgTorque)
     }

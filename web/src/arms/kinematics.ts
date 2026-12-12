@@ -148,15 +148,22 @@ export function planArm(state:ArmState,base:Matrix4,goal:Matrix4,inspect:(q:numb
     if(state.fault!==undefined)q[state.fault]=state.angles[state.fault]
     seeds.push(q)
   }
+  const reachable=new Map<number[],boolean>()
+  const entry=(via:number[])=>{
+    if(!reachable.has(via))reachable.set(via,!inspect(via)&&!pathProblem(state.angles,via,inspect))
+    return reachable.get(via)
+  }
   for(const seed of seeds){
     if(state.fault!==undefined)seed[state.fault]=state.angles[state.fault]
     const q=inverseArm(state,base,goal,seed)
     if(!q)continue
-    const issue=inspect(q)??pathProblem(state.angles,q,inspect)
+    const end=inspect(q)
+    if(end){reason=end;continue}
+    const issue=pathProblem(state.angles,q,inspect)
     if(!issue)return [q]
     reason=issue
     for(const via of seeds.slice(1)){
-      if(!inspect(via)&&!pathProblem(state.angles,via,inspect)&&!pathProblem(via,q,inspect))return [via,q]
+      if(entry(via)&&!pathProblem(via,q,inspect))return [via,q]
     }
   }
   throw Error(reason)
