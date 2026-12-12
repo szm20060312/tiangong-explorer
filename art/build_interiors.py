@@ -131,7 +131,24 @@ def make_room(name, length):
             block('Hand rail',(sign*1.29,s+side*.56,.05),(.065,.065,1.45),'blue',.03)
     if name=='Tianhe':
         for s in [3.8,6.8,9.3]:rack(1,s,'console')
-        for s in [3.5,6.0]:
+        # One open berth and one screened berth. The layered fabric, round
+        # window and galley bags reference the National Museum exhibit.
+        block('Open berth back',(-1.59,3.5,0),(.09,1.93,1.80),'ivory',.043)
+        for side in [-1,1]:
+            block('Berth liner',(-1.42,3.5+side*.96,0),(.39,.082,1.92),'ivory',.038)
+            block('Berth edging',(-1.40,3.5,side*.93),(.45,1.96,.083),'silver',.032)
+        block('Sleep pad',(-1.35,3.5,-.77),(.417,1.77,.19),'panel',.076)
+        block('Blue sleeping bag',(-1.338,3.55,-.665),(.42,1.57,.15),'blue',.07)
+        for k in range(10):
+            block('Quilted baffle',(-1.32,3.01+.143*k,-.60),(.357,.147,.076),'blue',.035)
+        block('Fabric head rest',(-1.33,2.89,-.57),(.366,.4,.13),'liner',.059)
+        for k in [-1,1]:
+            block('Sleep restraint',(-1.32,3.58+.41*k,-.552),(.36,.054,.018),'ivory',.007)
+        hoop('Berth window',(-1.503,3.72,.12),.203,.029,'silver',True)
+        tube('Berth window glass',(-1.54,3.72,.12),(-1.506,3.72,.12),.19,'display',48)
+        tube('Grab loop',(-1.42,3.0,.19),(-1.42,3.0,.41),.015,'edge')
+        for height in [.19,.41]:tube('Grab end',(-1.42,3.0,height),(-1.55,3.0,height),.015,'edge')
+        for s in [6.0]:
             block('Crew berth surround',(-1.49,s,0),(.27,1.84,2.02),'edge',.09)
             block('Berth curtain',(-1.32,s,0),(.10,1.65,1.82),'liner',.06)
             for k in range(8):block('Curtain fold',(-1.25,s-.7+k*.2,0),(.05,.035,1.74),'blue',.015)
@@ -140,6 +157,15 @@ def make_room(name, length):
         placard(-1,9.6,.85,'GALLEY / 01')
         block('Food warmer hatch',(-1.26,9.62,.35),(.12,.61,.43),'edge',.05)
         block('Food warmer glass',(-1.18,9.62,.35),(.04,.46,.28),'dark',.04)
+        block('Provision bay',(-1.53,10.61,0),(.14,.64,1.83),'edge',.026)
+        for y,z,w,h in [(10.61,.595,.55,.34),(10.455,.011,.24,.758),(10.61,-.605,.552,.35)]:
+            block('Soft stowage case',(-1.352,y,z),(.24,w,h),'panel',.047)
+            block('Canvas handle',(-1.216,y,z),(.04,.047,h*.49),'blue',.015)
+            block('Inventory tab',(-1.222,y-w*.21,z+h*.30),(.016,.094,.044),'signal',.006)
+        block('Water unit',(-1.35,10.738,.012),(.234,.26,.72),'ivory',.024)
+        block('Water level window',(-1.224,10.72,.028),(.026,.104,.51),'dark',.012)
+        for k in range(9):
+            block('Water level tick',(-1.207,10.749,-.16+k*.046),(.009,.036,.007),'panel')
         # Functional vignettes, positioned for circulation in the teaching model.
         rack(1,1.75,'console');placard(1,1.75,.85,'MED / CARE')
         for k in range(3):

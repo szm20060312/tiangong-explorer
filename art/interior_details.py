@@ -178,7 +178,7 @@ def furnish(name, start, length, mats):
         for side,s,kind in [(1,3.8,'work'),(1,1.75,'medical'),(-1,7.85,'exercise'),(-1,9.6,'kitchen'),
                             (1,6.8,'console'),(1,9.3,'console')]:
             panel(side,s,kind)
-        for s in [3.5,6]:
+        for s in [6]:
             # Padded fabric folds and individual tie-downs.
             for k in range(9):
                 v=s-.72+k*.18

@@ -57,7 +57,7 @@ for(const version of process.argv.length>2?process.argv.slice(2):names){
       await shot('关闭浏览器再打开方案')
     }
     if(version.includes('alpha.2')||version.includes('rc.')){
-      await p.click('#build-mode')
+      if(!await p.locator('#build-bar').isVisible())await p.click('#build-mode')
       await p.click('#build-new')
       await p.selectOption('#build-kind','Wentian')
       await action('add')

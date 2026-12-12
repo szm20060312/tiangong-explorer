@@ -10,20 +10,40 @@ const ip=process.argv[2]
 const allowed=Object.values(networkInterfaces()).flat().some(n=>n.address===ip&&n.family==='IPv4')
 if(!allowed||!/^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(ip))throw Error('请指定本机局域网 IPv4 地址')
 const root=resolve('dist')
+const port=Number(process.env.PREVIEW_PORT??5192)
+if(!Number.isInteger(port)||port<1024||port>65535)throw Error('无效预览端口')
 const prefix='/'+randomBytes(12).toString('base64url')+'/'
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.txt':'text/plain; charset=utf-8','.glb':'model/gltf-binary',
   '.json':'application/json','.png':'image/png','.svg':'image/svg+xml'}
 const files=new Map()
-for(const file of await readdir(root,{recursive:true,withFileTypes:true})){
-  if(!file.isFile())continue
-  const path=resolve(file.parentPath,file.name)
-  const type=types[extname(path)]
-  if(!type)continue
-  const key=relative(root,path).replaceAll('\\','/')
-  files.set(prefix+key,{data:await readFile(path),type})
+async function snapshot(dir,route){
+  for(const file of await readdir(dir,{recursive:true,withFileTypes:true})){
+    if(!file.isFile())continue
+    const path=resolve(file.parentPath,file.name)
+    const type=types[extname(path)]
+    if(!type)continue
+    const key=relative(dir,path).replaceAll('\\','/')
+    files.set(route+key,{data:await readFile(path),type})
+  }
+  files.set(route,files.get(route+'index.html'))
 }
-files.set(prefix,files.get(prefix+'index.html'))
+const compare=process.argv.includes('--compare')
+if(compare){
+  await snapshot(resolve('../演示版本/v1.1.0-preview.1/dist'),prefix+'original/')
+  await snapshot(resolve('../演示版本/v2.0.0-rc.1/dist'),prefix+'candidate/')
+  const landing=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>天宫 · 手机验收</title>
+  <style>body{max-width:36rem;margin:2rem auto;padding:0 1.25rem;font:1rem/1.65 system-ui;color:#ecf5ff;background:#101721}
+  h1{font-size:1.4rem}a{color:#b8e5ff;display:block;min-height:44px;font-weight:600}li{margin-bottom:.8rem}</style>
+  <h1>中国空间站 · 手机验收</h1>
+  <p>连接同一 Wi-Fi，固定刷新率和电源模式。两次均保持竖屏。请在设备型号和测试条件栏填写能确认的项目。</p>
+  <ol><li><a href="./original/?benchmark=1">测量原高清版</a>首屏模型约 66.6 MB。点“测量本机帧时”，保持前台 90 秒。下载记录并保存为“高清版.json”。</li>
+  <li><a href="./candidate/?benchmark=1">测量新版自动画质</a>保持相同条件，重复测量，下载为“新版.json”。</li>
+  <li><a href="./candidate/">验证横竖屏操作</a>双指缩放、播放并跳过一次历史事件，复制 T 字到自由建造，分离问天并接入前向口，再从天和打开两侧门进入问天。</li></ol>
+  <p>测试页不上传结果。请将两份记录及操作情况发回原对话。完成后可关闭本页。</p></html>`
+  files.set(prefix,{data:Buffer.from(landing),type:types['.html']})
+}else await snapshot(root,prefix)
 const server=createServer((req,res)=>{
   const file=files.get(req.url.split('?')[0])
   if(!file||!['GET','HEAD'].includes(req.method)){
@@ -33,5 +53,5 @@ const server=createServer((req,res)=>{
     'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cross-Origin-Resource-Policy':'same-origin'})
   res.end(req.method==='HEAD'?undefined:file.data)
 })
-server.listen(5192,ip,()=>console.log('http://'+ip+':5192'+prefix+'?benchmark=1'))
+server.listen(port,ip,()=>console.log('http://'+ip+':'+port+prefix+(compare?'':'?benchmark=1')))
 setTimeout(()=>server.close(),90*60000).unref()
