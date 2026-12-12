@@ -82,10 +82,13 @@ try{
       const file=await snapshot(),state=file.state
       assert.equal(file.kind,'simulation')
       assert.equal(state.playing,false);assert.equal(state.mission.index,n)
+      assert.equal(state.config.propagator,n===6?'kepler':'numerical')
+      assert.ok(Object.values(state.config.forces).every(Boolean))
       assert.equal(state.mission.result,'完成')
       assert.ok(state.integrity>0&&state.mission.steps.length)
       if(n===10)assert.ok(state.elapsed>=2592000&&state.powerLoss===0)
       const summary={mission:n,steps:state.mission.steps,result:state.mission.result,seconds:state.elapsed,
+        epoch:state.config.epoch,propagator:state.config.propagator,forces:state.config.forces,
         measuredSeconds:(performance.now()-start)/1000,records:file.telemetry.length,
         last:file.telemetry.at(-1),commands:file.commands.map(i=>i.command.type),alarms:state.alarms}
       console.log('complete',n,state.elapsed,summary.measuredSeconds)

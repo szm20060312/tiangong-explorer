@@ -19,6 +19,7 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
   const sample=JSON.stringify(sampleOrbit.omm)
   const initial=readGP(sample)
   let options:SaveFile[]=[],saved:SimulationSave[]=[],source:SaveFile|undefined
+  let preferredPropagator='numerical'
   const task=()=>Number(value('task'))
   const epoch=()=>Date.parse(value('epoch')+'Z')/1000
   const chooseLayout=()=>{
@@ -64,8 +65,12 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
     el('history-row').hidden=!!index||value('origin')!=='history'
     field('crew').disabled=index===10
     if(index===10)field('crew').value='3'
-    menu('propagator').disabled=index===6
-    if(index===6)menu('propagator').value='kepler'
+    const selector=menu('propagator')
+    if(index===6){
+      if(!selector.disabled)preferredPropagator=selector.value
+      selector.value='kepler'
+    }else if(selector.disabled)selector.value=preferredPropagator
+    selector.disabled=index===6
     set('brief',mission.intro+(index?' 时限 '+span(mission.timeLimit)+'。':''))
     if(resetName)field('name').value=index?mission.name:menu('origin').selectedOptions[0].textContent!.slice(0,66)
     try{
@@ -87,6 +92,12 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
     const config:RunConfig=restored?.state.config??{layout:chooseLayout(),name:value('name').trim(),mission:task(),crew:num('crew'),
       initial:input(),epoch:epoch(),propagator:value('propagator') as RunConfig['propagator'],overrides:{},
       forces:{j2:field('j2').checked,drag:field('drag').checked,thirdBody:field('thirdBody').checked,radiation:field('radiation').checked}}
+    // The datetime control displays whole milliseconds. Preserve the source
+    // epoch's sub-millisecond fraction when the displayed time was accepted.
+    if(!restored&&config.initial.kind==='gp'){
+      const sourceEpoch=readGP(config.initial.data).utc
+      if(Math.round(config.epoch*1000)===Math.trunc(sourceEpoch*1000))config.epoch=sourceEpoch
+    }
     validateConfig(config,frames)
     button('create').disabled=button('resume').disabled=button('import').disabled=button('dismiss').disabled=true
     set('error','正在装入构型和轨道数据…')

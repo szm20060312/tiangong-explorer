@@ -33,13 +33,7 @@ try{
     return new Vector3().setFromMatrixPosition(new Matrix4().fromArray(values).invert())
   }
   await page.goto('http://127.0.0.1:5187/')
-  await page.click('#enter')
-  await page.waitForSelector('#room-walk:not([hidden])')
-  for(const [id,points] of Object.entries(observations)){
-    if(id!=='Tianhe'){
-      await page.selectOption('#room-port','Tianhe/'+id.toLowerCase()+'Side')
-      for(const key of ['door-own','door-peer','cross'])await page.click('#'+key)
-    }
+  const inspect=async(id,points)=>{
     const select=page.locator('#observation')
     assert.equal(await select.locator('option').count(),points.length+1)
     for(const [i,stop] of points.entries()){
@@ -50,6 +44,16 @@ try{
       assert.ok((await page.locator('#room-status').innerText()).startsWith(stop.evidence))
       stops.push({id,name:stop.name,position:pose.toArray().map(v=>Number(v.toFixed(4))),evidence:stop.evidence})
     }
+  }
+  await page.click('#enter')
+  await page.waitForSelector('#room-walk:not([hidden])')
+  for(const id of ['Tianhe','Wentian','Mengtian']){
+    if(id!=='Tianhe'){
+      await page.selectOption('#room-port','Tianhe/'+id.toLowerCase()+'Side')
+      for(const key of ['door-own','door-peer','cross'])await page.click('#'+key)
+    }
+    const select=page.locator('#observation')
+    await inspect(id,observations[id])
     // Walk towards a console or payload platform until bounded by the aisle.
     const target={Tianhe:'工作台近看',Wentian:'手套操作口近看',Mengtian:'承载平台近看'}[id]
     await select.selectOption({label:target})
@@ -68,6 +72,18 @@ try{
   await page.click('#build-mode')
   assert.ok(await page.locator('#room-panel').isHidden())
   await page.waitForSelector('#enter:enabled')
+  await page.click('#build-mode')
+  for(const id of ['Mengzhou','Expansion','PowerLab','Logistics']){
+    await page.click('#build-new')
+    await page.selectOption('#build-kind',id)
+    await page.click('#build-add');await page.click('#build-accept')
+    await page.waitForSelector('#build-item option[value="'+id+'-1"]',{state:'attached'})
+    await page.click('#build-enter')
+    await page.waitForSelector('#room-walk:not([hidden])')
+    await inspect(id,observations[id])
+    await page.click('#exit')
+  }
+  assert.equal(stops.length,Object.values(observations).flat().length)
   assert.deepEqual(errors,[])
   await writeFile('../docs/qa/cabin-checks-'+revision+'.json',JSON.stringify({
     revision,browser:b.version(),stops,limits,modeSwitches:['preview to history','construction to preview'],errors

@@ -22,6 +22,27 @@ test.beforeEach(async({page})=>{
   page.on('pageerror',e=>{throw e})
   await page.goto('./?quality=lite')
 })
+test('轨道维持只覆盖本项任务的传播模型，长期驻留恢复上次用户选择',async({page})=>{
+  await start(page,6)
+  await page.click('#sim-new')
+  await page.selectOption('#sim-task','10')
+  await expect(page.locator('#sim-propagator')).toHaveValue('numerical')
+  await page.selectOption('#sim-propagator','sgp4')
+  await page.selectOption('#sim-task','6')
+  await expect(page.locator('#sim-propagator')).toHaveValue('kepler')
+  await expect(page.locator('#sim-propagator')).toBeDisabled()
+  await page.selectOption('#sim-task','0')
+  await expect(page.locator('#sim-propagator')).toHaveValue('sgp4')
+  await page.selectOption('#sim-kind','elements')
+  await expect(page.locator('#sim-propagator')).toHaveValue('numerical')
+  await page.selectOption('#sim-kind','sample')
+  await page.click('#sim-create')
+  await expect(page.locator('#sim-setup')).toBeHidden()
+  await tab(page,'记录')
+  const run=await exported(page)
+  expect(run.state.config.propagator).toBe('numerical')
+  expect(run.state.config.epoch).toBeCloseTo(1797069017.673792,4)
+})
 test('v2 本机方案首次读取生成 v3 副本，模拟分离与建造编辑均保留原库和历史',async({page})=>{
   const old={version:2,id:'beforeV3',updatedAt:'2026-08-06T00:00:00Z',name:'旧版三舱',layout:fromV1(preset('tee'))}
   await page.evaluate(async old=>new Promise<void>((resolve,reject)=>{
