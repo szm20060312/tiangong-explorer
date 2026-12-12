@@ -1,0 +1,8 @@
+Running 6 tests using 1 worker
+  ok 1 tests\browser\exploration.spec.ts:6:1 › 舱内推离保留惯性，扶手固定和主动制动可用，设备和水瓶能操作 (7.9s)
+  ok 2 tests\browser\exploration.spec.ts:43:1 › 大小臂级联完成真实场景中的梦天载荷转移，退出后保存安装位置 (27.1s)
+  ok 3 tests\browser\simulation.spec.ts:25:1 › v2 本机方案首次读取生成 v3 副本，模拟分离与建造编辑均保留原库和历史 (6.8s)
+  ok 4 tests\browser\simulation.spec.ts:69:1 › 检查点跨浏览器上下文恢复，损坏输入保持原任务，曲线、配置和指令可以导出 (13.6s)
+  ok 5 tests\browser\simulation.spec.ts:102:1 › 空白工程可加入五种新型号、切换两档画质和舱内外，门和仪表可操作 (10.6s)
+  ok 6 tests\browser\simulation.spec.ts:125:1 › 模拟时钟独立驱动地面轨迹、运行仪表和舱内门，切回首页不改原构型 (6.7s)
+  6 passed (1.3m)

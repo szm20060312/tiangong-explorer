@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 // CI rasterizes the full GLB in software, including screenshots and any
 // frames awaited by Playwright's actionability checks.
-const softwareCI = !!process.env.CI && process.platform !== 'win32'
+const softwareCI = (!!process.env.CI && process.platform !== 'win32') || process.env.SOFTWARE_RENDERER==='1'
 
 export default defineConfig({
   testDir: 'tests/browser',
@@ -17,7 +17,7 @@ export default defineConfig({
     viewport: { width: 1080, height: 775 },
     launchOptions: {
       executablePath: process.env.CHROME_PATH || undefined,
-      args: process.platform === 'win32' ? ['--use-angle=d3d11'] :
+      args: process.platform === 'win32' && !softwareCI ? ['--use-angle=d3d11'] :
         ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     },
   },

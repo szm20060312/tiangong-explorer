@@ -88,9 +88,20 @@ export class Simulation{
     if(Object.keys(s.bodies).length>1)checkClearance(s.layout,poses)
     const r=vector(ref.position),sun=ephemeris(s.utc).sun
     s.illumination=sunlight(r,sun)
-    shadows(s,poses,sun.clone().sub(r).normalize().applyQuaternion(basis(ref).invert()))
-    const raw=Object.fromEntries(Object.entries(s.stores).map(([id,r])=>[id,r.generation]))
-    tickResources(s,dt,s.illumination,raw)
+    const direction=sun.clone().sub(r).normalize().applyQuaternion(basis(ref).invert())
+    const settle=(interval:number)=>{
+      shadows(s,poses,direction)
+      const raw=Object.fromEntries(Object.entries(s.stores).map(([id,r])=>[id,r.generation]))
+      tickResources(s,interval,s.illumination,raw)
+    }
+    // A slice ending exactly at an event belongs to the previous state.
+    // Post the new instrument readings only after closing that ledger.
+    const end=s.elapsed
+    if(dt>0&&s.faults.some(e=>e.start===end||e.end===end)){
+      s.elapsed=end-dt/2
+      try{settle(dt)}finally{s.elapsed=end}
+      settle(0)
+    }else settle(dt)
     updateMass(s,this.groups)
     if(s.guidance){
       relative(s,s.guidance,this.groups,this.frames)
@@ -135,7 +146,10 @@ export class Simulation{
         s.propagator==='kepler'?kepler(body,dt):integrate(body,dt,projected(s,body,parts,sun),s.config.forces)
       Object.assign(body,next)
     }
-    s.elapsed+=dt;s.utc=s.config.epoch+s.elapsed
+    s.elapsed+=dt
+    for(const f of s.faults)for(const when of [f.start,f.end])
+      if(when!==null&&Math.abs(when-s.elapsed)<1e-8)s.elapsed=when
+    s.utc=s.config.epoch+s.elapsed
     for(const body of Object.values(s.bodies))body.utc=s.utc
     for(const [id,r] of Object.entries(s.stores))r.fuelRate=(r.fuelSpent-previous[id])/dt
     this.update(dt)
@@ -299,7 +313,7 @@ export class Simulation{
       case 'repair':{
         const name=locate(c.id).name,r=s.stores[c.id]
         if(!faulty(s,c.id,c.key))throw Error('未发生该故障')
-        if(c.key!=='comms'&&faulty(s,c.id,'comms'))throw Error('请先恢复通信')
+        if(c.key!=='comms'&&['维修中','故障'].includes(r.devices.comms?.state))throw Error('请先恢复通信')
         if(r.spares<1)throw Error('维修至少需要 1 kg 备件')
         r.spares--;r.waste++
         for(const f of s.faults)if(f.id===c.id&&f.key===c.key&&f.start<=s.elapsed&&!f.repaired&&(f.end===null||f.end>s.elapsed)){

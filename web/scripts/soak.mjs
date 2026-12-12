@@ -7,10 +7,12 @@ import {chromium} from 'playwright'
 import {preview} from 'vite'
 const revision=execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim()
 const folder='../docs/qa/v3.0'
+const edge=/msedge\.exe$/i.test(process.env.CHROME_PATH??'')
+const port=edge?5196:5193
 await mkdir(folder,{recursive:true})
-const report={revision,started:new Date().toISOString(),targetMs:7200000,engine:'Chrome',state:'running',errors:[],samples:[]}
-const save=()=>writeFile(folder+'/soak-'+revision+'.json',JSON.stringify(report,null,2)+'\n')
-const server=await preview({preview:{host:'127.0.0.1',port:5193,strictPort:true}})
+const report={revision,started:new Date().toISOString(),targetMs:7200000,engine:edge?'Edge':'Chrome',state:'running',errors:[],samples:[]}
+const save=()=>writeFile(folder+'/soak-'+(edge?'edge-':'')+revision+'.json',JSON.stringify(report,null,2)+'\n')
+const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}})
 let browser
 try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,
@@ -20,7 +22,7 @@ try{
   page.on('pageerror',error=>report.errors.push(error.message))
   page.on('crash',()=>report.errors.push('page crashed'))
   page.on('response',r=>{if(r.status()>=400)report.errors.push(r.url()+' '+r.status())})
-  await page.goto('http://127.0.0.1:5193/?quality=lite')
+  await page.goto('http://127.0.0.1:'+port+'/?quality=lite')
   await page.click('#sim-mode-open')
   await page.click('#sim-create')
   await page.click('#sim-play')

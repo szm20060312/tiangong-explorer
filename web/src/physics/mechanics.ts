@@ -162,6 +162,7 @@ export function capture(s:SimulationState,groups:Structure,frames:Frames){
   setMass(a,massFor(s,updated[a.id]));a.angularVelocity=xyz(angularVelocity(a))
   s.buses[g.host]={power:true,materials:true}
   const visitor=instance(s.layout,parentId(g.guest))
+  for(const {id} of groups[b.id])s.stores[id].fuelRate=0
   if(visitor.model==='Xuntian'&&g.host==='Tianhe/forward')mark(s,'巡天接合')
   if(visitor.model==='Shenzhou15'&&g.host==='Tianhe/forward')mark(s,'载人船接合')
   s.guidance=undefined;s.approach=undefined;s.rate=1

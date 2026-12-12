@@ -17,7 +17,7 @@ if(!/^[A-Za-z0-9_-]{16}$/.test(key))throw Error('无效预览路径')
 const prefix='/'+key+'/'
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.txt':'text/plain; charset=utf-8','.glb':'model/gltf-binary',
-  '.json':'application/json','.png':'image/png','.svg':'image/svg+xml'}
+  '.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'}
 const files=new Map()
 async function snapshot(dir,route){
   for(const file of await readdir(dir,{recursive:true,withFileTypes:true})){
@@ -31,7 +31,12 @@ async function snapshot(dir,route){
   files.set(route,files.get(route+'index.html'))
 }
 const compare=process.argv.includes('--compare')
-if(compare){
+const v3=process.argv.includes('--v3')
+if(v3){
+  await snapshot(root,prefix+'viewer/')
+  const landing=await readFile(new URL('./phone-v3.html',import.meta.url))
+  files.set(prefix,{data:landing,type:types['.html']})
+}else if(compare){
   await snapshot(resolve('../演示版本/v1.1.0-preview.1/dist'),prefix+'original/')
   const rc=resolve('../演示版本/v2.0.0-rc.2')
   await snapshot(process.argv.includes('--current')?root:resolve(rc,'dist'),prefix+'candidate/')
@@ -62,5 +67,5 @@ const server=createServer((req,res)=>{
     'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cross-Origin-Resource-Policy':'same-origin'})
   res.end(req.method==='HEAD'?undefined:file.data)
 })
-server.listen(port,ip,()=>console.log('http://'+ip+':'+port+prefix+(compare?'':'?benchmark=1')))
-setTimeout(()=>server.close(),90*60000).unref()
+server.listen(port,ip,()=>console.log('http://'+ip+':'+port+prefix+(compare||v3?'':'?benchmark=1')))
+setTimeout(()=>server.close(),(v3?720:90)*60000).unref()

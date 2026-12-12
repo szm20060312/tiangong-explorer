@@ -31,6 +31,9 @@ export type ResourceNetwork={
 export function faulty(net:ResourceNetwork,id:string,key:Fault){
   return net.faults.some(f=>f.id===id&&f.key===key&&!f.repaired&&net.elapsed>=f.start&&(f.end===null||net.elapsed<f.end))
 }
+export function maintenance(net:ResourceNetwork,id:string,key:Fault){
+  return net.faults.some(f=>f.id===id&&f.key===key&&f.repaired&&f.end!==null&&net.elapsed<f.end)
+}
 export function atmosphere(r:ResourceState,p:PhysicalProperties){
   if(!p.volume){r.pressure=r.humidity=0;return}
   const k=r.temperature/p.volume
@@ -133,7 +136,8 @@ export function shadows(net:ResourceNetwork,poses:Map<string,Matrix4>,sun:Vector
       }
     }
     r.shade=total?blocked/total:0
-    r.generation=p.solarArea*p.activeFraction*p.efficiency*p.panelFlux*cosine*(1-r.shade)*(item.deployed===false||faulty(net,id,'wing') ? .12:1)
+    r.generation=p.solarArea*p.activeFraction*p.efficiency*p.panelFlux*cosine*(1-r.shade)*
+      (item.deployed===false||faulty(net,id,'wing')||maintenance(net,id,'wing') ? .12:1)
   }
 }
 
@@ -144,8 +148,8 @@ function loads(net:ResourceNetwork,id:string){
     const f=fault&&faulty(net,id,fault)
     const unavailable=f&&['oxygen','comms','joint','hatch'].includes(fault!)
     const state:DeviceState=!enabled?'关闭':unavailable?'故障':f?'降级':s.power||priority===0?'正常':'待机'
-    const maintenance=net.faults.some(a=>a.id===id&&a.key===fault&&a.repaired&&a.end!==null&&a.end>net.elapsed)
-    items[k]={name,priority,state:maintenance?'维修中':state,watts:maintenance||['关闭','故障','待机'].includes(state)?0:w}
+    const repairing=fault&&maintenance(net,id,fault)
+    items[k]={name,priority,state:repairing?'维修中':state,watts:repairing||['关闭','故障','待机'].includes(state)?0:w}
   }
   use('bus','平台与应急电源',p.baseLoad*.64,0,undefined,true)
   use('comms','通信',p.baseLoad*.08,2,'comms',true)
@@ -253,7 +257,7 @@ export function tickResources(net:ResourceNetwork,dt:number,light:number,raw:Rec
   const solar:Record<string,number>={}
   for(const [id,r] of Object.entries(net.stores)){
     before[id]=[r.oxygen,r.water,r.food]
-    r.capacity=net.params[id].capacityKWh*3.6e6*(faulty(net,id,'battery') ? .48:1)
+    r.capacity=net.params[id].capacityKWh*3.6e6*(faulty(net,id,'battery')||maintenance(net,id,'battery') ? .48:1)
     r.charge=Math.min(r.charge,r.capacity)
     loads(net,id)
     solar[id]=r.generation=raw[id]*light

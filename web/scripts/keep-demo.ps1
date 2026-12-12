@@ -1,5 +1,5 @@
 # Build a tagged snapshot outside the working directory without changing HEAD.
-param([Parameter(Mandatory)][ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z]+\.[0-9]+)?$')][string]$Version)
+param([Parameter(Mandatory)][ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+(?:-(?:dev|alpha|beta|[a-z]+\.[0-9]+))?$')][string]$Version)
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $commit=git -C $repo rev-parse --verify "refs/tags/$Version^{commit}"
@@ -8,6 +8,7 @@ $base=Join-Path $repo '演示版本'
 $stage=Join-Path $base $Version
 if(Test-Path -LiteralPath $stage){throw "Already exists: $stage"}
 $work=Join-Path $repo ('.git/tiangong-demos/build-'+$Version)
+if(Test-Path -LiteralPath $work){ $work+='-'+[Guid]::NewGuid().ToString('N').Substring(0,8) }
 New-Item -ItemType Directory -Path $work | Out-Null
 $archive=Join-Path $work 'web.tar'
 git -C $repo -c core.autocrlf=false archive --format=tar --output=$archive $commit web

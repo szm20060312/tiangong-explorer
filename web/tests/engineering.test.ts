@@ -141,7 +141,7 @@ test('可逆电力收支、乘员代谢和各气体混合守恒，故障时按�
   const init=stock(s.layout.instances[0],s.params.Tianhe,0)
   assert.ok(init.pressure>98000&&init.pressure<105000)
 })
-test('高倍率分步更新对地目标，无持续满力矩，太阳翼和电池故障可重演',()=>{
+test('高倍率分步更新对地目标，无持续满力矩，电池故障可重演',()=>{
   const run=simulate()
   run.command({type:'play'});run.advance(5300)
   const b=run.s.bodies.Tianhe
@@ -158,4 +158,32 @@ test('高倍率分步更新对地目标，无持续满力矩，太阳翼和电�
   run.command({type:'reset'});run.command({type:'play'});run.advance(6000)
   assert.equal(run.s.elapsed,5320)
   assert.equal(run.s.stores.Tianhe.devices.storage.state,'降级')
+})
+test('延时故障严格按半开区间记账，触发前电量不应变化',()=>{
+  const a=simulate(),b=simulate()
+  a.command({type:'fault',id:'Tianhe',key:'load',delay:10,duration:10})
+  a.advance(10,true);b.advance(10,true)
+  assert.equal(telemetry(a.s).charge,telemetry(b.s).charge)
+  assert.equal(a.s.stores.Tianhe.devices.experiment.watts,42000)
+  a.advance(10,true);b.advance(10,true)
+  assert.equal(a.s.stores.Tianhe.devices.experiment.state,'关闭')
+  assert.ok(Math.abs(telemetry(b.s).charge-telemetry(a.s).charge-42000*10*.92)<.01)
+})
+test('九项故障消耗备件后可恢复，维修中不能提前恢复发电',()=>{
+  for(const key of ['wing','battery','load','oxygen','scrubber','cooling','comms','joint','hatch'] as const){
+    const run=simulate(),id='Tianhe',r=run.s.stores[id],initial=r.generation,spares=r.spares
+    run.command({type:'fault',id,key,delay:0,duration:0})
+    assert.ok(run.s.alarms.length>0,key)
+    if(key==='hatch')assert.throws(()=>run.command({type:'door',port:'Tianhe/wentianSide',open:false}))
+    if(key==='joint')assert.throws(()=>run.command({type:'arm',layout:run.s.layout}))
+    if(key==='wing')assert.ok(r.generation<initial*.13)
+    run.command({type:'repair',id,key})
+    assert.equal(run.s.stores[id].spares,spares-1)
+    run.advance(59,true)
+    if(key==='wing')assert.ok(run.s.stores[id].generation<initial*.2)
+    assert.ok(Object.values(run.s.stores[id].devices).some(d=>d.state==='维修中'))
+    run.advance(1,true)
+    assert.ok(Object.values(run.s.stores[id].devices).every(d=>d.state!=='维修中'))
+    if(key==='wing')assert.ok(run.s.stores[id].generation>initial*.75)
+  }
 })
