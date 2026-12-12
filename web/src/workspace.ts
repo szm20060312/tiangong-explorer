@@ -1,6 +1,5 @@
-import {Matrix3,Matrix4,Vector3} from 'three'
-import {OBB} from 'three/addons/math/OBB.js'
-import {placedBoxes} from './collision.ts'
+import {Matrix4,Vector3} from 'three'
+import {checkClearance} from './clearance.ts'
 import {cabinPorts,craftFiles,isCraft,matingTransform,matrix,moduleIds,names,owner,portNames,pose,
   validateLayout,type Frames,type Layout,type ModuleId,type Port,type Pose} from './layout.ts'
 
@@ -115,32 +114,7 @@ export function resolveLayout(state:LayoutV2,frames:Frames){
   return poses
 }
 
-export function checkClearance(state:LayoutV2,poses:Map<string,Matrix4>){
-  const bodies=state.instances.map(item=>{
-    const world=poses.get(item.id)!
-    const boxes=placedBoxes(item.model,world,item.wingTilt?new Matrix4().makeRotationX(item.wingTilt*Math.PI/180):undefined)
-    const ports=item.ports.map(p=>{
-      const transform=world.clone().multiply(matrix(p.local))
-      const box=new OBB(new Vector3(),new Vector3(.87,.87,.33),new Matrix3())
-      box.applyMatrix4(transform)
-      box.center.set(0,0,-.335).applyMatrix4(transform)
-      const wings=item.model==='Tianhe'?boxes.slice(12,14):boxes.slice(-2)
-      if(wings.some(wing=>box.intersectsOBB(wing,1e-9)))throw Error(item.name+'的接口与本舱太阳翼相交')
-      const seat=new Vector3(0,0,-.54).applyMatrix4(transform)
-      const closest=new Vector3()
-      if(!boxes.some(volume=>!wings.includes(volume)&&volume.clampPoint(seat,closest).distanceTo(seat)<.42))
-        throw Error(item.name+'的接口未贴合舱体，请在舱壁重新选点')
-      return box
-    })
-    if(ports.some((p,i)=>ports.slice(0,i).some(q=>p.intersectsOBB(q))))throw Error(item.name+'的接口相交')
-    return {item,boxes:[...boxes,...ports]}
-  })
-  for(let i=0;i<bodies.length;i++){
-    const a=bodies[i]
-    for(const b of bodies.slice(0,i))if(a.boxes.some(x=>b.boxes.some(y=>x.intersectsOBB(y,1e-9))))
-      throw Error(a.item.name+' 与 '+b.item.name+' 的舱体、翼片或接口相交')
-  }
-}
+export {checkClearance} from './clearance.ts'
 export function verified(state:LayoutV2,frames:Frames){
   checkClearance(state,resolveLayout(state,frames))
   for(const item of state.instances)for(const p of item.ports){

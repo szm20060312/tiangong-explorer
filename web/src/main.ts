@@ -352,7 +352,7 @@ async function start() {
     suspendPreview()
     history.leave()
     setMode('build')
-  })
+  },renderer)
   let opening=0
   async function openBuild(copy=false,source=fromV1(displayedLayout)){
     if(locked||build.active())return
@@ -412,7 +412,7 @@ async function start() {
     quality.update(now,player.busy()||history.busy()||build.animating(),history.active()?history:build)
     if (exteriorDirty) {
       exteriorDirty = false
-      renderer.render(scene, camera)
+      renderer.render(scene, build.active()?build.displayCamera():camera)
       quality.sample(now)
     }
   })

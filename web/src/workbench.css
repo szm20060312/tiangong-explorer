@@ -1,0 +1,60 @@
+main:not(.building) :is(#build-assets,#build-markers,#build-tutorial),main.inside :is(#build-assets,#build-markers,#build-tutorial){display:none}
+#build-assets{left:.8rem;right:auto;width:15.5rem;padding:.75rem}
+#build-catalog{display:grid;grid-template-columns:1fr 1fr;gap:.38rem;font-size:.79rem}
+#build-catalog>div{position:relative;min-width:0}
+#build-catalog button:first-child{width:100%;padding:0 0 .4rem;overflow:hidden;background:#0e1b29}
+#build-catalog canvas{width:100%;height:auto;aspect-ratio:1}
+#build-catalog button+button{position:absolute;top:0;right:0;min-height:34px;width:34px;padding:0;background:#0e1b2977;border:none;color:#adc7df}
+#build-catalog svg,.port-symbol svg{width:18px;height:18px;vertical-align:middle;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#build-catalog [aria-pressed=true] svg{fill:#f6c451;color:#f6c451}
+#build-tree,#build-tree ul{list-style:none;margin:0;padding:0}
+#build-tree ul{padding-left:12px}
+#build-tree li{position:relative;padding:.2rem 0 .35rem 10px}
+#build-tree li:before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:#42627a}
+#build-tree li:after{content:"";position:absolute;left:0;top:1.4rem;width:9px;height:1px;background:#42627a}
+#build-tree small,#build-port-index small{display:block;font-size:.73rem;color:#b1c8da;line-height:1.5;overflow-wrap:anywhere}
+.station-tree-node{font-size:.82rem;min-height:36px;text-align:left;overflow-wrap:anywhere}
+#build-markers{position:absolute;inset:0 auto 0 0;pointer-events:none;overflow:hidden;z-index:1}
+.port-symbol.open{--ink:#65e4aa}
+.port-symbol.own{--ink:#75a9ff}
+.port-symbol.full{--ink:#b1bcc9}
+.port-symbol.suggested{--ink:#50efff}
+.port-symbol.blocked{--ink:#ff727c}
+#build-markers .port-symbol{pointer-events:auto;position:absolute;left:0;top:0;border:1.5px solid currentColor;border-radius:50%;color:var(--ink);background:#091421ed;width:32px;min-height:32px;padding:0;line-height:1}
+#build-markers .port-symbol:before{content:"";position:absolute;top:50%;left:50%;height:1px;width:var(--leader);background:currentColor;transform-origin:left;transform:rotate(var(--direction));opacity:.7;pointer-events:none}
+#build-markers .port-symbol svg{position:relative;background:#091421;border-radius:50%}
+#build-port-index button{display:flex;width:100%;align-items:center;gap:.4rem;text-align:left;font-size:.8rem;padding:.45rem 0;border:none;border-bottom:1px solid #324659;border-radius:0;background:none}
+#build-port-index svg{color:var(--ink);flex:none}
+#build-readout,#build-offset{display:block;color:#79dcff;font-variant-numeric:tabular-nums}
+#build-panel #build-snap{width:18px;min-height:18px;vertical-align:middle;accent-color:#63c4ff}
+#build-tutorial{position:absolute;z-index:4;top:.75rem;left:50%;transform:translateX(-50%);background:#172b3d;border:1px solid #52748b;border-radius:10px;padding:.75rem 1rem;width:min(21rem,90%);font-size:.9rem}
+#build-hint{margin:.25rem 0 .75rem;color:#c9dbe8}
+#build-bar{gap:.36rem}
+#build-bar button{padding-inline:.6rem}
+@media(min-width:1101px) and (min-height:501px){
+ main.building:not(.inside) #viewport:has(#build-assets:not([hidden])) #view{width:calc(100% - 17rem);margin-left:17rem}
+ main.building:not(.inside) #viewport:has(#build-panel:not([hidden])):has(#build-assets:not([hidden])) #view{width:calc(100% - 40rem)}
+ #viewport:has(#build-assets:not([hidden])) #build-notice{left:17.4rem;max-width:calc(100% - 41rem)}
+ #viewport:has(#build-assets:not([hidden])) #build-tutorial{left:46%;max-width:calc(100% - 41rem)}
+}
+@media(max-width:1100px),(max-height:500px){
+ #build-assets{left:auto;right:0;width:min(100%,22rem)}
+ #build-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+ #build-bar>*{flex:none;white-space:nowrap}
+ #build-bar #build-item{max-width:9rem}
+ #build-save-status{width:auto;max-width:none}
+ #build-browse{order:1}
+ #build-undo,#build-redo{order:2}
+ #build-guide,#build-save-status,#build-bar #quality-tools{order:3}
+}
+@media(max-width:840px) and (min-height:501px),(max-width:619px){
+ main.building:not(.inside) #viewport:has(#build-assets:not([hidden])) #view{height:54%}
+ #build-assets{width:100%}
+ #build-catalog{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #viewport:has(#build-assets:not([hidden])) #build-notice{bottom:47%}
+}
+@media(max-height:500px) and (min-width:620px){
+ main.building:not(.inside) #viewport:has(#build-assets:not([hidden])) #view{width:calc(100% - 19rem)}
+ #build-assets{width:19rem}
+ #build-tutorial{left:.5rem;transform:none;width:calc(100% - 20rem)}
+}

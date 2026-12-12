@@ -1,10 +1,32 @@
 <div id="build-bar" class="toolbar" hidden>
+  <button id="build-browse" aria-controls="build-assets" aria-expanded="false">模型库</button>
   <button id="build-expand" aria-controls="build-panel" aria-expanded="true">建造工具</button>
   <label for="build-item">已选</label><select id="build-item"></select>
   <button id="build-undo">撤销</button><button id="build-redo">重做</button>
   <button id="build-enter">进入舱内</button>
+  <button id="build-marks" aria-pressed="false">接口标记</button>
+  <button id="build-guide">引导</button>
   <span id="build-save-status" role="status"></span>
 </div>
+<aside class="station-panel" id="build-assets" aria-label="模型与结构" hidden>
+  <div class="panel-title"><h2>模型与结构</h2><button id="build-close-assets">收起</button></div>
+  <div class="panel-row"><input type="search" id="build-search" placeholder="搜索舱段或型号" aria-label="搜索模型"></div>
+  <div class="panel-row"><select id="build-category" aria-label="模型分类">
+    <option value="">全部型号</option><option value="cabin">舱段</option><option value="craft">飞行器</option>
+    <option value="favorites">我的收藏</option><option value="recent">最近使用</option>
+  </select></div>
+  <div id="build-catalog"></div>
+  <details open><summary>连接关系</summary>
+    <p id="build-summary"></p><ul id="build-tree"></ul>
+  </details>
+  <details open><summary>所有接口</summary><div id="build-port-index"></div></details>
+</aside>
+<div id="build-markers" hidden></div>
+<aside id="build-tutorial" hidden>
+  <strong id="build-step"></strong>
+  <p id="build-hint"></p>
+  <div class="panel-row"><button id="build-dismiss">跳过引导</button><button id="build-next" class="primary">下一步</button></div>
+</aside>
 <aside id="build-panel" class="station-panel" aria-label="自由建造与拼装" hidden>
   <div class="panel-title"><h2>自由建造与拼装</h2><button id="build-fold">收起</button></div>
   <div class="panel-row"><select aria-label="本机方案" id="build-files"></select><button id="build-new">新建空白</button></div>
@@ -18,16 +40,25 @@
     <button id="build-add" class="primary">添加舱段</button>
   </div>
   <fieldset id="build-edit">
+    <div class="panel-row"><button id="build-multi" aria-pressed="false">多选</button><button id="build-batch">移除所选</button></div>
     <div class="panel-row"><button id="build-clone">复制舱段</button><button id="build-delete">移除舱段</button></div>
     <details open><summary>位置与旋转</summary>
       <div id="build-pose"></div>
       <div class="panel-row"><button id="build-move">预览移动</button><button id="build-drag" aria-pressed="false">轴拖动</button></div>
+      <div class="panel-row"><button id="build-free" aria-pressed="false">直接拖动</button><button id="build-rotate" aria-pressed="false">旋转环</button></div>
+      <div class="panel-row">
+        <select id="build-space" aria-label="操作坐标"><option value="world">世界坐标</option><option value="local">局部坐标</option></select>
+        <select id="build-snap-angle" aria-label="旋转步进"><option value="0">连续旋转</option><option>1°</option><option>5°</option><option>15°</option><option>30°</option><option>45°</option><option>90°</option></select>
+      </div>
+      <div class="panel-row"><label><input type="checkbox" id="build-snap" checked> 自动吸附 · 2 m / 30°</label></div>
     </details>
     <details open><summary>对接与分离</summary>
       <label class="panel-row">本舱口<select id="build-own"></select></label>
       <label class="panel-row">目标口<select id="build-target"></select></label>
       <label class="panel-row">滚转角<select id="build-roll"><option value="auto">自动对齐</option><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="-90">−90°</option></select></label>
       <div class="panel-row"><button id="build-join">预览对接</button><button id="build-split">分离</button></div>
+      <output id="build-offset"></output>
+      <p id="build-angles"></p>
     </details>
     <details id="build-ports"><summary>编辑对接口</summary>
       <div class="panel-row"><button id="build-place" aria-pressed="false">点舱壁增设</button><button id="build-custom">新增侧口</button></div>
@@ -37,6 +68,13 @@
       <p>新增和移位的接口仅供舱外装配。恢复原位后，原有通道可重新启用。</p>
     </details>
   </fieldset>
+  <details id="build-camera"><summary>测量与视角</summary>
+    <div class="panel-row"><button id="build-ruler" aria-pressed="false">两点距离</button><button id="build-size">查看尺寸</button><button id="build-clean">清除</button></div>
+    <output id="build-readout"></output>
+    <div class="panel-row"><button id="build-front">正视</button><button id="build-top">顶视</button><button id="build-side">侧视</button><button id="build-ortho" aria-pressed="false">正交</button></div>
+    <div class="panel-row"><input id="build-view-name" aria-label="观察视角名" maxlength="36" placeholder="视角名称"><button id="build-remember">保存视角</button></div>
+    <div class="panel-row"><select id="build-views" aria-label="已存视角"></select><button id="build-forget">移除视角</button></div>
+  </details>
 </aside>
 <div id="build-notice" hidden>
   <output id="build-status" role="status"></output>

@@ -130,7 +130,7 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
     for(const child of [...preview.children])release(child)
     invalidate()
   }
-  function show(state:LayoutV2,selected:string){
+  function show(state:LayoutV2,selected:string,extras?:ReadonlySet<string>){
     clearPreview()
     const world=resolveLayout(state,frames)
     for(const [id,node] of Object.entries(objects))if(!world.has(id)){release(node);delete objects[id]}
@@ -143,7 +143,7 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
       }
       node.userData.label=item.name
       poseNode(node,item,state,world.get(item.id)!)
-      surfaceColor(node,item.id===selected,false)
+      surfaceColor(node,item.id===selected||!!extras?.has(item.id),false)
     }
     updateGeometry()
     invalidate()
