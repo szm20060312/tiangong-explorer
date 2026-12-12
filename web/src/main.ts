@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import './station-panel.css'
 import {builder} from './builder'
+import {historyViewer} from './history'
+import {events} from './missions'
 import {fromV1} from './workspace'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { displayLoader, displayQuality } from './quality'
@@ -327,13 +329,13 @@ async function start() {
     syncHistoryMenu()
     requestPreset(id,historyMenu)
   }
-  function setMode(building:boolean){
-    buildMode.setAttribute('aria-pressed',String(building))
-    historyMode.setAttribute('aria-pressed',String(!building))
-    station.visible=!building
+  function setMode(mode:'home'|'build'|'history'){
+    buildMode.setAttribute('aria-pressed',String(mode==='build'))
+    historyMode.setAttribute('aria-pressed',String(mode==='history'))
+    station.visible=mode==='home'
     invalidateExterior()
   }
-  const build=builder(scene,groups,frames,loadCraft,invalidateExterior,camera,controls,canvas,navigation,interior,()=>{
+  function suspendPreview(){
     pendingCrafts.clear()
     latestCraft=null
     interior.returnOutside()
@@ -341,25 +343,48 @@ async function start() {
     if(tools.getAttribute('aria-expanded')==='true')tools.click()
     editor.suspend()
     selection.select(null)
-    setMode(true)
+  }
+  const build=builder(scene,groups,frames,loadCraft,invalidateExterior,camera,controls,canvas,navigation,interior,()=>{
+    suspendPreview()
+    history.leave()
+    setMode('build')
   })
-  async function openBuild(copy=false){
+  async function openBuild(copy=false,source=fromV1(displayedLayout)){
     if(locked||build.active())return
     try{
       copyLayout.disabled=buildMode.disabled=true
-      await build.enter(fromV1(displayedLayout),copy)
+      await build.enter(source,copy)
     }catch(error){status.textContent='方案载入失败，原构型已保留。'+String(error)}
     finally{copyLayout.disabled=buildMode.disabled=locked}
   }
-  historyMode.onclick=()=>{
+  function back(){
     interior.returnOutside()
+    history.leave()
     build.leave()
-    setMode(false)
+    setMode('home')
     renderLayout(displayedLayout)
     resetExteriorView()
     navigation.cut()
   }
-  buildMode.onclick=()=>void openBuild()
+  const history=historyViewer(scene,groups,frames,loadCraft,invalidateExterior,navigation,interior,camera,back,
+    layout=>void openBuild(true,layout))
+  let lastHistory=false
+  historyMode.onclick=()=>{
+    if(history.active()){back();return}
+    const returnToT=build.active()&&!lastHistory
+    suspendPreview()
+    build.leave()
+    setMode('history')
+    history.enter(returnToT?events.findIndex(e=>e.time.startsWith('2022-11-03')):undefined)
+    lastHistory=true
+  }
+  let down:THREE.Vector2|undefined
+  canvas.addEventListener('pointerdown',e=>{down=e.isPrimary?new THREE.Vector2(e.clientX,e.clientY):undefined})
+  canvas.addEventListener('pointerup',e=>{
+    if(down&&down.distanceTo(new THREE.Vector2(e.clientX,e.clientY))<6)history.pick(e)
+    down=undefined
+  })
+  buildMode.onclick=()=>{if(build.active())back();else void openBuild()}
   copyLayout.onclick=()=>void openBuild(true)
   historyMode.disabled=buildMode.disabled=copyLayout.disabled=false
   const quality=displayQuality(assets,groups,frames,renderer,camera,resize,invalidateExterior)
@@ -370,9 +395,10 @@ async function start() {
     if (interior.active()) {interior.render(renderer,dt);return}
     player.tick(dt)
     build.tick(now)
+    history.tick(dt)
     controls.update()
     navigation.update(dt,exteriorDirty)
-    quality.update(now,player.busy(),build)
+    quality.update(now,player.busy()||history.busy(),history.active()?history:build)
     if (exteriorDirty) {
       exteriorDirty = false
       renderer.render(scene, camera)

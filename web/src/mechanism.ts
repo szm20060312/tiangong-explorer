@@ -135,6 +135,11 @@ export function wingRig(wing:T.Object3D) {
   const meshes:T.Mesh[]=[]
   wing.traverse(obj=>{
     if(!(obj instanceof T.Mesh))return
+    if(obj.geometry.morphAttributes.position){
+      obj.updateMorphTargets()
+      meshes.push(obj)
+      return
+    }
     const position=obj.geometry.getAttribute('position')
     const delta=new Float32Array(position.count*3)
     for(let i=0;i<position.count;i++){

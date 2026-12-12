@@ -1,4 +1,17 @@
 #mode-tabs {display:flex;gap:.2rem}
+#time-bar[hidden],main.history footer > :not(#time-bar),main.inside #time-panel,main.inside #time-bar{display:none}
+#time-bar {font-size:.89rem}
+#time-range {flex:1;min-width:8rem;accent-color:#a5d7ff;cursor:pointer}
+#time-phase {color:var(--active);font-variant-numeric:tabular-nums}
+#time-panel h3 {font-size:1rem;margin:1.2rem 0 .45rem}
+#time-panel #time-title {margin-top:.2rem;font-size:1.15rem}
+#time-date {font-variant-numeric:tabular-nums}
+#time-list {margin:0 0 .8rem;padding:0;list-style:none}
+#time-list li {display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;padding:.4rem 0;border-bottom:1px solid #314557}
+#time-list span {color:var(--muted);font-size:.83rem}
+#time-item {width:100%}
+#time-event {width:100%}
+main.history:has(#time-panel:not([hidden])):not(.inside) #view{width:calc(100% - 23rem)}
 #mode-tabs button {font-weight:550;border-color:transparent;background:transparent;color:#c0daed;padding-inline:.65rem}
 #mode-tabs button[aria-pressed=true] {color:var(--active);background:#243b50;border-color:#4f7695}
 #mode-tabs button:hover {background:#233649}
@@ -48,7 +61,12 @@ main.inside #build-panel,main.inside #build-notice {display:none}
 main.building:has(#build-panel:not([hidden])):not(.inside) #view{width:calc(100% - 23rem)}
 main.building #camera-pad {bottom:4.5rem}
 @media(max-width:840px), (max-height:500px){
-  main.building:has(#build-panel:not([hidden])):not(.inside) #view {width:100%;height:54%}
+  main.building:has(#build-panel:not([hidden])):not(.inside) #view,
+  main.history:has(#time-panel:not([hidden])):not(.inside) #view {width:100%;height:54%}
+  #time-bar {font-size:.81rem;gap:.35rem}
+  #time-bar .panel-row {order:-1;width:100%;margin:0}
+  #time-bar button {padding-inline:.4rem}
+  #time-bar #time-speed {min-width:4.3rem}
   .station-panel {inset:auto 0 0;width:100%;height:46%;max-height:none;border-radius:12px 12px 0 0;padding:.5rem .85rem}
   #build-notice:not([hidden]){left:.4rem;bottom:.35rem;max-width:calc(100% - .8rem);font-size:.82rem;gap:.35rem}
   #viewport:has(#build-panel:not([hidden])) #build-notice:not([hidden]){bottom:47%}
@@ -58,7 +76,9 @@ main.building #camera-pad {bottom:4.5rem}
   #build-save-status {max-width:55%}
 }
 @media(max-height:500px) and (min-width:620px){
-  main.building:has(#build-panel:not([hidden])):not(.inside) #view{width:calc(100% - 19rem);height:100%}
+  main.building:has(#build-panel:not([hidden])):not(.inside) #view,
+  main.history:has(#time-panel:not([hidden])):not(.inside) #view{width:calc(100% - 19rem);height:100%}
+  #time-bar .panel-row{width:auto}
   .station-panel {inset:0 0 0 auto;height:100%;width:19rem}
   #viewport:has(#build-panel:not([hidden])) #build-notice:not([hidden]){bottom:.25rem;max-width:calc(100% - 20rem)}
 }

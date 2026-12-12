@@ -161,7 +161,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     entering=true;panel.hidden=false;button('enter').disabled=true
     const epoch=generation
     el('room-name').textContent=label(id)+' · 载入中'
-    note.value='正在载入'+model(id)+'内景'
+    note.value='正在载入'+label(id)+'内景'
     el('room-walk').hidden=true
     try {
       await load(id)

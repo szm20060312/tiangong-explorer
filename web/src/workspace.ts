@@ -8,7 +8,7 @@ export type ModuleTemplate={
   model:ModuleId; name:string; ports:Port[]; asset:string; interior:string|null
 }
 export type PortInstance={id:string;name:string;kind:'added'|'moved';local:Pose}
-export type ModuleInstance={id:string;model:ModuleId;name:string;ports:PortInstance[]}
+export type ModuleInstance={id:string;model:ModuleId;name:string;ports:PortInstance[];wingTilt?:number}
 export type Connection={host:string;guest:string;twistDeg:number}
 export type LayoutV2={schemaVersion:2;instances:ModuleInstance[];roots:Record<string,Pose>;links:Connection[]}
 export type SaveFile={version:2;id:string;name:string;updatedAt:string;layout:LayoutV2}
@@ -74,7 +74,8 @@ export function resolveLayout(state:LayoutV2,frames:Frames){
   const poses=new Map<string,Matrix4>(),edges=new Map<string,{id:string;local:Matrix4}[]>()
   for(const item of state.instances){
     if(!validId(item.id)||ids.has(item.id)||!moduleIds.includes(item.model)||!validName(item.name)
-       ||!Array.isArray(item.ports))throw Error('舱段型号、名称或编号无效')
+       ||!Array.isArray(item.ports)||(item.wingTilt!==undefined&&
+       (item.model!=='Mengtian'||![0,30].includes(item.wingTilt))))throw Error('舱段型号、名称或编号无效')
     ids.add(item.id)
     edges.set(item.id,[])
     const seen=new Set<string>()
@@ -117,7 +118,7 @@ export function resolveLayout(state:LayoutV2,frames:Frames){
 export function checkClearance(state:LayoutV2,poses:Map<string,Matrix4>){
   const bodies=state.instances.map(item=>{
     const world=poses.get(item.id)!
-    const boxes=placedBoxes(item.model,world)
+    const boxes=placedBoxes(item.model,world,item.wingTilt?new Matrix4().makeRotationX(item.wingTilt*Math.PI/180):undefined)
     const ports=item.ports.map(p=>{
       const transform=world.clone().multiply(matrix(p.local))
       const box=new OBB(new Vector3(),new Vector3(.85,.85,.20),new Matrix3())
@@ -149,7 +150,7 @@ export function addPart(state:LayoutV2,model:ModuleId,at:Pose,copy?:ModuleInstan
   let n=1
   const base=model.startsWith('Shenzhou')?'Shenzhou':model==='Tianzhou5'?'Tianzhou':model
   while(state.instances.some(part=>part.id===base+'-'+n||part.name===templates[model].name+' '+n))n++
-  const item={id:base+'-'+n,name:templates[model].name+' '+n,model,ports:structuredClone(copy?.ports??[])}
+  const item={id:base+'-'+n,name:templates[model].name+' '+n,model,ports:structuredClone(copy?.ports??[]),wingTilt:copy?.wingTilt}
   return {...state,instances:[...state.instances,item],roots:{...state.roots,[item.id]:at}}
 }
 export function removePart(state:LayoutV2,id:string,frames:Frames){

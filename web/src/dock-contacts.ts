@@ -143,6 +143,30 @@ function dampers(){
   }}
 }
 
+// Cloned instances share the static annuli. Each animation owns its rods
+// so a capture stroke cannot deform another ship's mesh.
+export function instanceStroke(module:T.Object3D,port:Port){
+  const socket=module.getObjectByName('DockSocket:'+port)!
+  const carrier=socket.getObjectByName('CaptureFace')!.parent!
+  const catches=socket.getObjectByName('CaptureClaws') as T.InstancedMesh
+  const locks=socket.getObjectByName('LockDogs') as T.InstancedMesh
+  const original=socket.getObjectByName('BufferRods')!
+  const rods=dampers()
+  original.visible=false
+  socket.add(rods.mesh)
+  return {
+    apply(relative:T.Matrix4,caught:number,locked:number){
+      carrier.matrix.copy(relative);carrier.matrixWorldNeedsUpdate=true
+      rods.update(relative);setCatches(catches,caught);setLocks(locks,locked)
+    },
+    release(){
+      original.visible=true
+      carrier.matrix.identity();carrier.matrixWorldNeedsUpdate=true
+      rods.mesh.removeFromParent();rods.mesh.geometry.dispose();rods.mesh.material.dispose()
+    }
+  }
+}
+
 function installSeat(module:T.Object3D,port:Port,frame:T.Matrix4){
   const {inner,outer}=fitSocket(module,port,frame)
   const root=new T.Group(),carrier=new T.Group()

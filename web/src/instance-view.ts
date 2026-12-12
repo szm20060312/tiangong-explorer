@@ -98,6 +98,12 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
   }
   function poseNode(node:T.Object3D,item:ModuleInstance,layout:LayoutV2,world:T.Matrix4){
     world.decompose(node.position,node.quaternion,node.scale)
+    if(item.model==='Mengtian'){
+      const wing=node.getObjectByName('Part_mengtian_arrays')!
+      wing.rotation.x=(item.wingTilt??0)*Math.PI/180
+      wing.userData.fold=0
+      wing.traverse(o=>{if(o instanceof T.Mesh&&o.morphTargetInfluences)o.morphTargetInfluences[0]=0})
+    }
     for(const p of portList(item)){
       const other=peer(layout,p.key)
       if(p.change){
@@ -157,5 +163,5 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
     for(const [id,node] of Object.entries(objects)){release(node);delete objects[id]}
     invalidate()
   }
-  return {prepare,objects,show,ghost,clearPreview,clear,updateGeometry}
+  return {root,prepare,objects,show,ghost,clearPreview,clear,updateGeometry}
 }
