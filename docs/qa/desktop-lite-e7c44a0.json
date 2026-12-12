@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-12-12T10:24:12.508Z",
+  "device": "13th Gen Intel(R) Core(TM) i9-13980HX",
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "conditions": {
+    "refreshHz": "160",
+    "power": "381b4222-f694-41f0-9685-ff5bb260df2e",
+    "network": "10 Mbps, 100 ms",
+    "cache": "cold",
+    "revision": "e7c44a0"
+  },
+  "assets": [
+    {
+      "path": "/assets/index-Dv1ww81N.js",
+      "transferBytes": 231983,
+      "decodedBytes": 853680,
+      "durationMs": 305.3000000002794,
+      "startMs": 136.29999999981374
+    },
+    {
+      "path": "/tiangong/lite/tiangong-t.glb",
+      "transferBytes": 3342080,
+      "decodedBytes": 3341780,
+      "durationMs": 2823.7999999998137,
+      "startMs": 463.89999999990687
+    },
+    {
+      "path": "/tiangong/presets.json",
+      "transferBytes": 628,
+      "decodedBytes": 1524,
+      "durationMs": 118.40000000037253,
+      "startMs": 464.1999999997206
+    }
+  ],
+  "startupBytes": 3579935,
+  "orientation": "landscape",
+  "quality": "auto",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "width": 1280,
+  "height": 568,
+  "pixelRatio": 1,
+  "firstFrameMs": 3497.899999999907,
+  "runs": [
+    {
+      "frames": 4732,
+      "p95Ms": 6.400000000001455,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 4788,
+      "p95Ms": 6.400000000001455,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 4801,
+      "p95Ms": 6.400000000001455,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    }
+  ],
+  "browserVersion": "158.0.8127.108",
+  "selectAndOrbitMs": 4215.800000000279,
+  "platform": "Windows_NT 10.0.26300",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13980HX",
+  "profile": "Built static site, desktop headless Chrome, 10 Mbps, 100 ms, cold cache"
+}
