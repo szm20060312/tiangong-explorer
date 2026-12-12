@@ -68,7 +68,7 @@ export function exteriorCamera({camera,controls,groups,station,player,invalidate
     snap=true
     tracked=null
   }
-  function overview(id:string|null){
+  function overview(id:string|null,initial?:Vector3){
     lost=false
     subject=id
     sync()
@@ -88,7 +88,7 @@ export function exteriorCamera({camera,controls,groups,station,player,invalidate
       const eye=aim.clone().addScaledVector(direction,Math.min(d,distanceLimit(world.bounds(subjects()),camera)))
       return {eye:world.recover(eye),aim}
     }
-    let shot=fit(id?camera.position.clone().sub(controls.target).normalize():homeDirection)
+    let shot=fit(initial??(id?camera.position.clone().sub(controls.target).normalize():homeDirection))
     if(id&&!world.unobscured(shot.eye,aim,id)){
       // In particular, the radial spacecraft is behind the node when
       // viewed from the default zenith side.
@@ -101,12 +101,12 @@ export function exteriorCamera({camera,controls,groups,station,player,invalidate
     apply(shot)
     cut()
   }
-  function frame(id:string|null){
+  function frame(id:string|null,initial?:Vector3){
     if(!eligible())return
     player.takeCamera()
     clearInspection()
     world.update(groups,station,eyeRadius(camera),false)
-    overview(id)
+    overview(id,initial)
   }
   toggle.onclick=()=>expanded(!!pad.hidden)
   focus.onclick=()=>frame(selected.value)

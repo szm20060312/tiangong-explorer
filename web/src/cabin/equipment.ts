@@ -194,7 +194,9 @@ export function cabinEquipment(camera:T.Camera,ambient:T.HemisphereLight,key:T.D
   }
   function leave(){
     if(active&&active.mode==='held')btn('fix').click()
-    speaker.stop();sound=false;active=undefined;hardware.clear()
+    speaker.stop();sound=false;active=undefined
+    for(const {screen} of hardware.values())screen.dispose()
+    hardware.clear()
   }
   return {add,enter,render,leave,nearestRail,updatePanel,
     selectContext(key:string,adapter?:DeviceBridge){scope=key;bridge=adapter},

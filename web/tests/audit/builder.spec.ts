@@ -56,7 +56,7 @@ test('点选问天舱壁识别外法线，移动、旋转、删除和恢复对�
   await expect(position.nth(0)).toHaveValue('0')
   await expect(page.locator('#build-port-note')).toContainText('原有通道')
 })
-test('拖动自由方案的移动轴松开后保存一次，撤销返回起点',async({page})=>{
+test('拖动自由方案的移动轴松开后预览，确认仅保存一次，撤销返回起点',async({page})=>{
   await page.goto('./?quality=lite')
   await page.click('#build-mode')
   await page.locator('#build-drag').waitFor()
@@ -70,6 +70,11 @@ test('拖动自由方案的移动轴松开后保存一次，撤销返回起点',
   await page.mouse.up()
   const x=page.locator('#build-pose input').first()
   await expect(x).not.toHaveValue('0')
+  const preview=await x.inputValue()
+  await expect(page.locator('#build-undo')).toBeDisabled()
+  await expect(page.locator('#build-accept')).toBeVisible()
+  await click(page,'accept')
+  await expect(x).toHaveValue(preview)
   await expect(page.locator('#build-save-status')).toHaveText('已保存到本机')
   await click(page,'undo')
   await expect(x).toHaveValue('0')

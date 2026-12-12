@@ -91,7 +91,7 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
     button('create').disabled=button('resume').disabled=button('import').disabled=button('dismiss').disabled=true
     set('error','正在装入构型和轨道数据…')
     try{
-      await start(config,restored);dialog.close()
+      await start(config,restored);set('error','');dialog.close()
     }finally{
       button('create').disabled=button('import').disabled=button('dismiss').disabled=false
       button('resume').disabled=!saved.length

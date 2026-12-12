@@ -72,11 +72,11 @@ main.simulating:not(.inside):not(.operating-arm):has(#sim-panel:not([hidden])) #
   main.simulating:not(.inside):not(.operating-arm):has(#sim-panel:not([hidden])) #view {width:100%;height:41%}
   main #sim-panel:not([hidden]) {width:100%;height:59%;bottom:0;top:auto;border:0;border-top:1px solid #3c5266}
   #sim-panel .sim-heading {padding:.3rem .6rem}
-  #sim-panel .panel-title {display:none}
+  #sim-panel .sim-heading .panel-title {display:none}
   #sim-panel .sim-select {margin:0 0 .22rem}
   #sim-panel .sim-select select,#sim-panel .sim-select button{min-height:38px}
   #sim-sections {display:flex;overflow:auto;scrollbar-width:thin}
-  #sim-sections button {flex:1 0 3.15rem}
+  #sim-sections button {flex:1 0 2.62rem;font-size:.83rem}
   #sim-bar {gap:.32rem;font-size:.82rem}
   #sim-bar button,#sim-bar select{padding-inline:.42rem}
   #sim-bar #quality-tools{margin-left:auto}

@@ -178,7 +178,9 @@ export function simulation(options:Options){
     if(interior.active()&&(reply.command||reply.record))interior.updateEquipment()
     ui.show(s,rows,reset,reply.command)
     if(rebuild||!s.playing||!previous){paint(1);blend=1}
-    if(rebuild&&s.reference)requestAnimationFrame(()=>{if(active)navigation.frame(null)})
+    if(rebuild&&s.reference)requestAnimationFrame(()=>{
+      if(active)navigation.frame(null,reset?new Vector3(.33,.83,-.41).normalize():undefined)
+    })
     const stop=previous?.playing&&!s.playing
     if(stop&&s.pausedBy&&s.pausedBy!=='手动暂停')ui.notice(s.pausedBy)
     if(reset||stop||stamp-lastSave>15000||reply.command&&!['play','warp','predict'].includes(reply.command.type))void save()
