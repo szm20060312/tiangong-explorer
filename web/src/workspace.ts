@@ -15,6 +15,14 @@ export type ModuleInstance={id:string;model:ModelId;name:string;ports:PortInstan
 export type Connection={host:string;guest:string;twistDeg:number}
 export type LayoutV2={schemaVersion:2;instances:ModuleInstance[];roots:Record<string,Pose>;links:Connection[];arm?:ArmState;equipment?:CabinStore}
 export type SaveFile={version:2;id:string;name:string;updatedAt:string;layout:LayoutV2}
+export type LayoutV3=Omit<LayoutV2,'schemaVersion'>&{schemaVersion:3;equipment:CabinStore}
+export type SaveFileV3={version:3;kind:'construction';id:string;name:string;updatedAt:string;layout:LayoutV3}
+export function v3Layout(state:LayoutV2):LayoutV3{
+  return {...structuredClone(state),schemaVersion:3,equipment:structuredClone(state.equipment??{})}
+}
+export function v3File(file:SaveFile):SaveFileV3{
+  return {...file,version:3,kind:'construction',layout:v3Layout(file.layout)}
+}
 export const templates=Object.fromEntries(modelIds.map(model=>[model,isExtra(model)?{
   model,name:catalog[model].name,ports:catalog[model].ports.map(p=>model+'/'+p.id),
   asset:'extensions/'+model+'-lite.glb',interior:catalog[model].roomLength?'interior/'+model+'.glb':null
@@ -149,10 +157,11 @@ export function verified(state:LayoutV2,frames:Frames){
   return state
 }
 export function readSave(raw:unknown,frames:Frames){
-  const file=raw as SaveFile
-  if(file?.version!==2||!validName(file.name)||typeof file.updatedAt!=='string'||!Number.isFinite(Date.parse(file.updatedAt)))
+  const file=raw as SaveFile|SaveFileV3
+  if(!(file?.version===2||file?.version===3&&file.kind==='construction')||
+      file.layout?.schemaVersion!==file.version||!validName(file.name)||typeof file.updatedAt!=='string'||!Number.isFinite(Date.parse(file.updatedAt)))
     throw Error('无法识别方案文件')
-  return {name:file.name,layout:verified(structuredClone(file.layout),frames)}
+  return {name:file.name,layout:verified({...structuredClone(file.layout),schemaVersion:2},frames)}
 }
 
 export function addPart(state:LayoutV2,model:ModelId,at:Pose,copy?:ModuleInstance):LayoutV2{

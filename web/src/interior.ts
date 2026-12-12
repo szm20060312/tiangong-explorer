@@ -450,6 +450,13 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     showing:()=>!panel.hidden,
     returnOutside() { if(!panel.hidden)leave() },
     enter,
+    syncDoors(keys:string[]){
+      const changed=keys.length!==open.size||keys.some(k=>!open.has(k))
+      if(!changed)return
+      open.clear()
+      keys.forEach(k=>open.add(k))
+      refresh()
+    },
     workspace(next:LayoutV2,reset=false){
       if(reset)open.clear()
       const old=layout

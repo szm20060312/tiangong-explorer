@@ -3,7 +3,7 @@ import './station-panel.css'
 import {builder} from './builder'
 import {historyViewer} from './history'
 import {events} from './missions'
-import {fromV1} from './workspace'
+import {fromV1,type SaveFile} from './workspace'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { displayLoader, displayQuality } from './quality'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
@@ -222,6 +222,8 @@ async function start() {
   const tools=document.querySelector<HTMLButtonElement>('#tools')!
   const historyMode=document.querySelector<HTMLButtonElement>('#history-mode')!
   const buildMode=document.querySelector<HTMLButtonElement>('#build-mode')!
+  const simMode=document.querySelector<HTMLButtonElement>('#sim-mode-open')!
+  let simulation:ReturnType<typeof import('./simulation/controller').simulation>|undefined
   const copyLayout=document.querySelector<HTMLButtonElement>('#copy-layout')!
   let savedSelection:ModuleId|null=null
   function commitCraft(change:CraftChange){
@@ -255,7 +257,7 @@ async function start() {
       }
       syncHistoryMenu()
       editor.inside(active)
-      for(const button of [tools,enterButton,moduleMenu,historyMode,buildMode,copyLayout])button.disabled=active
+      for(const button of [tools,enterButton,moduleMenu,historyMode,buildMode,simMode,copyLayout])button.disabled=active
       syncCraftButtons()
       document.querySelector('main')!.classList.toggle('playing',active)
       navigation.cut()
@@ -332,12 +334,13 @@ async function start() {
   }
   const qualityTools=document.querySelector('#quality-tools')!
   const qualityHome=qualityTools.parentElement!
-  function setMode(mode:'home'|'build'|'history'){
+  function setMode(mode:'home'|'build'|'history'|'simulation'){
     interior.context(mode)
-    const row=mode==='home'?qualityHome:document.querySelector(mode==='history'?'#time-bar':'#build-bar')!
+    const row=mode==='home'?qualityHome:document.querySelector(mode==='history'?'#time-bar':mode==='simulation'?'#sim-bar':'#build-bar')!
     row.append(qualityTools)
     buildMode.setAttribute('aria-pressed',String(mode==='build'))
     historyMode.setAttribute('aria-pressed',String(mode==='history'))
+    simMode.setAttribute('aria-pressed',String(mode==='simulation'))
     station.visible=mode==='home'
     invalidateExterior()
   }
@@ -358,6 +361,7 @@ async function start() {
   }
   const build=builder(scene,groups,frames,loadCraft,invalidateExterior,camera,controls,canvas,navigation,interior,()=>{
     suspendPreview()
+    simulation?.leave()
     history.leave()
     setMode('build')
   },renderer,getArm)
@@ -377,6 +381,7 @@ async function start() {
   function back(){
     opening++
     interior.returnOutside()
+    simulation?.leave()
     history.leave()
     build.leave()
     setMode('home')
@@ -392,6 +397,7 @@ async function start() {
     if(history.active()){back();return}
     const returnToT=build.active()&&!lastHistory
     suspendPreview()
+    simulation?.leave()
     build.leave()
     setMode('history')
     history.enter(returnToT?events.findIndex(e=>e.time.startsWith('2022-11-03')):undefined)
@@ -400,7 +406,9 @@ async function start() {
   let down:THREE.Vector2|undefined
   canvas.addEventListener('pointerdown',e=>{down=e.isPrimary?new THREE.Vector2(e.clientX,e.clientY):undefined})
   canvas.addEventListener('pointerup',e=>{
-    if(down&&down.distanceTo(new THREE.Vector2(e.clientX,e.clientY))<6)history.pick(e)
+    if(down&&down.distanceTo(new THREE.Vector2(e.clientX,e.clientY))<6){
+      history.pick(e);simulation?.pick(e)
+    }
     down=undefined
   })
   buildMode.onclick=()=>{if(build.active())back();else void openBuild(false,history.active()?history.layout():fromV1(displayedLayout))}
@@ -418,6 +426,27 @@ async function start() {
     return sky
   }
   skyButton.disabled=false
+  simMode.disabled=false
+  async function openSimulation(source?:SaveFile){
+    if(locked)return
+    if(simulation?.active()&&!source){back();return}
+    const request=++opening
+    simMode.disabled=true
+    try{
+      const plugin=await import('./simulation/controller')
+      if(locked||opening!==request)return
+      simulation??=plugin.simulation({scene,groups,frames,loadCraft,camera,canvas,navigation,interior,
+        loadEnvironment,getArm,invalidate:invalidateExterior,plans:build.savedPlans,exit:back,activate(){
+          suspendPreview();build.leave();history.leave();setMode('simulation')
+        }})
+      await simulation.choose(source??(build.active()?build.currentPlan():undefined))
+    }catch(error){
+      const output=build.active()?document.getElementById('build-save-status')!:history.active()?document.getElementById('time-phase')!:status
+      output.textContent='无法启动运行模拟。'+String(error)
+    }finally{simMode.disabled=locked}
+  }
+  simMode.onclick=()=>void openSimulation()
+  window.addEventListener('station:simulate',e=>void openSimulation((e as CustomEvent<SaveFile>).detail))
   document.getElementById('cabin-window')!.onclick=async()=>{
     try{const env=await loadEnvironment();await env.activate();if(env.active())interior.inspectWindow()}
     catch{document.getElementById('room-status')!.textContent='舷窗环境加载失败，可重试'}
@@ -437,6 +466,7 @@ async function start() {
   renderer.setAnimationLoop((now) => {
     const dt=(now-previous)/1000
     previous=now
+    simulation?.tick(dt)
     sky?.advance(dt,now)
     if (interior.active()) {if(sky?.far())sky.follow();interior.render(renderer,dt);return}
     player.tick(dt)
@@ -445,7 +475,7 @@ async function start() {
     history.tick(dt)
     controls.update()
     navigation.update(dt,exteriorDirty)
-    quality.update(now,player.busy()||history.busy()||build.animating(),history.active()?history:build)
+    quality.update(now,player.busy()||history.busy()||build.animating(),simulation?.active()?simulation:history.active()?history:build)
     if (exteriorDirty) {
       exteriorDirty = false
       const view=arm?.camera()??(build.active()?build.displayCamera():camera)

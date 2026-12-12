@@ -715,7 +715,8 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     overlay.project(result)
     return result
   }
-  return {enter,leave,tick,displayCamera,savedPlans:async()=>{await repo.ready;return structuredClone([...repo.files.values()])},
+  return {enter,leave,tick,displayCamera,currentPlan:()=>structuredClone(repo.current),
+    savedPlans:async()=>{await repo.ready;return structuredClone([...repo.files.values()])},
     active:()=>active,objects:view.objects,updateGeometry:view.updateGeometry,animating:()=>!!motion,
     source:()=>active&&item.value?selected().model:null,
     visible:(id:ModuleId)=>active&&state().instances.some(i=>i.model===id)}

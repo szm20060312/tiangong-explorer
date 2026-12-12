@@ -212,6 +212,9 @@ export function environment(renderer:T.WebGLRenderer,scene:T.Scene,sun:T.Directi
   document.getElementById('camera-home')!.addEventListener('click',follow)
   return {draw,far,throughWindow,advance,follow,active,
     toggle(){ui.hidden=!ui.hidden;refresh()},
+    open(){ui.hidden=false;refresh()},
+    close(){ui.hidden=true;follow()},
+    disable(){check('enabled').checked=false;void enable()},
     setFeed(value?:SkyFeed){feed=value;stop();el('clock').hidden=!!value;refresh()},
     async activate(){check('enabled').checked=true;await enable()}}
 }

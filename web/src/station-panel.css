@@ -1,4 +1,21 @@
 #mode-tabs {display:flex;gap:.2rem}
+#mode-tabs button,#orbit-open,header h1{white-space:nowrap}
+@media(max-width:585px){
+  header:has(#mode-tabs) h1 {font-size:1rem}
+  header:has(#mode-tabs) #mode-tabs {order:3;width:100%;margin:0}
+  #mode-tabs button{flex:1}
+  header:has(#mode-tabs) #camera-tools:not([hidden]) {order:4;width:100%;gap:.35rem}
+  header:has(#mode-tabs) #camera-tools button{flex:1;padding-inline:.3rem;white-space:nowrap}
+}
+@media(max-width:585px) and (min-height:630px){
+  header:has(#mode-tabs) h1 {display:none}
+  header:has(#mode-tabs) #mode-tabs {order:0;width:auto;flex:1}
+}
+@media(max-height:500px){
+  header:has(#mode-tabs) h1 {display:none}
+  header:has(#mode-tabs) #camera-tools button svg {display:none}
+  header:has(#mode-tabs) #camera-tools button,header:has(#mode-tabs) #mode-tabs button,#orbit-open{font-size:.8rem;padding-inline:.25rem;min-height:38px}
+}
 #orbit-open{font-size:.88rem;padding-inline:.5rem;color:#b8dff7}
 @media(max-width:495px){
   header:has(#mode-tabs) h1{font-size:.96rem;letter-spacing:0}

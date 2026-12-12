@@ -1,0 +1,107 @@
+#sim-bar[hidden],#sim-panel [hidden],#sim-setup [hidden],main.simulating footer > :not(#sim-bar),
+main.simulating:is(.inside,.operating-arm) :is(footer,#sim-panel),main.simulating #assembly {display:none}
+#sim-setup,#sim-panel {color:#edf6fa;background:#14212e;border:1px solid #42596e;font-size:.9rem;line-height:1.5;color-scheme:dark;font-variant-numeric:tabular-nums}
+#sim-setup {padding:0;border-radius:14px;width:min(50rem,calc(100vw - 1.6rem));max-height:92dvh;overscroll-behavior:contain;scrollbar-color:#49657d #132030}
+#sim-setup::backdrop{background:rgb(4 12 22 / 76%)}
+#sim-setup .panel-title,#sim-setup .sim-confirm {padding:.6rem 1.4rem;border-bottom:1px solid #35495b}
+#sim-setup .panel-title {position:sticky;top:0;background:#152330;z-index:1}
+#sim-setup .panel-title h2 {font-size:1.2rem}
+.sim-setup-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem;padding:1.1rem 1.4rem}
+.sim-setup-grid section + section {border-left:1px solid #35495b;padding-left:1.5rem}
+:is(#sim-setup,#sim-panel) h3 {font-size:.97rem;margin:1.15rem 0 .45rem;letter-spacing:.025em;color:#e9f6ff;font-weight:600}
+:is(#sim-setup,#sim-panel) h3:first-child {margin-top:.25rem}
+:is(#sim-setup,#sim-panel) :is(p,li,output,small){font-size:.83rem;color:#b3c9d9;line-height:1.62;overflow-wrap:anywhere}
+:is(#sim-setup,#sim-panel) p {margin:.4rem 0 .7rem}
+:is(#sim-setup,#sim-panel) label {display:grid;gap:.22rem;min-width:0;color:#bcd3e2;margin:.46rem 0;font-size:.84rem}
+:is(#sim-setup,#sim-panel) :is(input,textarea,select) {min-width:0;max-width:100%;width:100%;border:1px solid #415a70;background:#0d1925;color:#f0f8ff;min-height:42px;border-radius:6px;padding:.4rem .55rem;font:inherit;font-size:.9rem}
+#sim-panel .panel-row :is(input,select){width:auto;flex:1}
+#sim-panel .panel-row select + button {flex:0 0 auto}
+#sim-panel input[type=number] {appearance:textfield;-moz-appearance:textfield}
+#sim-panel input::-webkit-inner-spin-button {appearance:none}
+.sim-three,.sim-duo {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+.sim-duo {grid-template-columns:1.3fr 1fr}
+#sim-setup .sim-checks {display:grid;grid-template-columns:1fr 1fr;gap:.2rem}
+#sim-setup .sim-checks label {display:flex;align-items:center;gap:.45rem;cursor:pointer;margin:0;min-height:40px}
+#sim-setup .sim-checks input {width:18px;min-height:18px;accent-color:#89e1d6}
+#sim-setup .sim-confirm {display:flex;gap:.75rem;justify-content:space-between;align-items:center;border:0;border-top:1px solid #35495b;background:#101f2b;font-size:.83rem;color:#afc7d8}
+#sim-setup #sim-error {display:block;color:#ffd198}
+.sim-main {background:#a9efe4;color:#0a2931;border-color:#a9efe4;font-weight:650;white-space:nowrap}
+.sim-main:hover:not(:disabled){background:#c4f6ee}
+main.simulating:not(.inside):not(.operating-arm):has(#sim-panel:not([hidden])) #view {width:calc(100% - 24rem)}
+#sim-panel:not([hidden]) {display:flex;flex-direction:column;position:absolute;top:0;right:0;height:100%;width:24rem;z-index:3;border:0;border-left:1px solid #334a5d;background:#111e2b}
+#sim-panel .sim-heading {padding:.25rem .94rem .65rem;border-bottom:1px solid #3d5365;background:#182838}
+#sim-panel .panel-title h2 {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:calc(100% - 4rem)}
+#sim-panel .sim-select {margin-top:.05rem}
+#sim-sections {display:grid;grid-template-columns:repeat(4,1fr);gap:.2rem}
+#sim-sections button {min-height:36px;padding:0;background:transparent;border:1px solid transparent;color:#bcd3e4}
+#sim-sections button[aria-pressed=true] {color:#a6f5e8;background:#1f464c;border-color:#346263;font-weight:600}
+#sim-sections button:hover{border-color:#5a839a}
+#sim-scroll {padding:.6rem 1rem 1rem;overflow:auto;overscroll-behavior:contain;scrollbar-color:#48657d #142230;scrollbar-width:thin}
+#sim-panel summary {cursor:pointer;min-height:42px;line-height:42px;color:#d2edff}
+#sim-panel details {border-block:1px solid #304457;margin-top:.75rem}
+#sim-panel dl,#sim-panel .sim-stats{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:1rem;row-gap:.26rem;margin:.7rem 0;font-size:.86rem}
+#sim-panel dt{color:#a8c3d7}
+#sim-panel dd{margin:0;text-align:right;overflow-wrap:anywhere}
+#sim-panel pre{background:#0d1823;color:#c8e8fe;font-size:.8rem;padding:.6rem;border-radius:.45rem;line-height:1.65;white-space:pre-wrap;overflow:auto}
+#sim-panel :is(ul,ol){margin:.3rem 0 .6rem;list-style:none;padding:0}
+#sim-panel #sim-result,#sim-panel #sim-conclusion,#sim-panel #sim-phase{color:#88e6d7}
+#sim-panel #sim-steps li {color:#cceae8}
+#sim-panel #sim-alerts li,#sim-panel #sim-scheduled li{color:#ffcd8b}
+#sim-panel #sim-events li{border-bottom:1px solid #304557;padding:.45rem 0}
+.sim-attitude{display:grid;grid-template-columns:1.3fr 1fr;align-items:center}
+#sim-ball {width:100%;height:auto}
+#sim-panel figure {margin:.72rem 0 1rem}
+#sim-panel figure canvas {height:8rem;background:#0b1925;border-radius:6px;touch-action:pan-y}
+#sim-panel figcaption {font-size:.8rem;margin-bottom:.35rem;color:#cae3f7}
+#sim-panel figcaption::before {content:'';display:inline-block;margin-right:1.25rem;width:12px;height:3px;vertical-align:middle;background:#64e3c7;box-shadow:15px 0 #ffc276}
+#sim-links>div,#sim-source {padding:.6rem 0;border-top:1px solid #304557}
+#sim-links p {margin:.15rem 0;font-size:.78rem}
+#sim-devices>div {display:grid;grid-template-columns:1fr auto 3.4rem;gap:.45rem;align-items:center;min-height:46px;border-bottom:1px solid #304557;font-size:.84rem}
+#sim-devices button {min-height:38px;padding-inline:.3rem}
+#sim-devices [data-status=故障] small,#sim-devices [data-status=降级] small {color:#ffbd80}
+#sim-toast:not([hidden]) {position:absolute;bottom:1rem;left:1rem;max-width:min(32rem,calc(100vw - 27rem));padding:.6rem .9rem;background:#0b1c29f7;color:#d4f6ff;border:1px solid #43617a;border-radius:.6rem;z-index:8;pointer-events:none;font-size:.89rem}
+#sim-bar {font-size:.89rem;font-variant-numeric:tabular-nums}
+#sim-clocks {display:grid;gap:.12rem}
+#sim-elapsed {color:#bdf6ec;font-weight:600}
+#sim-utc {font-size:.77rem;color:#b4cbdd}
+#sim-status {flex:1;line-height:1.38;font-size:.85rem;overflow-wrap:anywhere;min-width:4rem}
+#sim-bar #quality-tools {margin-left:0}
+@media(max-width:1050px){#sim-bar #quality-tools label,#sim-bar #quality-status:has(+button[hidden]){display:none}}
+@media(max-width:850px),(max-height:500px){
+  main.simulating footer{padding:.4rem .6rem max(.4rem,env(safe-area-inset-bottom))}
+  main.simulating:not(.inside):not(.operating-arm):has(#sim-panel:not([hidden])) #view {width:100%;height:41%}
+  main #sim-panel:not([hidden]) {width:100%;height:59%;bottom:0;top:auto;border:0;border-top:1px solid #3c5266}
+  #sim-panel .sim-heading {padding:.3rem .6rem}
+  #sim-panel .panel-title {display:none}
+  #sim-panel .sim-select {margin:0 0 .22rem}
+  #sim-panel .sim-select select,#sim-panel .sim-select button{min-height:38px}
+  #sim-sections {display:flex;overflow:auto;scrollbar-width:thin}
+  #sim-sections button {flex:1 0 3.15rem}
+  #sim-bar {gap:.32rem;font-size:.82rem}
+  #sim-bar button,#sim-bar select{padding-inline:.42rem}
+  #sim-bar #quality-tools{margin-left:auto}
+  #sim-status{flex-basis:24%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #sim-toast:not([hidden]){left:.6rem;bottom:60%;max-width:calc(100% - 1.2rem)}
+  main.simulating:has(#sim-panel:not([hidden])) #camera-pad {bottom:60%}
+  #sim-scroll{padding:.35rem .75rem 1rem}
+}
+@media(max-width:690px){
+  .sim-setup-grid {grid-template-columns:1fr;gap:.75rem;padding:.6rem .88rem}
+  .sim-setup-grid section+section{border:0;border-top:1px solid #35495b;padding:.5rem 0}
+  #sim-setup .panel-title,#sim-setup .sim-confirm{padding:.4rem .9rem}
+  #sim-setup input,#sim-setup select,#sim-panel input,#sim-panel select{font-size:16px}
+  #sim-bar {display:grid;grid-template-columns:auto auto auto 1fr auto auto;gap:.22rem}
+  #sim-play,#sim-step,#sim-rate{min-width:0}
+  #sim-clocks{grid-column:1/4;grid-row:2}
+  #sim-status{grid-column:4/6;grid-row:2}
+  #sim-show{grid-column:4/6;grid-row:1}
+  #sim-back{grid-column:6;grid-row:1}
+  #sim-bar #quality-tools{grid-column:6;grid-row:2;width:auto}
+  #sim-bar #quality{width:100%;font-size:.8rem}
+}
+@media(max-height:500px) and (min-width:620px){
+  main.simulating:not(.inside):not(.operating-arm):has(#sim-panel:not([hidden])) #view{width:calc(100% - 20rem);height:100%}
+  main #sim-panel:not([hidden]){width:20rem;height:100%;border:0}
+  #sim-toast:not([hidden]){bottom:.7rem;max-width:calc(100% - 21rem)}
+  main.simulating:has(#sim-panel:not([hidden])) #camera-pad{right:21rem;bottom:.7rem}
+}

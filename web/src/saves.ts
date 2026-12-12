@@ -1,11 +1,11 @@
 import {type Frames} from './layout.ts'
-import {readSave,verified,type LayoutV2,type SaveFile} from './workspace.ts'
+import {readSave,verified,v3File,type LayoutV2,type SaveFile,type SaveFileV3} from './workspace.ts'
 
 const now=()=>new Date().toISOString()
-const uid=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),v=>v.toString(16).padStart(8,'0')).join('')
-function database(){
+export const uid=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),v=>v.toString(16).padStart(8,'0')).join('')
+export function database(name:string){
   return new Promise<IDBDatabase>((resolve,reject)=>{
-    const req=indexedDB.open('tiangong-plans',1)
+    const req=indexedDB.open(name,1)
     req.onupgradeneeded=()=>req.result.createObjectStore('plans',{keyPath:'id'})
     req.onerror=()=>reject(req.error)
     req.onblocked=()=>reject(Error('请关闭其他旧版页面后重试'))
@@ -15,7 +15,7 @@ function database(){
     }
   })
 }
-async function transaction<T>(db:IDBDatabase,action:(s:IDBObjectStore)=>IDBRequest<T>,mode:IDBTransactionMode='readwrite'){
+export async function transaction<T>(db:IDBDatabase,action:(s:IDBObjectStore)=>IDBRequest<T>,mode:IDBTransactionMode='readwrite'){
   return new Promise<T>((resolve,reject)=>{
     const tx=db.transaction('plans',mode)
     const req=action(tx.objectStore('plans'))
@@ -35,13 +35,30 @@ export function plans(frames:Frames,notify:(status:string)=>void){
   const fail='未写入本机，请导出方案文件'
   const ready=(async()=>{
     try{
-      db=await database()
-      const existing=await transaction<SaveFile[]>(db,s=>s.getAll(),'readonly')
+      db=await database('tiangong-plans-v3')
+      const existing=await transaction<SaveFileV3[]>(db,s=>s.getAll(),'readonly')
+      try{
+        const source=await database('tiangong-plans')
+        const old=await transaction<SaveFile[]>(source,s=>s.getAll(),'readonly')
+        source.close()
+        for(const original of old){
+          const id='legacy-'+original.id
+          if(existing.some(f=>f.id===id))continue
+          try{
+            const {layout}=readSave(original,frames)
+            const migrated=v3File({...original,id,layout})
+            await transaction(db,s=>s.add(migrated))
+            existing.push(migrated)
+          }catch{notify('未能复制旧方案，原文件仍保留')}
+        }
+      }catch{notify('无法访问旧版存档，仍可导入 JSON')}
       for(const file of existing.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))){
+        if('deleted' in file)continue
         try{
-          readSave(file,frames)
-          files.set(file.id,file)
-          current??=file
+          const {layout}=readSave(file,frames)
+          const plan:SaveFile={...file,version:2,layout}
+          files.set(plan.id,plan)
+          current??=plan
         }catch{notify('有损坏的本机方案，已跳过')}
       }
     }catch{notify('本机存储不可用，仍可导出文件')}
@@ -52,7 +69,7 @@ export function plans(frames:Frames,notify:(status:string)=>void){
     unsaved.add(file.id)
     if(!db){notify(fail);return}
     notify('正在保存')
-    void transaction(db,s=>s.put(file)).then(()=>{
+    void transaction(db,s=>s.put(v3File(file))).then(()=>{
       if(files.get(file.id)===file){
         unsaved.delete(file.id)
         if(current===file)notify('已保存到本机')
@@ -103,14 +120,17 @@ export function plans(frames:Frames,notify:(status:string)=>void){
     async remove(){
       if(!current)return
       const id=current.id
-      if(db)await transaction(db,s=>s.delete(id))
+      if(db){
+        if(id.startsWith('legacy-'))await transaction(db,s=>s.put({id,deleted:true,updatedAt:now()}))
+        else await transaction(db,s=>s.delete(id))
+      }
       files.delete(id);unsaved.delete(id)
       if(current.id===id){current=files.values().next().value;reset()}
     },
     download(){
       if(!current)return
       const link=document.createElement('a')
-      link.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}))
+      link.href=URL.createObjectURL(new Blob([JSON.stringify(v3File(current),null,2)],{type:'application/json'}))
       link.download=current.name+'.json'
       link.click()
       setTimeout(()=>URL.revokeObjectURL(link.href),30000)
