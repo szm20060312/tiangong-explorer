@@ -1,5 +1,6 @@
 import {Matrix4,Vector3} from 'three'
 import {checkClearance} from './clearance.ts'
+import type {ArmState} from './arms/kinematics.ts'
 import {cabinPorts,craftFiles,isCraft,matingTransform,matrix,moduleIds,names,owner,portNames,pose,
   validateLayout,type Frames,type Layout,type ModuleId,type Port,type Pose} from './layout.ts'
 
@@ -9,7 +10,7 @@ export type ModuleTemplate={
 export type PortInstance={id:string;name:string;kind:'added'|'moved';local:Pose}
 export type ModuleInstance={id:string;model:ModuleId;name:string;ports:PortInstance[];wingTilt?:number}
 export type Connection={host:string;guest:string;twistDeg:number}
-export type LayoutV2={schemaVersion:2;instances:ModuleInstance[];roots:Record<string,Pose>;links:Connection[]}
+export type LayoutV2={schemaVersion:2;instances:ModuleInstance[];roots:Record<string,Pose>;links:Connection[];arm?:ArmState}
 export type SaveFile={version:2;id:string;name:string;updatedAt:string;layout:LayoutV2}
 export const templates=Object.fromEntries(moduleIds.map(model=>[model,{
   model,name:isCraft(model)?model==='Tianzhou5'?'天舟货运飞船':'神舟载人飞船':names[model],
@@ -69,6 +70,14 @@ function validPose(p:Pose){
 export function resolveLayout(state:LayoutV2,frames:Frames){
   if(state?.schemaVersion!==2||!Array.isArray(state.instances)||!Array.isArray(state.links)
     ||!state.roots||typeof state.roots!=='object'||Array.isArray(state.roots))throw Error('构型格式或版本无效')
+  if(state.arm){
+    const a=state.arm
+    const valid=(q:number[])=>Array.isArray(q)&&q.length===(a.kind==='pair'?14:7)&&q.every(n=>Number.isFinite(n)&&Math.abs(n)<=Math.PI)
+    if(!['large','small','pair'].includes(a.kind)||typeof a.base!=='string'||typeof a.reverse!=='boolean'||
+      !valid(a.angles)||a.saved&&!valid(a.saved)||!a.loads||!a.stations||
+      Object.values(a.loads).some(x=>!validPose(x))||Object.values(a.stations).some(x=>typeof x!=='string')||
+      a.grip&&(!validId(a.grip.id)||!validPose(a.grip.offset)))throw Error('机械臂存档无效')
+  }
   const ids=new Set<string>(),occupied=new Set<string>()
   const poses=new Map<string,Matrix4>(),edges=new Map<string,{id:string;local:Matrix4}[]>()
   for(const item of state.instances){

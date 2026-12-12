@@ -1,0 +1,17 @@
+#arm-panel{z-index:5}
+#arm-panel #arm-stop{background:#742c31;border-color:#b25a61}
+#arm-status{display:block;position:sticky;top:0;background:#14202e;padding:.55rem 0;z-index:1;color:#c9eaff}
+#arm-base,#arm-joints{font-size:.83rem;font-variant-numeric:tabular-nums;color:#b8ccdb}
+#arm-joints label {display:grid;grid-template-columns:2.5rem minmax(60px,1fr) 6rem;align-items:center;gap:.6rem}
+#arm-joints input{width:100%;padding:0;accent-color:#7bcaff;cursor:pointer}
+#arm-joints small{grid-column:2/4;margin-top:-.5rem}
+main.operating-arm #build-bar,main.operating-arm #build-panel,main.operating-arm #build-assets,main.operating-arm #build-notice,main.operating-arm #build-markers,main.operating-arm #build-tutorial{display:none}
+main.operating-arm:not(.inside) #viewport #view {width:calc(100% - 23rem);margin:0;height:100%}
+main.operating-arm #viewport #camera-pad {right:24rem;bottom:1rem}
+@media(max-width:840px) and (min-height:501px), (max-width:619px){
+ main.operating-arm:not(.inside) #viewport #view {width:100%;height:54%}
+ main.operating-arm #viewport #camera-pad{right:1rem;bottom:47%}
+}
+@media(max-height:500px) and (min-width:620px){
+ main.operating-arm:not(.inside) #viewport #view{width:calc(100% - 19rem)}
+}

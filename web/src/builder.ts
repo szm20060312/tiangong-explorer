@@ -10,6 +10,7 @@ import {alongRoute,moved,nearestSnap,planApproach,rollChoices,safeMove,selectedG
 import {Interference} from './clearance'
 import {library,overlays,projections,readPreference,remember,structure,toggle} from './workbench'
 import {pose,type ModuleId} from './layout'
+import type {armControls} from './arms/controller'
 import type {exteriorCamera} from './exterior-camera'
 import type {interiorViewer} from './interior'
 
@@ -52,7 +53,8 @@ type Route={host:string;guest:string;travel:Travel;distance:number}
 type Draft={layout:LayoutV2;select:string;animate?:Route}
 export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setup[3],invalidate:Setup[4],
   camera:T.PerspectiveCamera,controls:OrbitControls,canvas:HTMLCanvasElement,nav:ReturnType<typeof exteriorCamera>,
-  interior:ReturnType<typeof interiorViewer>,onEnter:()=>void,renderer:T.WebGLRenderer){
+  interior:ReturnType<typeof interiorViewer>,onEnter:()=>void,renderer:T.WebGLRenderer,
+  getArm:()=>Promise<ReturnType<typeof armControls>>){
   document.querySelector('#viewport')!.insertAdjacentHTML('beforeend',panelHTML)
   const el=(id:string)=>document.getElementById('build-'+id)!
   const btn=(id:string)=>el(id) as HTMLButtonElement
@@ -72,6 +74,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   const assembly=()=>selectedGroup(state(),selectedIds())
   const assets=el('assets'),narrow=matchMedia('(max-width:1100px), (max-height:500px)')
   const snap=el('snap') as HTMLInputElement
+  let arms:ReturnType<typeof armControls>|undefined
   const cameraTools=projections(camera,controls,()=>nav.inspect(),invalidate)
   const overlay=overlays(scene,canvas,frames,key=>run(()=>pickPort(key)),invalidate)
   const catalog=library(renderer,groups,async model=>{
@@ -246,6 +249,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     epoch++
     freeze(false)
     if(!active)return
+    if(arms?.active())arms.close()
     active=false
     motion?.host.release()
     motion?.guest.release()
@@ -512,6 +516,17 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   on('cancel',()=>focus())
   btn('skip').onclick=finish
   on('enter',()=>{clear();gizmo.detach();el('tutorial').hidden=true;return interior.enter(item.value)})
+  on('robot',async()=>{
+    const ticket=epoch
+    arms=await getArm()
+    if(!active||ticket!==epoch)return
+    clear();gizmo.detach();cameraTools.exit()
+    arms.open({current:state,objects:view.objects,commit(next){
+      repo.commit(next)
+      interior.workspace(next)
+    },exit(){freeze(false);refresh()}})
+    freeze(true)
+  })
   item.onchange=()=>{extras.clear();chosenPort='';focus()}
   own.onchange=()=>{clear();ports()}
   target.onchange=()=>{clear();ports()}

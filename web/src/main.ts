@@ -349,11 +349,17 @@ async function start() {
     editor.suspend()
     selection.select(null)
   }
+  let arm:ReturnType<typeof import('./arms/controller').armControls>|undefined
+  async function getArm(){
+    const {armControls}=await import('./arms/controller')
+    sky?.follow()
+    return arm??=armControls(scene,frames,canvas,invalidateExterior)
+  }
   const build=builder(scene,groups,frames,loadCraft,invalidateExterior,camera,controls,canvas,navigation,interior,()=>{
     suspendPreview()
     history.leave()
     setMode('build')
-  },renderer)
+  },renderer,getArm)
   let opening=0
   async function openBuild(copy=false,source=fromV1(displayedLayout)){
     if(locked||build.active())return
@@ -430,13 +436,14 @@ async function start() {
     if (interior.active()) {if(sky?.far())sky.follow();interior.render(renderer,dt);return}
     player.tick(dt)
     build.tick(dt)
+    arm?.tick(dt)
     history.tick(dt)
     controls.update()
     navigation.update(dt,exteriorDirty)
     quality.update(now,player.busy()||history.busy()||build.animating(),history.active()?history:build)
     if (exteriorDirty) {
       exteriorDirty = false
-      const view=build.active()?build.displayCamera():camera
+      const view=arm?.camera()??(build.active()?build.displayCamera():camera)
       if(!sky?.draw(view))renderer.render(scene,view)
       quality.sample(now)
     }

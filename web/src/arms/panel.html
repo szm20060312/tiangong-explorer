@@ -1,0 +1,24 @@
+<aside class="station-panel" id="arm-panel" aria-label="机械臂作业" hidden>
+<div class="panel-title"><h2>机械臂作业</h2><button id="arm-close">退出作业</button></div>
+<div class="panel-row"><select id="arm-kind" aria-label="机械臂类型"><option value="large">天和 · 大臂</option><option value="small">问天 · 小臂</option><option value="pair">大小臂级联</option></select>
+<button id="arm-camera" aria-pressed="false">末端相机</button></div>
+<div id="arm-base"></div>
+<div class="panel-row"><button id="arm-stop" class="stop">停止</button><button id="arm-home">收纳</button>
+<select id="arm-speed" aria-label="机械臂速度"><option value=".25">25% 速度</option><option value=".5">50% 速度</option><option value="1" selected>正常速度</option><option value="4">4 倍演示</option></select></div>
+<output id="arm-status" aria-live="polite"></output>
+<details open><summary>自动作业</summary>
+<label class="panel-row">目标<select id="arm-target"></select></label>
+<div class="panel-row"><button id="arm-inspect">巡检</button><button id="arm-grip">自动抓取</button><button id="arm-transfer">移至目标</button></div>
+<div class="panel-row"><button id="arm-release">释放</button><button id="arm-exchange">设备更换</button><button id="arm-step">转移基座</button></div>
+<p id="arm-load"></p>
+</details>
+<details><summary>末端位姿 · 基座坐标</summary>
+<div id="arm-pose"></div>
+<div class="panel-row"><button id="arm-fill">读取当前</button><button id="arm-go">规划并执行</button></div>
+</details>
+<details open><summary>关节控制</summary>
+<div id="arm-joints"></div>
+<div class="panel-row"><button id="arm-save">记忆姿态</button><button id="arm-restore">恢复姿态</button></div>
+</details>
+<p>关节行程、速度、抓取座和载荷为教学估算。选择空安装座可搬运已抓取物件，未抓取时可选择其他基座爬行。</p>
+</aside>
