@@ -69,6 +69,17 @@ for(const version of process.argv.length>2?process.argv.slice(2):names){
       await p.selectOption('#build-target','Wentian-2/custom1')
       await action('join')
       await shot('双问天自定义接口')
+      if(version.includes('rc.')){
+        await p.locator('#build-library summary').click()
+        const download=p.waitForEvent('download')
+        await p.click('#build-export')
+        const data=JSON.parse(await readFile(await (await download).path(),'utf8'))
+        assert.equal(data.layout.instances.length,2)
+        assert.equal(data.layout.links[0].host,'Wentian-2/custom1')
+        assert.equal(data.layout.links[0].guest,'Wentian-1/dock')
+        await writeFile(path.join(folder,'double-wentian.json'),JSON.stringify(data,null,2)+'\n')
+        checks.push('导出双问天方案')
+      }
     }
     if(version.includes('beta.1')||version.includes('rc.')){
       await p.click('#history-mode')

@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-12-12T11:15:53.060Z",
+  "device": null,
+  "browser": "Mozilla/5.0 (Linux; Android 16; V2309A Build/BP2A.250605.031.A3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.7680.178 Mobile Safari/537.36 VivoBrowser/31.6.40.0",
+  "gpu": "Mali-G720-Immortalis MC12",
+  "orientation": "portrait",
+  "quality": "high",
+  "width": 360,
+  "height": 274,
+  "pixelRatio": 1.5,
+  "firstFrameMs": 1873.3999999761581,
+  "startupBytes": 67397509,
+  "conditions": {
+    "refreshHz": null,
+    "power": null,
+    "network": null,
+    "cache": null,
+    "revision": null
+  },
+  "assets": [
+    {
+      "path": "/assets/index-D6yElXok.js",
+      "transferBytes": 824757,
+      "decodedBytes": 824457,
+      "durationMs": 29.399999976158142,
+      "startMs": 94.80000001192093
+    },
+    {
+      "path": "/tiangong/tiangong-t.glb",
+      "transferBytes": 66555904,
+      "decodedBytes": 66555604,
+      "durationMs": 938.6000000238419,
+      "startMs": 200.69999998807907
+    },
+    {
+      "path": "/tiangong/presets.json",
+      "transferBytes": 1824,
+      "decodedBytes": 1524,
+      "durationMs": 40.90000003576279,
+      "startMs": 201.19999998807907
+    },
+    {
+      "path": "/favicon.ico",
+      "transferBytes": 300,
+      "decodedBytes": 0,
+      "durationMs": 27.80000001192093,
+      "startMs": 213.69999998807907
+    }
+  ],
+  "runs": [
+    {
+      "frames": 2356,
+      "p95Ms": 16.700000000004366,
+      "draws": 116,
+      "triangles": 3285992,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 1805,
+      "p95Ms": 16.70000000001164,
+      "draws": 116,
+      "triangles": 3285992,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 1935,
+      "p95Ms": 16.70000000001164,
+      "draws": 116,
+      "triangles": 3285992,
+      "geometries": 116,
+      "textures": 13
+    }
+  ],
+  "originalSha256": "01446815f3fe131dcd9c6e5cd7c417c6cad76d04cb86dffb90eb9f666d535114"
+}

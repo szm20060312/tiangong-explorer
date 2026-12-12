@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-12-12T11:19:09.678Z",
+  "device": null,
+  "browser": "Mozilla/5.0 (Linux; Android 16; V2309A Build/BP2A.250605.031.A3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.7680.178 Mobile Safari/537.36 VivoBrowser/31.6.40.0",
+  "gpu": "Mali-G720-Immortalis MC12",
+  "orientation": "portrait",
+  "quality": "auto",
+  "width": 360,
+  "height": 269,
+  "pixelRatio": 1.5,
+  "firstFrameMs": 639.3000000119209,
+  "startupBytes": 4275148,
+  "detailReadyMs": null,
+  "conditions": {
+    "refreshHz": null,
+    "power": null,
+    "network": null,
+    "cache": null,
+    "revision": "index-B45E4m11.js"
+  },
+  "assets": [
+    {
+      "path": "/assets/index-B45E4m11.js",
+      "transferBytes": 906856,
+      "decodedBytes": 906556,
+      "durationMs": 27.400000035762787,
+      "startMs": 95
+    },
+    {
+      "path": "/assets/index-BwLCn83_.css",
+      "transferBytes": 8134,
+      "decodedBytes": 7834,
+      "durationMs": 12.399999976158142,
+      "startMs": 100.70000004768372
+    },
+    {
+      "path": "/tiangong/lite/tiangong-t.glb",
+      "transferBytes": 3342080,
+      "decodedBytes": 3341780,
+      "durationMs": 39.799999952316284,
+      "startMs": 180.70000004768372
+    },
+    {
+      "path": "/tiangong/presets.json",
+      "transferBytes": 1824,
+      "decodedBytes": 1524,
+      "durationMs": 18.599999964237213,
+      "startMs": 181.20000004768372
+    },
+    {
+      "path": "/favicon.ico",
+      "transferBytes": 300,
+      "decodedBytes": 0,
+      "durationMs": 20.69999998807907,
+      "startMs": 199.80000001192093
+    }
+  ],
+  "runs": [
+    {
+      "frames": 1977,
+      "p95Ms": 16.700000000004366,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 1805,
+      "p95Ms": 16.70000000001164,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 1935,
+      "p95Ms": 16.70000000001164,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    }
+  ],
+  "originalSha256": "837ef9fefdeb87c0ae362392582a69069180221d77f72a2d0304b4520ed2894d"
+}
