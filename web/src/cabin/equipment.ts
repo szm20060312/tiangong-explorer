@@ -48,7 +48,7 @@ export function cabinEquipment(camera:T.Camera,ambient:T.HemisphereLight,key:T.D
     const face=new T.Mesh(new T.PlaneGeometry(.52,.278),new T.MeshBasicMaterial({map:screen}))
     face.position.set(1.286,.48,model==='Tianhe'?-3.62:model==='Mengtian'?-1.92:-8.22)
     face.rotation.y=-Math.PI/2
-    if(model!=='Tianhe')face.position.set(1.25,.79,-1.64)
+    if(model!=='Tianhe')face.position.set(1.08,.79,-1.64)
     root.add(face)
     const lamp=new T.PointLight(0xffdfba,0,3)
     lamp.position.set(-.92,.73,model==='Tianhe'?-3.5:-10.5)

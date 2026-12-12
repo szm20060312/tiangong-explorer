@@ -172,12 +172,13 @@ export function environment(renderer:T.WebGLRenderer,scene:T.Scene,sun:T.Directi
   function throughWindow(room:T.Object3D,model:string,basis:T.Matrix4,view:T.PerspectiveCamera){
     let windows=discs.get(room)
     if(windows)windows.visible=active()
-    if(!active()||!world||model!=='Tianhe'&&model!=='Wentian')return
+    if(!active()||!world||!['Tianhe','Wentian','Mengzhou'].includes(model))return
     if(!windows){
       windows=new T.Group()
-      const positions=model==='Tianhe'?[[-1.5,.12,-3.72],[-1.132,.22,-6.19]]:[9.5,10.5,11.5].map(s=>[-1.366,.43,-s])
+      const positions=model==='Tianhe'?[[-1.5,.12,-3.72],[-1.132,.22,-6.19]]:
+        model==='Mengzhou'?[[-1.264,.22,-1.76],[1.264,.22,-1.76]]:[9.5,10.5,11.5].map(s=>[-1.366,.43,-s])
       for(const pos of positions){
-        const disc=new T.Mesh(new T.CircleGeometry(model==='Tianhe' ? .18 : .145,40),windowMaterial)
+        const disc=new T.Mesh(new T.CircleGeometry(model==='Tianhe' ? .18 : model==='Mengzhou' ? .28 : .145,40),windowMaterial)
         disc.position.fromArray(pos);disc.rotation.y=Math.PI/2
         windows.add(disc)
       }

@@ -2,6 +2,8 @@ import * as T from 'three'
 import type {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {instance,members,peer,portList,resolveLayout,parentId,templates,type LayoutV2} from './workspace'
 import type {Frames,ModuleId} from './layout'
+import {isExtra,catalog,type ModelId} from './catalog'
+import {assetsFor} from './quality'
 import {type DockCandidate,forward,position,portsInSpace,offsetBetween} from './construction'
 import {Interference,obstacles} from './clearance'
 import './workbench.css'
@@ -231,17 +233,17 @@ export function structure(state:LayoutV2,selection:Set<string>,pick:(id:string,m
 }
 
 export function library(renderer:T.WebGLRenderer,models:Record<ModuleId,T.Object3D>,
-  prepare:(id:ModuleId)=>Promise<void>,choose:(id:ModuleId)=>void){
+  prepare:(id:ModelId)=>Promise<void>,choose:(id:ModelId)=>void){
   const list=el('catalog'),query=el<HTMLInputElement>('search'),filter=menu('category')
-  const likes=new Set(readPreference<ModuleId[]>('favorites',[]))
-  let recent=readPreference<ModuleId[]>('recent',[])
-  const images=new Map<ModuleId,HTMLCanvasElement>()
-  const pending=new Set<ModuleId>()
+  const likes=new Set(readPreference<ModelId[]>('favorites',[]))
+  let recent=readPreference<ModelId[]>('recent',[])
+  const images=new Map<ModelId,HTMLCanvasElement>()
+  const pending=new Set<ModelId>()
   const root=new T.Scene(),eye=new T.PerspectiveCamera(36,1,.1,300)
   const ambient=new T.HemisphereLight(0xfffbf2,0x9eb6dc,2.6),key=new T.DirectionalLight(0xffffff,2.3)
   key.position.set(3,4,6)
   root.add(ambient,key)
-  function thumb(id:ModuleId){
+  function thumb(id:ModelId){
     const canvas=images.get(id)??document.createElement('canvas')
     if(images.has(id))return canvas
     images.set(id,canvas)
@@ -253,7 +255,7 @@ export function library(renderer:T.WebGLRenderer,models:Record<ModuleId,T.Object
       pending.add(id)
       try{
         await prepare(id)
-        const model=models[id].clone()
+        const model=assetsFor(models,id).clone()
         model.visible=true;model.position.setScalar(0);model.quaternion.identity()
         model.updateMatrixWorld(true)
         const box=new T.Box3().setFromObject(model,true),center=box.getCenter(new T.Vector3())
@@ -284,14 +286,15 @@ export function library(renderer:T.WebGLRenderer,models:Record<ModuleId,T.Object
   }
   function draw(){
     list.replaceChildren()
-    const ids=Array.from(menu('kind').options,o=>o.value as ModuleId)
+    const ids=Array.from(menu('kind').options,o=>o.value as ModelId)
     for(const id of filter.value==='recent'?recent.filter(id=>ids.includes(id)):ids){
       const name=templates[id].name
       if(!name.includes(query.value.trim())&&!id.toLowerCase().includes(query.value.trim().toLowerCase()))continue
-      const type=templates[id].interior?'cabin':'craft'
+      const type=(isExtra(id)?['optics','capsule'].includes(catalog[id].shape):!templates[id].interior)?'craft':'cabin'
       if(filter.value==='favorites'?!likes.has(id):filter.value&&filter.value!=='recent'&&filter.value!==type)continue
       const card=document.createElement('div'),add=document.createElement('button'),fav=document.createElement('button')
       add.type=fav.type='button'
+      add.title=isExtra(id)?catalog[id].description:'选择'+name+'并预览'
       add.append(thumb(id),name)
       add.onclick=()=>choose(id)
       fav.setAttribute('aria-label','收藏 '+name)
@@ -303,5 +306,5 @@ export function library(renderer:T.WebGLRenderer,models:Record<ModuleId,T.Object
     if(!list.childElementCount)list.textContent='没有符合条件的舱段'
   }
   query.oninput=filter.onchange=draw
-  return {draw,used(id:ModuleId){recent=[id,...recent.filter(k=>k!==id)].slice(0,12);remember('recent',recent);draw()}}
+  return {draw,used(id:ModelId){recent=[id,...recent.filter(k=>k!==id)].slice(0,12);remember('recent',recent);draw()}}
 }

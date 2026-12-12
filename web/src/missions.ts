@@ -3,6 +3,7 @@ import {Matrix4} from 'three'
 import {portNames,pose,type Frames,type Layout,type ModuleId,type Port} from './layout.ts'
 import {emptyLayout,instance,parentId,type LayoutV2} from './workspace.ts'
 import {makeStep} from './transition.ts'
+import {isExtra} from './catalog.ts'
 
 export type HistoryEvent={
   time:string;id:string;kind:'launch'|'dock'|'depart'|'transfer'|'relocate'|'test'
@@ -63,7 +64,9 @@ export function timeline(){
 // second Tianzhou, remain at their independently solved instance poses.
 export function eventSteps(before:LayoutV2,after:LayoutV2,event:HistoryEvent,frames:Frames){
   const id=event.id
-  const template=instance(event.kind==='depart'?before:after,id).model
+  const source=instance(event.kind==='depart'?before:after,id).model
+  if(isExtra(source))throw Error('概念型号不能加入历史时间线')
+  const template:ModuleId=source
   function pair(state:LayoutV2):Layout{
     const edge=state.links.find(l=>parentId(l.guest)===id)
     return {schemaVersion:1,presetId:null,roots:{Tianhe:state.roots.Tianhe},

@@ -5,10 +5,13 @@ import { parentId as owner, localId, resolveLayout, type LayoutV2, type Connecti
 type ModuleId=string
 type Port=string
 import { observations } from './observations'
+import {catalog,extraFrame,extraIds,isExtra,type ExtensionId} from './catalog'
 import type {DeviceBridge} from './cabin/devices'
 import type {cabinEquipment} from './cabin/equipment'
 
-const roomBasis = {
+type RoomModel=CabinId|ExtensionId
+const roomBasis:Record<string,T.Matrix4> = {
+  ...Object.fromEntries(extraIds.map(id=>[id,new T.Matrix4().makeRotationX(Math.PI/2)])),
   Tianhe:new T.Matrix4().makeRotationX(Math.PI/2),
   Wentian:new T.Matrix4().makeRotationY(Math.PI/2),
   Mengtian:new T.Matrix4().makeRotationY(-Math.PI/2),
@@ -100,16 +103,24 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   let windowView:((room:T.Object3D,model:string,basis:T.Matrix4,camera:T.PerspectiveCamera)=>void)|undefined
   let custom:LayoutV2|undefined
   const item=(id:string)=>custom?.instances.find(i=>i.id===id)
-  const model=(id:string)=>(item(id)?.model??id) as CabinId
-  const label=(id:string)=>item(id)?.name??names[model(id)]
+  const model=(id:string)=>(item(id)?.model??id) as RoomModel
+  const label=(id:string)=>item(id)?.name??names[id as CabinId]
   const original=(port:string)=>(model(owner(port))+'/'+localId(port)) as CabinPort
   let ports:string[]=cabinPorts
   const moved=(p:string)=>item(owner(p))?.ports.some(q=>q.id===localId(p))
   let worlds:Map<string,T.Matrix4>
   let drag:{id:number;x:number;y:number}|null=null
   const visibleRooms=new Set<ModuleId>()
-  const coord=(port:Port)=>roomBasis[model(owner(port))].clone().invert().multiply(frames[original(port)])
-  const endWall = {
+  function coord(port:Port){
+    const k=model(owner(port))
+    return roomBasis[k].clone().invert().multiply(isExtra(k)?extraFrame(k,localId(port)):frames[original(port)])
+  }
+  function portLabel(port:string){
+    const k=model(owner(port))
+    return isExtra(k)?catalog[k].ports.find(p=>p.id===localId(port))!.name:portNames[original(port)]
+  }
+  const endWall:Record<string,number> = {
+    ...Object.fromEntries(extraIds.map(id=>[id,catalog[id].shape==='capsule'?2.55:catalog[id].roomLength])),
     Tianhe: -new T.Vector3().setFromMatrixPosition(coord('Tianhe/forward')).z - camera.near,
     Wentian: 13.6 - .19, Mengtian: 14.2 - .19,
   }
@@ -135,7 +146,8 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     for(const p of ports.filter(p=>owner(p)===id)) {
       const frame=new T.Group()
       coord(p).decompose(frame.position,frame.quaternion,frame.scale)
-      const side=model(id)==='Tianhe' && original(p)!=='Tianhe/forward'
+      const side=(model(id)==='Tianhe'&&original(p)!=='Tianhe/forward')||
+        (isExtra(model(id))&&!['dock','end'].includes(localId(p)))
       const w=side?1.44:1.67,h=side?.89:1.44
       const shape=new T.Shape()
       shape.moveTo(-w,-h);shape.lineTo(w,-h);shape.lineTo(w,h);shape.lineTo(-w,h);shape.closePath()
@@ -218,7 +230,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   function switchRoom(id:ModuleId,port?:Port) {
     current=id
     equipment?.enter(id,model(id),label(id))
-    portSelect.replaceChildren(...ports.filter(p=>owner(p)===id).map(p=>new Option(portNames[original(p)],p)))
+    portSelect.replaceChildren(...ports.filter(p=>owner(p)===id).map(p=>new Option(portLabel(p),p)))
     portSelect.value=port??(model(id)==='Tianhe'?id+'/wentianSide':id+'/dock')
     observe.replaceChildren(new Option('选择观察点',''),
       ...observations[model(id)].map((o,i)=>new Option(o.name,String(i))))
@@ -318,7 +330,8 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       const frame = coord(p)
       const inv = frame.clone().invert()
       const a = old.clone().applyMatrix4(inv), b = next.clone().applyMatrix4(inv)
-      if (a.z > 0 || b.z < -1.1 || Math.hypot(b.x,b.y) >= .62) continue
+      const throat=isExtra(model(current))&&!['end','dock'].includes(localId(p))?1.94:1.1
+      if (a.z > 0 || b.z < -throat || Math.hypot(b.x,b.y) >= .62) continue
       if (b.z < 0) { old.copy(next); return }
       if (canPass(p)) { old.copy(next); cross(p); return }
       b.z = -.15
@@ -429,6 +442,8 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
         camera.position.set(-.65,.16,-3.74);camera.lookAt(-1.50,.12,-3.72)
       }else if(model(current)==='Wentian'){
         camera.position.set(-.65,.43,-10.5);camera.lookAt(-1.36,.43,-10.5)
+      }else if(model(current)==='Mengzhou'){
+        camera.position.set(-.5,.22,-1.76);camera.lookAt(-1.28,.22,-1.76)
       }else{note.value='本舱没有可观测地球的舷窗';return}
       expand(false)
     },
@@ -440,7 +455,9 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       const old=layout
       custom=next
       layout=next
-      ports=next.instances.flatMap(i=>cabinPorts.filter(p=>owner(p)===i.model).map(p=>i.id+'/'+localId(p)))
+      ports=next.instances.flatMap(i=>isExtra(i.model)?
+        catalog[i.model].ports.filter(p=>p.walkable).map(p=>i.id+'/'+p.id):
+        cabinPorts.filter(p=>owner(p)===i.model).map(p=>i.id+'/'+localId(p)))
       worlds=resolveLayout(next,frames)
       for(const p of open){
         const edge=old?.links.find(l=>l.host===p||l.guest===p)

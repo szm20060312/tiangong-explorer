@@ -5,6 +5,7 @@
   <button id="build-undo">撤销</button><button id="build-redo">重做</button>
   <button id="build-enter">进入舱内</button>
   <button id="build-robot">机械臂</button>
+  <button id="build-simulate">送入运行模拟</button>
   <button id="build-marks" aria-pressed="false">接口标记</button>
   <button id="build-guide">引导</button>
   <span id="build-save-status" role="status"></span>
@@ -19,6 +20,11 @@
   <div id="build-catalog"></div>
   <details open><summary>连接关系</summary>
     <p id="build-summary"></p><ul id="build-tree"></ul>
+  </details>
+  <details><summary>构型统计</summary>
+    <div id="build-stats"></div>
+    <p>估算质量含初始推进剂，不含任务消耗品。按圆柱近似推算质心，单位为米。</p>
+    <button id="build-stats-file">导出构型表</button>
   </details>
   <details open><summary>所有接口</summary><div id="build-port-index"></div></details>
 </aside>
@@ -41,6 +47,8 @@
     <button id="build-add" class="primary">添加舱段</button>
   </div>
   <fieldset id="build-edit">
+    <p id="build-description"></p>
+    <button id="build-mechanism" aria-pressed="false" hidden>展开机构</button>
     <div class="panel-row"><button id="build-multi" aria-pressed="false">多选</button><button id="build-batch">移除所选</button></div>
     <div class="panel-row"><button id="build-clone">复制舱段</button><button id="build-delete">移除舱段</button></div>
     <details open><summary>位置与旋转</summary>

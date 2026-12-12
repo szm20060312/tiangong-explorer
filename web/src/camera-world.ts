@@ -1,6 +1,7 @@
 import { Box3, Matrix4, Mesh, Object3D, Quaternion, Vector3, type PerspectiveCamera } from 'three'
 import data from './camera-proxies.json' with {type:'json'}
 import { type ModuleId } from './layout.ts'
+import {extraCamera,isExtra} from './catalog.ts'
 import { foldDelta } from './mechanism.ts'
 
 export type View = {eye:Vector3; aim:Vector3}
@@ -109,7 +110,8 @@ export class CameraWorld {
     }
     for(const [id,node] of Object.entries(groups)){
       if(!node.visible)continue
-      const template=data[(node.userData.model??id) as ModuleId]
+      const key=node.userData.model??id
+      const template=isExtra(key)?extraCamera[key]:data[key as ModuleId]
       add(node,id,false,template.body)
       const wing=this.wings.get(node)??node.getObjectByName(template.arrays)
       if(wing){this.wings.set(node,wing);add(wing,id,true,template.wing)}

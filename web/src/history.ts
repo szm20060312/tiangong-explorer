@@ -1,7 +1,8 @@
 import {Matrix4,Raycaster,Vector2,type Object3D,type PerspectiveCamera} from 'three'
 import panel from './timeline-panel.html?raw'
 import {events,describe,shipName,timeline,eventSteps} from './missions'
-import {portNames,type ModuleId,type Port} from './layout'
+import {portNames,type Port} from './layout'
+import type {ModelId} from './catalog'
 import {templates,type LayoutV2} from './workspace'
 import {instanceView} from './instance-view'
 import {mechanism,wingRig} from './mechanism'
@@ -228,7 +229,7 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
       nav.use(groups,document.querySelector<HTMLSelectElement>('#module-select')!)
     },
     tick,busy,layout:state,objects:view.objects,active:()=>active,source:()=>state().instances.find(i=>i.id===item.value)?.model??null,
-    visible:(model:ModuleId)=>state().instances.some(p=>p.model===model),
+    visible:(model:ModelId)=>state().instances.some(p=>p.model===model),
     updateGeometry:view.updateGeometry,
     pick(e:PointerEvent){
       if(!active||busy()||interior.active())return

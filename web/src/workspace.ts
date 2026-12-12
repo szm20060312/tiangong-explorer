@@ -2,23 +2,28 @@ import {Matrix4,Vector3} from 'three'
 import {checkClearance} from './clearance.ts'
 import type {ArmState} from './arms/kinematics.ts'
 import type {CabinStore} from './cabin/devices.ts'
-import {cabinPorts,craftFiles,isCraft,matingTransform,matrix,moduleIds,names,owner,portNames,pose,
-  validateLayout,type Frames,type Layout,type ModuleId,type Port,type Pose} from './layout.ts'
+import {cabinPorts,craftFiles,isCraft,matingTransform,matrix,names,owner,portNames,pose,
+  validateLayout,type Frames,type Layout,type Port,type Pose} from './layout.ts'
+
+import {catalog,isExtra,extraFrame,modelIds,type ModelId} from './catalog.ts'
 
 export type ModuleTemplate={
-  model:ModuleId; name:string; ports:Port[]; asset:string; interior:string|null
+  model:ModelId; name:string; ports:string[]; asset:string; interior:string|null
 }
 export type PortInstance={id:string;name:string;kind:'added'|'moved';local:Pose}
-export type ModuleInstance={id:string;model:ModuleId;name:string;ports:PortInstance[];wingTilt?:number}
+export type ModuleInstance={id:string;model:ModelId;name:string;ports:PortInstance[];wingTilt?:number;deployed?:boolean}
 export type Connection={host:string;guest:string;twistDeg:number}
 export type LayoutV2={schemaVersion:2;instances:ModuleInstance[];roots:Record<string,Pose>;links:Connection[];arm?:ArmState;equipment?:CabinStore}
 export type SaveFile={version:2;id:string;name:string;updatedAt:string;layout:LayoutV2}
-export const templates=Object.fromEntries(moduleIds.map(model=>[model,{
+export const templates=Object.fromEntries(modelIds.map(model=>[model,isExtra(model)?{
+  model,name:catalog[model].name,ports:catalog[model].ports.map(p=>model+'/'+p.id),
+  asset:'extensions/'+model+'-lite.glb',interior:catalog[model].roomLength?'interior/'+model+'.glb':null
+}:{
   model,name:isCraft(model)?model==='Tianzhou5'?'天舟货运飞船':'神舟载人飞船':names[model],
   ports:(Object.keys(portNames) as Port[]).filter(p=>owner(p)===model),
   asset:isCraft(model)?'visitors/'+craftFiles[model]:'tiangong-t.glb',
   interior:isCraft(model)?null:'interior/'+model+'.glb',
-}])) as Record<ModuleId,ModuleTemplate>
+}])) as Record<ModelId,ModuleTemplate>
 export const emptyLayout=():LayoutV2=>({schemaVersion:2,instances:[],roots:{},links:[]})
 export const parentId=(port:string)=>port.split('/')[0]
 export const localId=(port:string)=>port.split('/')[1]
@@ -33,18 +38,19 @@ export function instance(state:LayoutV2,id:string){
   return part
 }
 export function portList(part:ModuleInstance){
-  const defaults=templates[part.model].ports.map(key=>({id:localId(key),name:portNames[key]}))
+  const defaults=isExtra(part.model)?catalog[part.model].ports:templates[part.model].ports.map(key=>({id:localId(key),name:portNames[key as Port]}))
   return [...defaults,...part.ports.filter(p=>p.kind==='added')].map(p=>{
     const change=part.ports.find(x=>x.id===p.id)
     const source=(part.model+'/'+p.id) as Port
     return {key:part.id+'/'+p.id,name:change?.name??p.name,source,change,
-      walkable:!change&&cabinPorts.some(k=>k===source)}
+      walkable:!change&&(isExtra(part.model)?catalog[part.model].ports.some(k=>k.id===p.id&&k.walkable):cabinPorts.some(k=>k===source))}
   })
 }
 export function portFrame(state:LayoutV2,key:string,frames:Frames){
   const port=portList(instance(state,parentId(key))).find(p=>p.key===key)
   if(!port)throw Error('无效接口 '+key)
-  return port.change?matrix(port.change.local):frames[port.source]
+  const model=instance(state,parentId(key)).model
+  return port.change?matrix(port.change.local):isExtra(model)?extraFrame(model,localId(key)):frames[port.source]
 }
 export function peer(state:LayoutV2,key:string){
   const link=state.links.find(l=>l.host===key||l.guest===key)
@@ -82,8 +88,8 @@ export function resolveLayout(state:LayoutV2,frames:Frames){
   const ids=new Set<string>(),occupied=new Set<string>()
   const poses=new Map<string,Matrix4>(),edges=new Map<string,{id:string;local:Matrix4}[]>()
   for(const item of state.instances){
-    if(!validId(item.id)||ids.has(item.id)||!moduleIds.includes(item.model)||!validName(item.name)
-       ||!Array.isArray(item.ports)||(item.wingTilt!==undefined&&
+    if(!validId(item.id)||ids.has(item.id)||!modelIds.includes(item.model)||!validName(item.name)
+       ||!Array.isArray(item.ports)||(item.deployed!==undefined&&typeof item.deployed!=='boolean')||(item.wingTilt!==undefined&&
        (item.model!=='Mengtian'||![0,30].includes(item.wingTilt))))throw Error('舱段型号、名称或编号无效')
     ids.add(item.id)
     edges.set(item.id,[])
@@ -149,11 +155,11 @@ export function readSave(raw:unknown,frames:Frames){
   return {name:file.name,layout:verified(structuredClone(file.layout),frames)}
 }
 
-export function addPart(state:LayoutV2,model:ModuleId,at:Pose,copy?:ModuleInstance):LayoutV2{
+export function addPart(state:LayoutV2,model:ModelId,at:Pose,copy?:ModuleInstance):LayoutV2{
   let n=1
   const base=model.startsWith('Shenzhou')?'Shenzhou':model==='Tianzhou5'?'Tianzhou':model
   while(state.instances.some(part=>part.id===base+'-'+n||part.name===templates[model].name+' '+n))n++
-  const item={id:base+'-'+n,name:templates[model].name+' '+n,model,ports:structuredClone(copy?.ports??[]),wingTilt:copy?.wingTilt}
+  const item={id:base+'-'+n,name:templates[model].name+' '+n,model,ports:structuredClone(copy?.ports??[]),wingTilt:copy?.wingTilt,deployed:copy?.deployed}
   return {...state,instances:[...state.instances,item],roots:{...state.roots,[item.id]:at}}
 }
 export function removePart(state:LayoutV2,id:string,frames:Frames){

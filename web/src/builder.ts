@@ -9,8 +9,10 @@ import {addPart,editPort,emptyLayout,instance,localId,members,parentId,peer,port
 import {alongRoute,moved,nearestSnap,planApproach,rollChoices,safeMove,selectedGroup,type Travel} from './construction'
 import {Interference} from './clearance'
 import {library,overlays,projections,readPreference,remember,structure,toggle} from './workbench'
-import {pose,type ModuleId} from './layout'
+import {pose} from './layout'
+import {catalog as newModels,extraIds,isExtra,type ModelId as ModuleId} from './catalog'
 import type {armControls} from './arms/controller'
+import {assemblyStats,properties} from './physics/properties'
 import type {exteriorCamera} from './exterior-camera'
 import type {interiorViewer} from './interior'
 
@@ -60,6 +62,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   const btn=(id:string)=>el(id) as HTMLButtonElement
   const menu=(id:string)=>el(id) as HTMLSelectElement
   const item=menu('item'),own=menu('own'),target=menu('target'),files=menu('files')
+  for(const id of extraIds)menu('kind').add(new Option(newModels[id].name,id))
   const bar=el('bar'),panel=el('panel'),notice=el('notice'),msg=el('status')
   const name=el('name') as HTMLInputElement
   document.querySelector('footer')!.append(bar)
@@ -156,6 +159,11 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     structure(state(),selectedIds(),pickItem)
     nav.sync()
     const chosen=!!item.value
+    const model=chosen?selected().model:null
+    const shape=model&&isExtra(model)?newModels[model]:undefined
+    el('description').textContent=shape?.description??''
+    btn('mechanism').hidden=!shape
+    if(shape)btn('mechanism').textContent=selected().deployed===false?'展开太阳翼':'收拢太阳翼'
     ;(el('edit') as HTMLFieldSetElement).disabled=!chosen
     el('edit').hidden=!chosen
     btn('enter').disabled=!chosen||!templates[selected().model].interior
@@ -213,8 +221,32 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
       }
     })
     interior.workspace(state(),reset)
+    renderStats()
     focus()
     if(reset&&item.value)requestAnimationFrame(()=>{if(active)nav.frame(null)})
+  }
+  function renderStats(){
+    const layout=state(),stats=assemblyStats(layout,resolveLayout(layout,frames))
+    const output=el('stats'),format=(v:T.Vector3)=>v.toArray().map(n=>n.toFixed(2)).join(' / ')
+    output.replaceChildren()
+    const rows=[['实例','型号','质量 kg','接口数']]
+    for(const part of layout.instances){
+      const p=properties(part.model)
+      rows.push([part.name,part.model,String(p.dryMass+p.propellant),String(portList(part).length)])
+    }
+    for(const row of ['包围尺寸 '+format(stats.dimensions)+' m','总质量 '+(stats.mass/1000).toFixed(2)+' t',
+      '质心 '+format(stats.center),'空闲接口 '+stats.free+' / '+stats.ports,...rows.slice(1).map(a=>a[0]+' · '+a[2]+' kg')]){
+      const line=document.createElement('p');line.textContent=row;output.append(line)
+    }
+    btn('stats-file').onclick=()=>{
+      const csv=[...rows,['合计','',String(stats.mass),String(stats.ports)],['质心 m',...stats.center.toArray().map(String)],
+        ['尺寸 m',...stats.dimensions.toArray().map(String)]].map(row=>row.map(s=>
+          '"'+s.replace(/^[=+@-]/,m=>"'"+m).replaceAll('"','""')+'"').join(',')).join('\r\n')
+      const a=document.createElement('a')
+      a.download='station-layout.csv'
+      a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.click()
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+    }
   }
   function freeze(value:boolean){
     busy=value
@@ -350,6 +382,10 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     const p=selected()
     const defaultSide=new T.Matrix4().makeTranslation(p.model==='Wentian'?-3.5:p.model==='Mengtian'?3.5:0,
       p.model==='Tianhe'?6:p.model==='Tianzhou5'?-4:p.model==='Shenzhou15'?4:0,2.65)
+    if(isExtra(p.model)){
+      const shape=newModels[p.model]
+      defaultSide.setPosition(0,shape.length*.58,shape.radius+.54)
+    }
     if(p.model==='Shenzhou14'||p.model==='Shenzhou15'||p.model==='Tianzhou5'){
       defaultSide.makeRotationY(Math.PI/2).setPosition(2.05,p.model==='Shenzhou15'?4:p.model==='Tianzhou5'?-4:0,p.model==='Shenzhou14'?4:0)
     }
@@ -393,7 +429,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     const pos=new T.Vector3()
     const poses=resolveLayout(state(),frames)
     for(const m of poses.values())pos.x=Math.max(pos.x,m.elements[12])
-    if(poses.size)pos.x+=43
+    if(poses.size)pos.x+=52
     const next=addPart(state(),model,pose(new T.Matrix4().setPosition(pos)),copy)
     freeze(true)
     try{
@@ -506,6 +542,12 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   on('undo',()=>{repo.travel(false);refresh()})
   on('redo',()=>{repo.travel(true);refresh()})
   on('add',()=>add(menu('kind').value as ModuleId))
+  on('mechanism',()=>{
+    const next=structuredClone(state())
+    const part=instance(next,item.value)
+    part.deployed=part.deployed===false
+    preview(next,new Set([part.id]),part.deployed?'展开太阳翼':'收拢太阳翼')
+  })
   on('clone',()=>add(selected().model,selected()))
   on('delete',()=>preview(removePart(state(),item.value,frames),new Set([item.value]),'移除 '+selected().name+' 并断开其连接？',''))
   on('move',()=>move(xyz.read()))
@@ -525,6 +567,11 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   on('cancel',()=>focus())
   btn('skip').onclick=finish
   on('enter',()=>{clear();gizmo.detach();el('tutorial').hidden=true;return interior.enter(item.value)})
+  on('simulate',()=>{
+    if(draft)throw Error('请先确认或取消预览')
+    const scenario=structuredClone(repo.current!)
+    window.dispatchEvent(new CustomEvent('station:simulate',{detail:scenario}))
+  })
   on('robot',async()=>{
     const ticket=epoch
     arms=await getArm()
@@ -668,7 +715,8 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     overlay.project(result)
     return result
   }
-  return {enter,leave,tick,displayCamera,active:()=>active,objects:view.objects,updateGeometry:view.updateGeometry,animating:()=>!!motion,
+  return {enter,leave,tick,displayCamera,savedPlans:async()=>{await repo.ready;return structuredClone([...repo.files.values()])},
+    active:()=>active,objects:view.objects,updateGeometry:view.updateGeometry,animating:()=>!!motion,
     source:()=>active&&item.value?selected().model:null,
     visible:(id:ModuleId)=>active&&state().instances.some(i=>i.model===id)}
 }

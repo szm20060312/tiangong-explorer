@@ -1,11 +1,24 @@
 import {BufferGeometry, Camera, Mesh, Object3D, Texture, Vector3, WebGLRenderer} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
-import {type Frames, type ModuleId, type Port, moduleIds, owner} from './layout.ts'
+import {type Frames, type ModuleId, type Port, owner} from './layout.ts'
 import {installDockGuides} from './docking-guides.ts'
 import {fitSocket} from './dock-contacts.ts'
 import {wingRig} from './mechanism.ts'
 
+import {isExtra,modelIds,type ModelId,type ExtensionId} from './catalog.ts'
+
+const pool=new Map<ExtensionId,Object3D>()
+const tasks=new Map<ExtensionId,Promise<void>>()
+export function assetsFor(groups:Record<ModuleId,Object3D>,id:ModelId){
+  return isExtra(id)?pool.get(id)!:groups[id]
+}
+export function prepareExtension(id:ExtensionId){
+  if(!tasks.has(id))tasks.set(id,displayLoader().loadAsync(import.meta.env.BASE_URL+'tiangong/extensions/'+id+'-lite.glb')
+    .then(({scene})=>{pool.set(id,scene)})
+    .catch(e=>{tasks.delete(id);throw e}))
+  return tasks.get(id)!
+}
 export function displayLoader(){
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 }
@@ -49,7 +62,7 @@ export function displayQuality(assets:string,groups:Record<ModuleId,Object3D>,fr
   const requested=new URLSearchParams(location.search).get('quality')
   if(requested && ['auto','lite','high'].includes(requested))menu.value=requested
   menu.disabled=false
-  const records=new Map<ModuleId,Detail>()
+  const records=new Map<ModelId,Detail>()
   const mobile=matchMedia('(pointer:coarse)').matches
   const normal=Math.min(window.devicePixelRatio,1.5)
   const point=new Vector3()
@@ -90,15 +103,19 @@ export function displayQuality(assets:string,groups:Record<ModuleId,Object3D>,fr
       ratio()
     }
   }
-  async function fetchDetail(id:ModuleId,entry:Detail){
+  async function fetchDetail(id:ModelId,entry:Detail){
     entry.pending=true
     try{
       const loader=displayLoader()
       // Only the geometry changes. Avoid decoding another set of decals.
       loader.register(()=>({name:'SharedDisplayTextures',loadTexture:async()=>new Texture()}))
-      const {scene}=await loader.loadAsync(assets+'detail/'+id+'.glb')
+      const {scene}=await loader.loadAsync(assets+(isExtra(id)?'extensions/':'detail/')+id+'.glb')
       const model=scene.getObjectByName(id)??scene
-      const high=prepareDetail(model,id,frames)
+      const high=isExtra(id)?entry.meshes.map(mesh=>{
+        const part=scene.getObjectByName(mesh.name)
+        if(!(part instanceof Mesh))throw Error('缺少高清分组 '+mesh.name)
+        return part.geometry
+      }):prepareDetail(model,id,frames)
       if(high.length!==entry.meshes.length)throw Error('模型层级不一致')
       entry.high=high
     }catch(error){
@@ -110,15 +127,15 @@ export function displayQuality(assets:string,groups:Record<ModuleId,Object3D>,fr
     }
   }
   function update(now:number,locked:boolean,workspace:{
-    active():boolean;visible(id:ModuleId):boolean;source():ModuleId|null;updateGeometry():void
+    active():boolean;visible(id:ModelId):boolean;source():ModelId|null;updateGeometry():void
     objects:Record<string,Object3D>
   }){
     if(locked||now-lastRefresh<180)return
     lastRefresh=now
     let high=0,loading=0,failed=0
-    for(const id of moduleIds){
-      const group=groups[id]
-      if(!group.children.length)continue
+    for(const id of modelIds){
+      const group=assetsFor(groups,id)
+      if(!group?.children.length)continue
       let entry=records.get(id)
       if(!entry){
         const meshes=surfaces(group)
@@ -133,7 +150,7 @@ export function displayQuality(assets:string,groups:Record<ModuleId,Object3D>,fr
       }else distance=camera.position.distanceTo(group.getWorldPosition(point))
       const selected=building?workspace.source()===id:select.value===id
       const near=distance<(selected?65:28)+(entry.active?6:0)
-      const visible=building?workspace.visible(id):group.visible
+      const visible=building?workspace.visible(id):!isExtra(id)&&group.visible
       const wanted=visible&&(menu.value==='high'||(menu.value==='auto'&&!throttled&&near))
       if(wanted){
         entry.lastUsed=now

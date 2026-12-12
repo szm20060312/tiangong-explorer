@@ -3,6 +3,7 @@ import {OBB} from 'three/addons/math/OBB.js'
 import {placedBoxes} from './collision.ts'
 import type {ModuleInstance,LayoutV2} from './workspace.ts'
 import {matrix} from './layout.ts'
+import {isExtra} from './catalog.ts'
 
 export type Obstacle={id:string;name:string;part:string;box:OBB;port?:string}
 export class Interference extends Error{
@@ -19,6 +20,15 @@ export class Interference extends Error{
 export function obstacles(item:ModuleInstance,world:Matrix4){
   const boxes=placedBoxes(item.model,world,item.wingTilt?new Matrix4().makeRotationX(item.wingTilt*Math.PI/180):undefined)
   const firstWing=item.model==='Tianhe'?12:boxes.length-2
+  if(isExtra(item.model)&&item.deployed===false){
+    const local=world.clone().invert()
+    for(const wing of boxes.slice(firstWing)){
+      wing.center.applyMatrix4(local)
+      wing.center.x*=.21
+      wing.center.applyMatrix4(world)
+      wing.halfSize.x*=.21
+    }
+  }
   function region(box:OBB,part:string,port?:string):Obstacle{return {box,part,id:item.id,name:item.name,port}}
   const hull=boxes.map((b,i)=>region(b,i===firstWing?'太阳翼 A':i===firstWing+1?'太阳翼 B':'舱体第 '+(i+1)+' 段'))
   const ports=item.ports.map(p=>{

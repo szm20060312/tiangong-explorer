@@ -2,7 +2,8 @@ import * as T from 'three'
 import {isCraft,type CraftId,type Frames,type ModuleId,type Port} from './layout.ts'
 import {previewClamps,instanceStroke} from './dock-contacts.ts'
 import {setGuideFit} from './docking-guides.ts'
-import {surfaces} from './quality.ts'
+import {assetsFor,prepareExtension,surfaces} from './quality.ts'
+import {extraFrame,isExtra,type ModelId} from './catalog.ts'
 import {parentId,peer,portList,resolveLayout,type LayoutV2,type ModuleInstance} from './workspace.ts'
 
 const dark=new T.MeshStandardMaterial({color:0x27384a,metalness:.5})
@@ -59,19 +60,27 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
   const root=new T.Group(),preview=new T.Group()
   scene.add(root,preview)
   const objects:Record<string,T.Object3D>=Object.create(null)
-  const sources=new Map<ModuleId,T.Mesh[]>()
+  const sources=new Map<ModelId,T.Mesh[]>()
   const geometry=new WeakMap<T.Object3D,T.Mesh[]>()
   async function prepare(layout:LayoutV2){
-    await Promise.all([...new Set(layout.instances.map(i=>i.model).filter(isCraft))].map(load))
+    await Promise.all([...new Set(layout.instances.map(i=>i.model))].map(id=>
+      isExtra(id)?prepareExtension(id):isCraft(id)?load(id):undefined))
   }
   function make(item:ModuleInstance){
-    const source=templates[item.model]
+    const source=assetsFor(templates,item.model)
     if(!sources.has(item.model))sources.set(item.model,surfaces(source))
     const node=source.clone()
     geometry.set(node,surfaces(node))
     node.visible=true
     node.userData={model:item.model,label:item.name,id:item.id,ports:JSON.stringify(item.ports)}
     for(const port of portList(item)){
+      if(isExtra(item.model)&&!port.change){
+        const ring=socket(templates.Tianhe.getObjectByName('DockSocket:Tianhe/forward')!)
+        extraFrame(item.model,port.key.split('/')[1]).decompose(ring.position,ring.quaternion,ring.scale)
+        ring.name='DockSocket:'+port.source
+        node.add(ring)
+        continue
+      }
       if(!port.change)continue
       const change=port.change
       if(change.kind==='moved'){
@@ -98,6 +107,12 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
   }
   function poseNode(node:T.Object3D,item:ModuleInstance,layout:LayoutV2,world:T.Matrix4){
     world.decompose(node.position,node.quaternion,node.scale)
+    if(isExtra(item.model)){
+      const wing=node.getObjectByName('Wings')
+      if(wing)wing.scale.x=item.deployed===false ? .21 : 1
+      const aperture=node.getObjectByName('Aperture')
+      if(aperture)aperture.visible=item.deployed!==false
+    }
     if(item.model==='Mengtian'){
       const wing=node.getObjectByName('Part_mengtian_arrays')!
       wing.rotation.x=(item.wingTilt??0)*Math.PI/180
@@ -106,12 +121,13 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
     }
     for(const p of portList(item)){
       const other=peer(layout,p.key)
-      if(p.change){
-        const s=node.getObjectByName('DockSocket:'+p.key)!
+      if(p.change||isExtra(item.model)){
+        const port=p.change?p.key:p.source
+        const s=node.getObjectByName('DockSocket:'+port)!
         s.getObjectByName('CustomGuides')!.position.z=other?-.13:0
-        previewClamps(node,p.key,!!other)
+        previewClamps(node,port,!!other)
       }else previewClamps(node,p.source,!!other)
-      if(item.model==='Tianhe'||p.change)continue
+      if(item.model==='Tianhe'||p.change||isExtra(item.model))continue
       const edge=layout.links.find(l=>l.guest===p.key||l.host===p.key)
       const peerItem=layout.instances.find(i=>i.id===parentId(other??''))
       const paired=peerItem&&portList(peerItem).find(q=>q.key===other)

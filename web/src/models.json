@@ -1,0 +1,377 @@
+{
+  "Xuntian": {
+    "name": "巡天空间望远镜",
+    "description": "独立共轨观测，维护时对接。两米口径为公开参数，结构和质量取教学估算。",
+    "shape": "optics",
+    "length": 12,
+    "radius": 2.1,
+    "span": 12.8,
+    "chord": 3.2,
+    "hinge": 3.8,
+    "grapple": [
+      0,
+      2.1,
+      -2.56
+    ],
+    "roomLength": 0,
+    "ports": [
+      {
+        "id": "dock",
+        "name": "主对接口",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "walkable": false
+      }
+    ],
+    "source": "https://www.cmse.gov.cn/kpjy/htzs/tkjy/201509/t20150911_44792.html",
+    "parameters": {
+      "dryMass": 14700,
+      "solarArea": 95,
+      "baseLoad": 3500,
+      "capacityKWh": 48,
+      "propellant": 450,
+      "volume": 0
+    }
+  },
+  "Mengzhou": {
+    "name": "近地版梦舟",
+    "description": "返回舱与服务舱分段建模，舱内座位和结构按教学场景设计。",
+    "shape": "capsule",
+    "length": 8.8,
+    "radius": 2.2,
+    "span": 9,
+    "chord": 2.8,
+    "hinge": 6.2,
+    "grapple": [
+      0,
+      2.1,
+      -2.66
+    ],
+    "roomLength": 3.8,
+    "ports": [
+      {
+        "id": "dock",
+        "name": "主对接口",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "walkable": true
+      }
+    ],
+    "source": "https://www.cmse.gov.cn/hdjl/bszjhd/",
+    "parameters": {
+      "dryMass": 9250,
+      "solarArea": 42,
+      "baseLoad": 1550,
+      "capacityKWh": 28,
+      "propellant": 1100,
+      "volume": 18
+    }
+  },
+  "Expansion": {
+    "name": "空间站扩展舱",
+    "description": "原创概念设计。两端和四个侧口可连接更多舱段。",
+    "shape": "hub",
+    "length": 10,
+    "radius": 2.05,
+    "span": 8.4,
+    "chord": 2.35,
+    "hinge": 8,
+    "grapple": [
+      0,
+      5.9,
+      -2.51
+    ],
+    "roomLength": 10,
+    "ports": [
+      {
+        "id": "dock",
+        "name": "主对接口",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "walkable": true
+      },
+      {
+        "id": "end",
+        "name": "远端接口",
+        "at": [
+          0,
+          10,
+          0
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "walkable": true
+      },
+      {
+        "id": "left",
+        "name": "左侧接口",
+        "at": [
+          -2.72,
+          3.3,
+          0
+        ],
+        "axis": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "walkable": true
+      },
+      {
+        "id": "right",
+        "name": "右侧接口",
+        "at": [
+          2.72,
+          3.3,
+          0
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "walkable": true
+      },
+      {
+        "id": "top",
+        "name": "顶侧接口",
+        "at": [
+          0,
+          3.3,
+          -2.72
+        ],
+        "axis": [
+          0,
+          0,
+          -1
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "walkable": true
+      },
+      {
+        "id": "bottom",
+        "name": "底侧接口",
+        "at": [
+          0,
+          3.3,
+          2.72
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "walkable": true
+      }
+    ],
+    "source": null,
+    "parameters": {
+      "dryMass": 10850,
+      "solarArea": 30,
+      "baseLoad": 1360,
+      "capacityKWh": 30,
+      "propellant": 100,
+      "volume": 72
+    }
+  },
+  "PowerLab": {
+    "name": "原创能源舱",
+    "description": "原创概念设计。大型太阳翼、储能阵列和两端能量接口。",
+    "shape": "power",
+    "length": 9,
+    "radius": 1.82,
+    "span": 22,
+    "chord": 5.5,
+    "hinge": 5,
+    "grapple": [
+      0,
+      2.1,
+      -2.2800000000000002
+    ],
+    "roomLength": 9,
+    "ports": [
+      {
+        "id": "dock",
+        "name": "主对接口",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "walkable": true
+      },
+      {
+        "id": "end",
+        "name": "远端接口",
+        "at": [
+          0,
+          9,
+          0
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "walkable": true
+      }
+    ],
+    "source": null,
+    "parameters": {
+      "dryMass": 12700,
+      "solarArea": 201,
+      "baseLoad": 830,
+      "capacityKWh": 220,
+      "propellant": 100,
+      "volume": 30
+    }
+  },
+  "Logistics": {
+    "name": "原创补给舱",
+    "description": "原创概念设计。分区物资架、储液罐和补给接口。",
+    "shape": "store",
+    "length": 10.5,
+    "radius": 1.85,
+    "span": 9.1,
+    "chord": 2.3,
+    "hinge": 8.5,
+    "grapple": [
+      0,
+      2.1,
+      -2.31
+    ],
+    "roomLength": 10.5,
+    "ports": [
+      {
+        "id": "dock",
+        "name": "主对接口",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          -1,
+          0
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "walkable": true
+      },
+      {
+        "id": "end",
+        "name": "远端接口",
+        "at": [
+          0,
+          10.5,
+          0
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "walkable": true
+      }
+    ],
+    "source": null,
+    "parameters": {
+      "dryMass": 7650,
+      "solarArea": 35,
+      "baseLoad": 740,
+      "capacityKWh": 22,
+      "propellant": 1200,
+      "volume": 51
+    }
+  }
+}

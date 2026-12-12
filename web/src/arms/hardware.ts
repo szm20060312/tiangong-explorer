@@ -2,6 +2,7 @@ import * as T from 'three'
 import {chain,type ArmFrame,type ArmKind} from './kinematics'
 import {position} from '../construction'
 import {type LayoutV2,type ModuleInstance} from '../workspace'
+import {catalog,isExtra} from '../catalog'
 
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
 const paint=(color:number,metalness=.28)=>new T.MeshStandardMaterial({color,metalness,roughness:.42})
@@ -28,6 +29,10 @@ export function mountPoints(item:ModuleInstance){
   return []
 }
 export function handhold(item:ModuleInstance){
+  if(isExtra(item.model)){
+    const [x,y,z]=catalog[item.model].grapple
+    return frameAt(x,y,z,V(0,0,-1))
+  }
   switch(item.model){
     case 'Tianhe': return frameAt(0,4,-2.52,V(0,0,-1))
     case 'Wentian':return frameAt(-3.4,0,-2.61,V(0,0,-1))

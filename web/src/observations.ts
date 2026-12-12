@@ -1,4 +1,5 @@
 import type { CabinId as ModuleId } from './layout'
+import type {ExtensionId} from './catalog'
 
 type Point = [number,number,number]
 type Observation = {evidence:'公开资料还原'|'模拟舱参考'|'推测设计';name:string; position:Point; target:Point; note:string; source:string}
@@ -8,7 +9,25 @@ const mengtian='https://www.cmse.gov.cn/xwzx/202309/t20230921_54347.html'
 const living='https://www.cmse.gov.cn/fxrw/kjzthhxcrw/mtjj/202105/t20210506_47803.html'
 const labNotes='https://statistics.cmse.gov.cn/xwzx/202405/t20240521_55507.html'
 const airlock='https://www.cmse.gov.cn/xwzx/202207/t20220729_50472.html'
-export const observations:Record<ModuleId,Observation[]>={
+const concept=(import.meta.env?.BASE_URL??'./')+'tiangong/extensions/README.txt'
+const mengzhou='https://www.cmse.gov.cn/hdjl/bszjhd/'
+export const observations:Record<ModuleId|ExtensionId,Observation[]>={
+  Xuntian:[],
+  Mengzhou:[
+    {evidence:'推测设计',name:'返回舱座椅',position:[0,.03,-1.03],target:[0,.03,-3.25],note:'近地版返回舱教学剖面，座椅数量、约束与仪表为示意。',source:mengzhou},
+    {evidence:'推测设计',name:'侧舷窗',position:[-.45,.2,-1.75],target:[-1.3,.22,-1.76],note:'舷窗样式与位置为推测。',source:mengzhou}
+  ],
+  Expansion:[
+    {evidence:'推测设计',name:'扩展节点',position:[0,0,-1.4],target:[0,0,-5.2],note:'概念舱段，轴向与四处侧向接口均可连接。',source:concept},
+    {evidence:'推测设计',name:'扩展舱设备区',position:[0,0,-6.1],target:[1.2,.1,-6.6],note:'通用机柜和管路示意。',source:concept}
+  ],
+  PowerLab:[
+    {evidence:'推测设计',name:'储能阵列',position:[0,0,-3.1],target:[1.18,0,-3.6],note:'概念储能设备，亮点表示运行指示灯。',source:concept}
+  ],
+  Logistics:[
+    {evidence:'推测设计',name:'物资架',position:[0,0,-1.1],target:[-1.22,.3,-1.65],note:'原创补给舱，展示束带固定的软包。',source:concept},
+    {evidence:'推测设计',name:'补给通道',position:[0,.12,-4.2],target:[0,.12,-9.4],note:'货运通道和双端接口的教学布置。',source:concept}
+  ],
   Tianhe:[
     {evidence:'推测设计',name:'工作台',position:[-.15,.15,-3.5],target:[1.24,.05,-3.8],note:'工作区功能参照公开介绍，显示器、操作键和台面为教学布局。',source:living},
     {evidence:'推测设计',name:'运动锻炼区',position:[.17,-.05,-7.3],target:[-1.12,-.2,-7.85],note:'公开资料列有太空自行车和抗阻器材，此处用曲柄、脚踏固定带表现自行车锻炼。',source:living},
