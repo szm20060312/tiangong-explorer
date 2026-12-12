@@ -1,0 +1,27 @@
+{
+  "browser": "158.0.8127.108",
+  "environment": "GitHub Pages",
+  "library": [
+    "天和核心舱 1",
+    "问天实验舱 1",
+    "梦天实验舱 1",
+    "神舟载人飞船 1",
+    "天舟货运飞船 1"
+  ],
+  "importedModels": 5,
+  "pose": [
+    0,
+    2,
+    3,
+    10,
+    20,
+    30
+  ],
+  "undoAndRedo": {
+    "changes": 51,
+    "undo": 50,
+    "redo": 50
+  },
+  "restored": true,
+  "errors": []
+}
