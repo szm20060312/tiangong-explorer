@@ -21,7 +21,7 @@ function annulus(profile:number[][],material:T.Material,name:string){
 // Register the socket against each actual annulus, not the bounding sphere
 // of the vehicle. Move the adjoining sleeve vertices together, including UV
 // seams. The bore and projecting guide petals keep their calibrated shape.
-function fitSocket(module:T.Object3D,port:Port,frame:T.Matrix4){
+export function fitSocket(module:T.Object3D,port:Port,frame:T.Matrix4){
   const id=owner(port),key=port.split('/')[1]
   const suffix=key==='dock' && !isCraft(id)?id+'Dock':key[0].toUpperCase()+key.slice(1)
   const rim=module.getObjectByName('Rim_'+suffix)!
@@ -101,7 +101,7 @@ function setLocks(mesh:T.InstancedMesh,l:number){
 
 // A preview is at rest. Only the clamp matrices change on its clone
 // and on its stationary peer; cancelling restores the peer's released state.
-export function previewClamps(module:T.Object3D,port:Port,engaged:boolean){
+export function previewClamps(module:T.Object3D,port:string,engaged:boolean){
   const socket=module.getObjectByName('DockSocket:'+port)
   if(!socket)return
   setCatches(socket.getObjectByName('CaptureClaws') as T.InstancedMesh,Number(engaged))
@@ -141,6 +141,30 @@ function dampers(){
     }
     position.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox()
   }}
+}
+
+// Cloned instances share the static annuli. Each animation owns its rods
+// so a capture stroke cannot deform another ship's mesh.
+export function instanceStroke(module:T.Object3D,port:string){
+  const socket=module.getObjectByName('DockSocket:'+port)!
+  const carrier=socket.getObjectByName('CaptureFace')!.parent!
+  const catches=socket.getObjectByName('CaptureClaws') as T.InstancedMesh
+  const locks=socket.getObjectByName('LockDogs') as T.InstancedMesh
+  const original=socket.getObjectByName('BufferRods')!
+  const rods=dampers()
+  original.visible=false
+  socket.add(rods.mesh)
+  return {
+    apply(relative:T.Matrix4,caught:number,locked:number){
+      carrier.matrix.copy(relative);carrier.matrixWorldNeedsUpdate=true
+      rods.update(relative);setCatches(catches,caught);setLocks(locks,locked)
+    },
+    release(){
+      original.visible=true
+      carrier.matrix.identity();carrier.matrixWorldNeedsUpdate=true
+      rods.mesh.removeFromParent();rods.mesh.geometry.dispose();rods.mesh.material.dispose()
+    }
+  }
 }
 
 function installSeat(module:T.Object3D,port:Port,frame:T.Matrix4){

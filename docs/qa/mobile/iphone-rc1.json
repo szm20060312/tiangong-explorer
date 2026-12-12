@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-12-12T11:23:17.500Z",
+  "device": null,
+  "browser": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+  "gpu": "Apple GPU",
+  "orientation": "portrait",
+  "quality": "auto",
+  "width": 440,
+  "height": 350,
+  "pixelRatio": 1.5,
+  "firstFrameMs": 825,
+  "startupBytes": 3360458,
+  "detailReadyMs": 3995,
+  "conditions": {
+    "refreshHz": null,
+    "power": null,
+    "network": null,
+    "cache": null,
+    "revision": "index-B45E4m11.js"
+  },
+  "assets": [
+    {
+      "path": "/assets/index-BwLCn83_.css",
+      "transferBytes": 300,
+      "decodedBytes": 0,
+      "durationMs": 2,
+      "startMs": 30
+    },
+    {
+      "path": "/assets/index-B45E4m11.js",
+      "transferBytes": 300,
+      "decodedBytes": 0,
+      "durationMs": 38,
+      "startMs": 30
+    },
+    {
+      "path": "/tiangong/presets.json",
+      "transferBytes": 1824,
+      "decodedBytes": 1524,
+      "durationMs": 7,
+      "startMs": 93
+    },
+    {
+      "path": "/tiangong/lite/tiangong-t.glb",
+      "transferBytes": 3342080,
+      "decodedBytes": 3341780,
+      "durationMs": 80,
+      "startMs": 93
+    },
+    {
+      "path": "/tiangong/detail/Tianhe.glb",
+      "transferBytes": 12987784,
+      "decodedBytes": 12987484,
+      "durationMs": 175,
+      "startMs": 3227
+    },
+    {
+      "path": "/tiangong/detail/Wentian.glb",
+      "transferBytes": 12183468,
+      "decodedBytes": 12183168,
+      "durationMs": 246,
+      "startMs": 13729
+    },
+    {
+      "path": "/tiangong/detail/Mengtian.glb",
+      "transferBytes": 10602648,
+      "decodedBytes": 10602348,
+      "durationMs": 260,
+      "startMs": 13729
+    }
+  ],
+  "runs": [
+    {
+      "frames": 1791,
+      "p95Ms": 17,
+      "draws": 113,
+      "triangles": 3200700,
+      "geometries": 197,
+      "textures": 23
+    },
+    {
+      "frames": 1795,
+      "p95Ms": 19,
+      "draws": 113,
+      "triangles": 3200700,
+      "geometries": 197,
+      "textures": 23
+    },
+    {
+      "frames": 1800,
+      "p95Ms": 18,
+      "draws": 113,
+      "triangles": 3200700,
+      "geometries": 197,
+      "textures": 23
+    }
+  ],
+  "originalSha256": "330f30d6b125edc1ceea2ba802c516e05cb55b9b4579064c3f77870de4071788"
+}

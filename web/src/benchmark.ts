@@ -16,6 +16,21 @@ export function setupBenchmark(renderer:WebGLRenderer, controls:OrbitControls) {
   const hardware=document.createElement('input')
   hardware.placeholder='设备型号'
   hardware.setAttribute('aria-label','设备型号')
+  const conditions=document.createElement('details')
+  const summary=document.createElement('summary')
+  summary.textContent='测试条件'
+  conditions.append(summary)
+  const fields=Object.entries({
+    refreshHz:'刷新率（Hz）',power:'电源模式',network:'网络与限速',cache:'缓存状态',revision:'版本号'
+  }).map(([key,title])=>{
+    const field=document.createElement('input')
+    field.placeholder=title
+    field.setAttribute('aria-label',title)
+    field.name=key
+    if(key==='revision')field.value=new URL(import.meta.url).pathname.split('/').pop()??''
+    conditions.append(field)
+    return field
+  })
   const resourceButton=document.createElement('button')
   resourceButton.textContent='记录资源计数'
   const resourceOutput=document.createElement('output')
@@ -26,10 +41,12 @@ export function setupBenchmark(renderer:WebGLRenderer, controls:OrbitControls) {
   }
   const diagnostics=document.createElement('div')
   diagnostics.className='toolbar'
-  diagnostics.append(hardware,button,resourceButton,resourceOutput,result,download)
+  diagnostics.id='benchmark'
+  diagnostics.append(hardware,conditions,button,resourceButton,resourceOutput,result,download)
   footer.append(diagnostics)
   button.onclick=async()=>{
     button.disabled=true
+    conditions.open=false
     download.hidden=true
     if(download.href) URL.revokeObjectURL(download.href)
     const camera=controls.object
@@ -60,10 +77,22 @@ export function setupBenchmark(renderer:WebGLRenderer, controls:OrbitControls) {
           draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,
           geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures})
       }
-      const report={date:new Date().toISOString(),device:hardware.value.trim()||null,browser:navigator.userAgent,
+      const firstFrameMs=performance.getEntriesByName('station-first-frame')[0]?.startTime
+      const navigation=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming
+      const assets=(performance.getEntriesByType('resource') as PerformanceResourceTiming[])
+        .filter(entry=>entry.name.startsWith(location.origin+'/'))
+        .map(entry=>({path:new URL(entry.name).pathname.replace(new URL('.',location.href).pathname,'/'),transferBytes:entry.transferSize,
+          decodedBytes:entry.decodedBodySize,durationMs:entry.duration,startMs:entry.startTime}))
+      const startupBytes=navigation.transferSize+assets.filter(entry=>entry.startMs<=firstFrameMs)
+        .reduce((sum,entry)=>sum+entry.transferBytes,0)
+      const report={schemaVersion:2,date:new Date().toISOString(),device:hardware.value.trim()||null,browser:navigator.userAgent,
+        conditions:Object.fromEntries(fields.map(input=>[input.name,input.value.trim()||null])),
+        assets,startupBytes,orientation:innerWidth>=innerHeight?'landscape':'portrait',
+        quality:document.querySelector<HTMLSelectElement>('#quality')?.value??'high',
         gpu:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):null,
         width:renderer.domElement.clientWidth,height:renderer.domElement.clientHeight,
-        pixelRatio:renderer.getPixelRatio(),firstFrameMs:performance.getEntriesByName('station-first-frame')[0]?.startTime,runs}
+        pixelRatio:renderer.getPixelRatio(),firstFrameMs,
+        detailReadyMs:performance.getEntriesByName('station-detail-ready')[0]?.startTime??null,runs}
       download.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}))
       download.hidden=false
       result.value='P95 帧时 '+runs.map(r=>r.p95Ms.toFixed(1)).join(' / ')+' ms'

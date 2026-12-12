@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-12T10:00:13.347Z",
+  "device": null,
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "width": 1280,
+  "height": 568,
+  "pixelRatio": 1,
+  "firstFrameMs": 54900.29999999993,
+  "runs": [
+    {
+      "frames": 1799,
+      "p95Ms": 16.80000000000291,
+      "draws": 116,
+      "triangles": 3285992,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 1799,
+      "p95Ms": 16.80000000000291,
+      "draws": 116,
+      "triangles": 3285992,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 1799,
+      "p95Ms": 16.80000000000291,
+      "draws": 116,
+      "triangles": 3285992,
+      "geometries": 116,
+      "textures": 13
+    }
+  ],
+  "assets": [
+    {
+      "path": "/assets/index-sHn3E_eD.js",
+      "transferBytes": 222505,
+      "decodedBytes": 823446,
+      "durationMs": 286.5999999999767
+    },
+    {
+      "path": "/tiangong/tiangong-t.glb",
+      "transferBytes": 66555904,
+      "decodedBytes": 66555604,
+      "durationMs": 53823.09999999998
+    }
+  ],
+  "platform": "Windows_NT 10.0.26300",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13980HX",
+  "profile": "Built static site, desktop headless Chrome, 10 Mbps, 100 ms, cold cache"
+}

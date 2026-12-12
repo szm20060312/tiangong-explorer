@@ -1,0 +1,10 @@
+{
+  "version": "v1.1.0-preview.1",
+  "commit": "2593b09e675ab2df5e70b86e0d595f2e24468d6d",
+  "checks": [
+    "T字全景"
+  ],
+  "errors": [],
+  "browser": "158.0.8127.108",
+  "date": "2026-12-12T10:58:08.833Z"
+}

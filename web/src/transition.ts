@@ -32,7 +32,7 @@ const dock = (id:ModuleId, host:Port):Link => ({
 const mounted = (layout:Layout,id:ModuleId) => layout.links.find(l=>owner(l.guest)===id)
 const same = (a:Matrix4,b:Matrix4) => a.elements.every((x,i)=>Math.abs(x-b.elements[i])<1e-6)
 
-function makeStep(before:Layout,after:Layout,frames:Frames,kind:Kind,id:ModuleId,port:Port,date:string):Step {
+export function makeStep(before:Layout,after:Layout,frames:Frames,kind:Kind,id:ModuleId,port:Port,date:string):Step {
   const poses=solve(before,frames)
   const start=poses.get(id),end=solve(after,frames).get(id)
   const verb=kind==='transfer'?'转至':kind==='depart'?'撤离':kind==='align'?'复位至':'对接'

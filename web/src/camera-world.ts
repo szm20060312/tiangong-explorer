@@ -1,10 +1,10 @@
 import { Box3, Matrix4, Mesh, Object3D, Quaternion, Vector3, type PerspectiveCamera } from 'three'
 import data from './camera-proxies.json' with {type:'json'}
-import { moduleIds, type ModuleId } from './layout.ts'
+import { type ModuleId } from './layout.ts'
 import { foldDelta } from './mechanism.ts'
 
 export type View = {eye:Vector3; aim:Vector3}
-export type Subject = readonly ModuleId[]|null
+export type Subject = readonly string[]|null
 const axes=['x','y','z'] as const
 const unit=()=>new Vector3(1,1,1)
 const up=new Vector3(0,1,0)
@@ -19,7 +19,7 @@ type Proxy={boxes:number[][];points:number[]}
 // a disconnected assembly is rolled. No high-poly raycasts in the render loop.
 class Part {
   node:Object3D
-  id:ModuleId|null
+  id:string|null
   wing:boolean
   bounds=new Box3()
   matrix=new Matrix4()
@@ -34,7 +34,7 @@ class Part {
   radius=0
   fold=0
   changed=false
-  constructor(node:Object3D,id:ModuleId|null,wing:boolean,proxy?:Proxy){
+  constructor(node:Object3D,id:string|null,wing:boolean,proxy?:Proxy){
     this.node=node;this.id=id;this.wing=wing
     if(proxy){
       this.raw=proxy.boxes.map(r=>new Box3(vector(r),vector(r,3)))
@@ -96,23 +96,23 @@ export class CameraWorld {
   private cache=new WeakMap<Object3D,Part>()
   private parts:Part[]=[]
   private hardware?:Object3D
-  private wings=new Map<ModuleId,Object3D>()
+  private wings=new WeakMap<Object3D,Object3D>()
   private socketMeshes=new WeakMap<Object3D,Mesh[]>()
-  update(groups:Record<ModuleId,Object3D>,station:Object3D,radius:number,continuous=true){
+  update(groups:Record<string,Object3D>,station:Object3D,radius:number,continuous=true){
     const previous=this.parts
     this.parts=[]
-    const add=(node:Object3D,id:ModuleId|null,wing=false,proxy?:Proxy)=>{
+    const add=(node:Object3D,id:string|null,wing=false,proxy?:Proxy)=>{
       if(!this.cache.has(node))this.cache.set(node,new Part(node,id,wing,proxy))
       const part=this.cache.get(node)!
       part.update(radius,continuous&&previous.includes(part))
       this.parts.push(part)
     }
-    for(const id of moduleIds){
-      const node=groups[id]
+    for(const [id,node] of Object.entries(groups)){
       if(!node.visible)continue
-      add(node,id,false,data[id].body)
-      const wing=this.wings.get(id)??node.getObjectByName(data[id].arrays)
-      if(wing){this.wings.set(id,wing);add(wing,id,true,data[id].wing)}
+      const template=data[(node.userData.model??id) as ModuleId]
+      add(node,id,false,template.body)
+      const wing=this.wings.get(node)??node.getObjectByName(template.arrays)
+      if(wing){this.wings.set(node,wing);add(wing,id,true,template.wing)}
       let collars=this.socketMeshes.get(node)
       if(!collars){
         collars=[]
@@ -205,7 +205,7 @@ export class CameraWorld {
   // When following a single module, an in-frame point behind another hull
   // doesn't count. Check world bounds first; only nearby occluders need
   // the more expensive module-local test.
-  unobscured(eye:Vector3,point:Vector3,id:ModuleId){
+  unobscured(eye:Vector3,point:Vector3,id:string){
     const n=new Vector3()
     for(const p of this.parts){
       if(p.id===id||hit(eye,point,p.bounds,p.bounds,n)===Infinity)continue

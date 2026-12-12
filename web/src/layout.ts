@@ -111,6 +111,10 @@ export function validateLayout(layout:Layout) {
     members.forEach(m=>seen.add(m))
   }
 }
+export function matingTransform(host:Matrix4,guest:Matrix4,twistDeg:number){
+  return host.clone().multiply(new Matrix4().makeRotationZ(twistDeg*Math.PI/180))
+    .multiply(flip).multiply(guest.clone().invert())
+}
 export function solve(layout: Layout, frames: Frames) {
   validateLayout(layout)
   const result = new Map<ModuleId, Matrix4>()
@@ -121,9 +125,7 @@ export function solve(layout: Layout, frames: Frames) {
   for (const [id, world] of result) for (const link of layout.links) {
     const next = other(link, id)
     if (!next || result.has(next)) continue
-    const relative = frames[link.host].clone()
-      .multiply(new Matrix4().makeRotationZ(link.twistDeg * Math.PI / 180))
-      .multiply(flip).multiply(frames[link.guest].clone().invert())
+    const relative = matingTransform(frames[link.host],frames[link.guest],link.twistDeg)
     result.set(next, world.clone().multiply(owner(link.host) === id ? relative : relative.invert()))
   }
   if (result.size !== layout.present.length) throw new Error('舱段缺少定位根')

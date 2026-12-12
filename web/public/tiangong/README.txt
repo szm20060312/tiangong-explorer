@@ -4,7 +4,8 @@
 作者为 w29572227。模型按 CC BY 4.0 授权。
 This work is based on "tianGong" (https://sketchfab.com/3d-models/tiangong-aca22b1dd6d242c1ae7b88de2f483b77) by w29572227 (https://sketchfab.com/w29572227) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
-桌面版的改动
+交互版的改动
+lite/ 下的模型基于同一套校准资产减面，按电池片拟合太阳翼，保留舱口、标识及分组。detail/ 下按舱船拆分高清外观，两档使用 meshoptimizer 压缩，沿用上述作者和 CC BY 4.0 许可。生成脚本为 web/scripts/build-display-models.mjs。
 本项目使用原作的舱体、来访飞船、太阳翼、材质和表面贴花，调整朝向和比例，将网格按所属舱段或飞船重新分组。教学对接点、历史构型切换、可操作的舱门及教学舱内空间由本项目接入。模型改编按 CC BY 4.0 提供。对接口和内景的局部位置为教学近似。
 三舱长度校准采用天和 16.6 米、问天 17.9 米、梦天 17.88 米，最大舱体直径均为 4.2 米。尺寸依据：
 天和 https://www.cmse.gov.cn/xwzx/zhxw/202105/t20210507_47814.html

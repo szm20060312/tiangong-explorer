@@ -1,0 +1,22 @@
+{
+  "revision": "92f7ee9",
+  "source": "Emulated touch device with controlled frame timestamps",
+  "first": {
+    "quality": "auto",
+    "label": "高清细节已就绪",
+    "simulatedIntervalMs": 16.67,
+    "ratio": 1.5
+  },
+  "reduced": {
+    "quality": "auto",
+    "label": "已自动降低画质",
+    "simulatedIntervalMs": 50,
+    "ratio": 1
+  },
+  "recovered": {
+    "quality": "auto",
+    "label": "高清细节已就绪",
+    "simulatedIntervalMs": 16.67,
+    "ratio": 1.5
+  }
+}

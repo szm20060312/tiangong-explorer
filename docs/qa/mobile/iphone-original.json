@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-12-12T11:19:44.307Z",
+  "device": null,
+  "browser": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+  "gpu": "Apple GPU",
+  "orientation": "portrait",
+  "quality": "high",
+  "width": 440,
+  "height": 355,
+  "pixelRatio": 1.5,
+  "firstFrameMs": 1779,
+  "startupBytes": 67397209,
+  "conditions": {
+    "refreshHz": null,
+    "power": null,
+    "network": null,
+    "cache": null,
+    "revision": null
+  },
+  "assets": [
+    {
+      "path": "/assets/index-D6yElXok.js",
+      "transferBytes": 824757,
+      "decodedBytes": 824457,
+      "durationMs": 25,
+      "startMs": 86
+    },
+    {
+      "path": "/tiangong/presets.json",
+      "transferBytes": 1824,
+      "decodedBytes": 1524,
+      "durationMs": 33,
+      "startMs": 155
+    },
+    {
+      "path": "/tiangong/tiangong-t.glb",
+      "transferBytes": 66555904,
+      "decodedBytes": 66555604,
+      "durationMs": 597,
+      "startMs": 155
+    }
+  ],
+  "runs": [
+    {
+      "frames": 1798,
+      "p95Ms": 19,
+      "draws": 116,
+      "triangles": 3285992,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 1801,
+      "p95Ms": 20,
+      "draws": 116,
+      "triangles": 3285992,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 1801,
+      "p95Ms": 19,
+      "draws": 116,
+      "triangles": 3285992,
+      "geometries": 116,
+      "textures": 13
+    }
+  ],
+  "originalSha256": "f0f79c23270e955663605531d78580260b2310f8dc4539620d4a8b2bcfebb858"
+}

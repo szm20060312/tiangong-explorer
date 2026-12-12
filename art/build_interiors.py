@@ -4,6 +4,8 @@ from math import pi, sin, cos, tau
 import json
 import sys
 import bpy
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from interior_details import furnish
 
 DEST = Path(__file__).resolve().parents[1] / 'web/public/tiangong/interior'
 DEST.mkdir(parents=True, exist_ok=True)
@@ -16,7 +18,9 @@ def make_room(name, length):
     palette = {
         'panel': (.78,.80,.78), 'edge': (.21,.28,.30), 'ivory': (.87,.83,.70),
         'rail': (.55,.36,.12), 'dark': (.035,.065,.08), 'blue': (.13,.36,.57),
-        'liner': (.36,.48,.56), 'lamp': (.88,.95,1), 'signal': (.19,.65,.47),
+        'liner': (.31,.43,.52), 'lamp': (.88,.95,1), 'signal': (.13,.62,.42),
+        'silver': (.5,.58,.64), 'rust': (.69,.05,.025), 'amber': (.95,.36,.047),
+        'display': (.008,.032,.064), 'cyan': (.10,.67,.89), 'cloth': (.24,.34,.44),
     }
     mats = {}
     for key,color in palette.items():
@@ -27,7 +31,25 @@ def make_room(name, length):
         bs.inputs['Base Color'].default_value=(*color,1)
         bs.inputs['Roughness'].default_value=.37 if key in ('rail','dark') else .72
         bs.inputs['Metallic'].default_value=.65 if key in ('rail','edge') else .08
-        if key=='lamp':
+        if key=='silver':bs.inputs['Metallic'].default_value=.52
+        if key=='cloth':
+            bs.inputs['Roughness'].default_value=.97
+            bs.inputs['Sheen Weight'].default_value=.38
+            # Original repeating weave, embedded as a small lossless PNG.
+            image=bpy.data.images.new('Berth weave',width=64,height=64,alpha=False)
+            pixels=[]
+            for y in range(64):
+                for x in range(64):
+                    warp=(x//3+y//3)%2
+                    relief=.78+.18*sin((x if warp else y)*pi/2)+.04*cos((x+y)*pi/4)
+                    pixels.extend([.55*relief,.65*relief,.74*relief,1])
+            image.pixels[:]=pixels
+            image.file_format='PNG'
+            image.pack()
+            tex=mat.node_tree.nodes.new('ShaderNodeTexImage')
+            tex.image=image
+            mat.node_tree.links.new(tex.outputs['Color'],bs.inputs['Base Color'])
+        if key in ('lamp','signal','cyan','amber'):
             bs.inputs['Emission Color'].default_value=(*color,1)
             bs.inputs['Emission Strength'].default_value=.8
         mats[key]=mat
@@ -109,7 +131,24 @@ def make_room(name, length):
             block('Hand rail',(sign*1.29,s+side*.56,.05),(.065,.065,1.45),'blue',.03)
     if name=='Tianhe':
         for s in [3.8,6.8,9.3]:rack(1,s,'console')
-        for s in [3.5,6.0]:
+        # One open berth and one screened berth. The layered fabric, round
+        # window and galley bags reference the National Museum exhibit.
+        block('Open berth back',(-1.59,3.5,0),(.09,1.93,1.80),'ivory',.043)
+        for side in [-1,1]:
+            block('Berth liner',(-1.42,3.5+side*.96,0),(.39,.082,1.92),'ivory',.038)
+            block('Berth edging',(-1.40,3.5,side*.93),(.45,1.96,.083),'silver',.032)
+        block('Sleep pad',(-1.35,3.5,-.77),(.417,1.77,.19),'panel',.076)
+        block('Blue sleeping bag',(-1.338,3.55,-.665),(.42,1.57,.15),'blue',.07)
+        for k in range(10):
+            block('Quilted baffle',(-1.32,3.01+.143*k,-.60),(.357,.147,.076),'blue',.035)
+        block('Fabric head rest',(-1.33,2.89,-.57),(.366,.4,.13),'liner',.059)
+        for k in [-1,1]:
+            block('Sleep restraint',(-1.32,3.58+.41*k,-.552),(.36,.054,.018),'ivory',.007)
+        hoop('Berth window',(-1.503,3.72,.12),.203,.029,'silver',True)
+        tube('Berth window glass',(-1.54,3.72,.12),(-1.506,3.72,.12),.19,'display',48)
+        tube('Grab loop',(-1.42,3.0,.19),(-1.42,3.0,.41),.015,'edge')
+        for height in [.19,.41]:tube('Grab end',(-1.42,3.0,height),(-1.55,3.0,height),.015,'edge')
+        for s in [6.0]:
             block('Crew berth surround',(-1.49,s,0),(.27,1.84,2.02),'edge',.09)
             block('Berth curtain',(-1.32,s,0),(.10,1.65,1.82),'liner',.06)
             for k in range(8):block('Curtain fold',(-1.25,s-.7+k*.2,0),(.05,.035,1.74),'blue',.015)
@@ -118,6 +157,15 @@ def make_room(name, length):
         placard(-1,9.6,.85,'GALLEY / 01')
         block('Food warmer hatch',(-1.26,9.62,.35),(.12,.61,.43),'edge',.05)
         block('Food warmer glass',(-1.18,9.62,.35),(.04,.46,.28),'dark',.04)
+        block('Provision bay',(-1.53,10.61,0),(.14,.64,1.83),'edge',.026)
+        for y,z,w,h in [(10.61,.595,.55,.34),(10.455,.011,.24,.758),(10.61,-.605,.552,.35)]:
+            block('Soft stowage case',(-1.352,y,z),(.24,w,h),'panel',.047)
+            block('Canvas handle',(-1.216,y,z),(.04,.047,h*.49),'blue',.015)
+            block('Inventory tab',(-1.222,y-w*.21,z+h*.30),(.016,.094,.044),'signal',.006)
+        block('Water unit',(-1.35,10.738,.012),(.234,.26,.72),'ivory',.024)
+        block('Water level window',(-1.224,10.72,.028),(.026,.104,.51),'dark',.012)
+        for k in range(9):
+            block('Water level tick',(-1.207,10.749,-.16+k*.046),(.009,.036,.007),'panel')
         # Functional vignettes, positioned for circulation in the teaching model.
         rack(1,1.75,'console');placard(1,1.75,.85,'MED / CARE')
         for k in range(3):
@@ -178,6 +226,7 @@ def make_room(name, length):
             for i in range(12):
                 a=tau*i/12
                 tube('Hatch fixture',(.98*cos(a),length-.18,.98*sin(a)),(.98*cos(a),length-.23,.98*sin(a)),.036,'edge',8)
+    furnish(name,start,length,mats)
     # Join by material to keep the number of draw calls independent of cabinet count.
     for key,mat in mats.items():
         batch=[o for o in bpy.context.scene.objects if o.type=='MESH' and o.data.materials[0]==mat]
@@ -185,8 +234,9 @@ def make_room(name, length):
         bpy.ops.object.select_all(action='DESELECT')
         for o in batch:o.select_set(True)
         bpy.context.view_layer.objects.active=batch[0]
-        bpy.ops.object.join();bpy.context.object.name=name+'_'+key
-    bpy.ops.export_scene.gltf(filepath=str(DEST/(name+'.glb')),export_format='GLB')
+        if len(batch)>1:bpy.ops.object.join()
+        bpy.context.object.name=name+'_'+key
+    bpy.ops.export_scene.gltf(filepath=str(DEST/(name+'.glb')),export_format='GLB',export_image_format='AUTO')
 
 lengths = {'Tianhe': poses['inline']['Wentian']['translation'][1], 'Wentian': 13.6, 'Mengtian': 14.2}
 modules = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else list(lengths)

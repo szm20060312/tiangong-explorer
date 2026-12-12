@@ -1,6 +1,11 @@
 import * as THREE from 'three'
+import './station-panel.css'
+import {builder} from './builder'
+import {historyViewer} from './history'
+import {events} from './missions'
+import {fromV1} from './workspace'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { displayLoader, displayQuality } from './quality'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { bindModuleSelection } from './selection'
 import { assemblyEditor } from './assembly'
@@ -66,12 +71,12 @@ async function start() {
   }
   async function loadStation() {
     const file = new THREE.FileLoader().setResponseType('arraybuffer')
-    const buffer = await file.loadAsync(assets + 'tiangong-t.glb', event => {
+    const buffer = await file.loadAsync(assets + 'lite/tiangong-t.glb', event => {
       const megabytes = (event.loaded / 1_000_000).toFixed(1)
       reportLoading('正在加载三舱模型… 已读取 ' + megabytes + ' MB')
     })
     reportLoading('正在解析三舱模型…')
-    return new GLTFLoader().parseAsync(buffer, assets)
+    return displayLoader().parseAsync(buffer, assets)
   }
   const [gltf, response] = await Promise.all([
     loadStation(),
@@ -108,7 +113,7 @@ async function start() {
   const loads=new Map<CraftId,Promise<void>>()
   function loadCraft(id:CraftId) {
     if(!loads.has(id)) {
-      const task=new GLTFLoader().loadAsync(assets+'visitors/'+craftFiles[id])
+      const task=displayLoader().loadAsync(assets+'lite/visitors/'+craftFiles[id])
         .then(file=>{
           if(id==='Tianzhou5')correctTianzhouHullLighting(file.scene)
           installDockGuides(file.scene,id,frames[`${id}/dock`])
@@ -188,6 +193,7 @@ async function start() {
   }
   const editor=assemblyEditor(findGroup('Station'),groups,frames,controls,canvas,renderLayout,invalidateExterior)
   const interior=interiorViewer(canvas,assets,frames,(inside,resetView)=>{
+    document.querySelector('main')!.classList.toggle('inside',inside)
     invalidateExterior()
     renderer.toneMapping = inside ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping
     controls.enabled=!inside
@@ -209,9 +215,13 @@ async function start() {
     if(active)navigation.inspect()
     else navigation.cut()
   },resetExteriorView)
-  const selection=bindModuleSelection(canvas,camera,groups,editor.select,()=>!locked && !interior.active() && editor.pickingEnabled(),cancelAutoSelection)
+  const station=findGroup('Station')
+  const selection=bindModuleSelection(canvas,camera,groups,editor.select,()=>station.visible && !locked && !interior.active() && editor.pickingEnabled(),cancelAutoSelection)
   const moduleMenu=document.querySelector<HTMLSelectElement>('#module-select')!
   const tools=document.querySelector<HTMLButtonElement>('#tools')!
+  const historyMode=document.querySelector<HTMLButtonElement>('#history-mode')!
+  const buildMode=document.querySelector<HTMLButtonElement>('#build-mode')!
+  const copyLayout=document.querySelector<HTMLButtonElement>('#copy-layout')!
   let savedSelection:ModuleId|null=null
   function commitCraft(change:CraftChange){
     editor.showCraft(change)
@@ -244,7 +254,7 @@ async function start() {
       }
       syncHistoryMenu()
       editor.inside(active)
-      for(const button of [tools,enterButton,moduleMenu])button.disabled=active
+      for(const button of [tools,enterButton,moduleMenu,historyMode,buildMode,copyLayout])button.disabled=active
       syncCraftButtons()
       document.querySelector('main')!.classList.toggle('playing',active)
       navigation.cut()
@@ -319,17 +329,91 @@ async function start() {
     syncHistoryMenu()
     requestPreset(id,historyMenu)
   }
+  const qualityTools=document.querySelector('#quality-tools')!
+  const qualityHome=qualityTools.parentElement!
+  function setMode(mode:'home'|'build'|'history'){
+    const row=mode==='home'?qualityHome:document.querySelector(mode==='history'?'#time-bar':'#build-bar')!
+    row.append(qualityTools)
+    buildMode.setAttribute('aria-pressed',String(mode==='build'))
+    historyMode.setAttribute('aria-pressed',String(mode==='history'))
+    station.visible=mode==='home'
+    invalidateExterior()
+  }
+  function suspendPreview(){
+    pendingCrafts.clear()
+    latestCraft=null
+    interior.returnOutside()
+    inspection.finish()
+    if(tools.getAttribute('aria-expanded')==='true')tools.click()
+    editor.suspend()
+    selection.select(null)
+  }
+  const build=builder(scene,groups,frames,loadCraft,invalidateExterior,camera,controls,canvas,navigation,interior,()=>{
+    suspendPreview()
+    history.leave()
+    setMode('build')
+  })
+  let opening=0
+  async function openBuild(copy=false,source=fromV1(displayedLayout)){
+    if(locked||build.active())return
+    const request=++opening
+    try{
+      copyLayout.disabled=buildMode.disabled=true
+      await build.enter(source,copy,()=>request===opening&&!locked)
+    }catch(error){
+      const output=history.active()?document.getElementById('time-phase')!:status
+      output.textContent='方案载入失败，原构型已保留。'+String(error)
+    }
+    finally{copyLayout.disabled=buildMode.disabled=locked}
+  }
+  function back(){
+    opening++
+    interior.returnOutside()
+    history.leave()
+    build.leave()
+    setMode('home')
+    renderLayout(displayedLayout)
+    resetExteriorView()
+    navigation.cut()
+  }
+  const history=historyViewer(scene,groups,frames,loadCraft,invalidateExterior,navigation,interior,camera,back,
+    layout=>void openBuild(true,layout))
+  let lastHistory=false
+  historyMode.onclick=()=>{
+    opening++
+    if(history.active()){back();return}
+    const returnToT=build.active()&&!lastHistory
+    suspendPreview()
+    build.leave()
+    setMode('history')
+    history.enter(returnToT?events.findIndex(e=>e.time.startsWith('2022-11-03')):undefined)
+    lastHistory=true
+  }
+  let down:THREE.Vector2|undefined
+  canvas.addEventListener('pointerdown',e=>{down=e.isPrimary?new THREE.Vector2(e.clientX,e.clientY):undefined})
+  canvas.addEventListener('pointerup',e=>{
+    if(down&&down.distanceTo(new THREE.Vector2(e.clientX,e.clientY))<6)history.pick(e)
+    down=undefined
+  })
+  buildMode.onclick=()=>{if(build.active())back();else void openBuild(false,history.active()?history.layout():fromV1(displayedLayout))}
+  copyLayout.onclick=()=>void openBuild(true)
+  historyMode.disabled=buildMode.disabled=copyLayout.disabled=false
+  const quality=displayQuality(assets,groups,frames,renderer,camera,resize,invalidateExterior)
   let previous=performance.now()
   renderer.setAnimationLoop((now) => {
     const dt=(now-previous)/1000
     previous=now
     if (interior.active()) {interior.render(renderer,dt);return}
     player.tick(dt)
+    build.tick(dt)
+    history.tick(dt)
     controls.update()
     navigation.update(dt,exteriorDirty)
+    quality.update(now,player.busy()||history.busy()||build.animating(),history.active()?history:build)
     if (exteriorDirty) {
       exteriorDirty = false
       renderer.render(scene, camera)
+      quality.sample(now)
     }
   })
   renderer.render(scene,camera)

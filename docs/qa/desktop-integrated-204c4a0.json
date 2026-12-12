@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-12-12T10:57:55.674Z",
+  "device": "13th Gen Intel(R) Core(TM) i9-13980HX",
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "conditions": {
+    "refreshHz": "160",
+    "power": "381b4222-f694-41f0-9685-ff5bb260df2e",
+    "network": "10 Mbps, 100 ms",
+    "cache": "cold",
+    "revision": "204c4a0"
+  },
+  "assets": [
+    {
+      "path": "/assets/index-DvZzSLBp.css",
+      "transferBytes": 2038,
+      "decodedBytes": 5646,
+      "durationMs": 119.29999999981374,
+      "startMs": 133.20000000018626
+    },
+    {
+      "path": "/assets/index-C7tdif9K.js",
+      "transferBytes": 250330,
+      "decodedBytes": 904048,
+      "durationMs": 320.5,
+      "startMs": 133.20000000018626
+    },
+    {
+      "path": "/tiangong/lite/tiangong-t.glb",
+      "transferBytes": 3342080,
+      "decodedBytes": 3341780,
+      "durationMs": 2823.2999999998137,
+      "startMs": 469.90000000037253
+    },
+    {
+      "path": "/tiangong/presets.json",
+      "transferBytes": 628,
+      "decodedBytes": 1524,
+      "durationMs": 123.6000000005588,
+      "startMs": 470
+    }
+  ],
+  "startupBytes": 3600429,
+  "orientation": "landscape",
+  "quality": "auto",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "width": 1280,
+  "height": 568,
+  "pixelRatio": 1,
+  "firstFrameMs": 3441.800000000745,
+  "runs": [
+    {
+      "frames": 4801,
+      "p95Ms": 6.399999999999636,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 4801,
+      "p95Ms": 6.400000000001455,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 4801,
+      "p95Ms": 6.399999999994179,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    }
+  ],
+  "browserVersion": "158.0.8127.108",
+  "selectAndOrbitMs": 3903.7999999998137,
+  "platform": "Windows_NT 10.0.26300",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13980HX",
+  "profile": "Built static site, desktop headless Chrome, 10 Mbps, 100 ms, cold cache"
+}

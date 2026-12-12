@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Box3, Matrix4, Mesh, Vector3, type Object3D } from 'three'
-import { part, readAsset } from '../scripts/asset-geometry.ts'
+import { part, auditAsset as readAsset } from '../scripts/asset-geometry.ts'
 import { anchorFrames, connect, craftFiles, detach, owner, preset, solve, type ModuleId, type Port } from '../src/layout.ts'
 import { flightGuideFit, guideFit, installDockGuides, setGuideFit } from '../src/docking-guides.ts'
 import { planTransition, sampleStep } from '../src/transition.ts'

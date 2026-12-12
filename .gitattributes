@@ -1,0 +1,7 @@
+# Keep published resources byte-identical on Windows and Linux.
+web/public/** text=auto eol=lf
+*.glb binary
+*.zip binary
+*.png binary
+*.jpg binary
+*.webp binary
