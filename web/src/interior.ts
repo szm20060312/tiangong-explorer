@@ -60,6 +60,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const keys=new Set<string>()
   let generation=0, current:ModuleId|null=null, entering=false, layout:{links:Connection[]}
+  let windowView:((room:T.Object3D,model:string,basis:T.Matrix4,camera:T.PerspectiveCamera)=>void)|undefined
   let custom:LayoutV2|undefined
   const item=(id:string)=>custom?.instances.find(i=>i.id===id)
   const model=(id:string)=>(item(id)?.model??id) as CabinId
@@ -340,6 +341,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   }
   return {
     active:()=>current!==null,
+    setWindow(fn:typeof windowView){windowView=fn},
     showing:()=>!panel.hidden,
     returnOutside() { if(!panel.hidden)leave() },
     enter,
@@ -386,7 +388,12 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
         if(!observe.value&&canPass(selectedPort()))note.value=doorStatus(selectedPort())
       }
       walk(dt);camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
-      camera.updateProjectionMatrix();renderer.render(stage,camera)
+      camera.updateProjectionMatrix()
+      if(current&&windowView){
+        const basis=worlds.get(current)!.clone().multiply(roomBasis[model(current)])
+        for(const id of visibleRooms)if(rooms.has(id))windowView(rooms.get(id)!,model(id),basis,camera)
+      }
+      renderer.render(stage,camera)
     },
   }
 }

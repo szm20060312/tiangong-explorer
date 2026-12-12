@@ -1,4 +1,10 @@
 #mode-tabs {display:flex;gap:.2rem}
+#orbit-open{font-size:.88rem;padding-inline:.5rem;color:#b8dff7}
+@media(max-width:495px){
+  header:has(#mode-tabs) h1{font-size:.96rem;letter-spacing:0}
+  #mode-tabs button,#orbit-open{font-size:.8rem;padding-inline:.3rem}
+  #mode-tabs {margin-left:auto}
+}
 main.inside:is(.building,.history) footer {display:none}
 main.inside #build-bar {display:none}
 main #room-panel {top:.8rem;max-height:calc(100% - 1.6rem);overscroll-behavior:contain}

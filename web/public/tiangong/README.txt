@@ -12,6 +12,8 @@ lite/ 下的模型基于同一套校准资产减面，按电池片拟合太阳�
 问天 https://www.cmse.gov.cn/xwzx/202207/t20220729_50472.html
 梦天 https://www.cmse.gov.cn/fxrw/mengtian/mtjj/202211/t20221106_51275.html
 
+太空环境单独署名见 ../orbit/README.txt，包含 Solar System Scope 贴图、HYG 恒星目录、地球定向数据和计算库许可。
+
 学习素材包
 仓库的“免费学习素材/tiangong-learning-models.zip”用于旧版入门教程。John Morris 在 @johnmorrisdotca/uchusen-rockets 0.39.0 中对原作减面、分件、校准比例、简化太阳翼、烘焙贴图并移除旗帜和机构标志。本项目对该学习包另行组合三舱、调整太阳翼支座并添加教学对接口。学习包内保留改编署名和许可。
 https://github.com/johnmorrisdotca/uchusen-rockets/tree/v0.39.0

@@ -33,7 +33,8 @@ async function start() {
   renderer.toneMappingExposure = 0.78
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0x101721)
-  scene.add(new THREE.HemisphereLight(0xe6f1ff, 0x666870, 1.1))
+  const ambient=new THREE.HemisphereLight(0xe6f1ff, 0x666870, 1.1)
+  scene.add(ambient)
   const sun = new THREE.DirectionalLight(0xfff4dc, 1.6)
   sun.position.set(-12, 18, 22)
   scene.add(sun)
@@ -399,11 +400,34 @@ async function start() {
   copyLayout.onclick=()=>void openBuild(true)
   historyMode.disabled=buildMode.disabled=copyLayout.disabled=false
   const quality=displayQuality(assets,groups,frames,renderer,camera,resize,invalidateExterior)
+  let sky:ReturnType<typeof import('./orbit/environment').environment>|undefined
+  const skyButton=document.querySelector<HTMLButtonElement>('#orbit-open')!
+  async function loadEnvironment(){
+    if(!sky){
+      const {environment}=await import('./orbit/environment')
+      sky??=environment(renderer,scene,sun,ambient,invalidateExterior)
+      interior.setWindow(sky.throughWindow)
+    }
+    return sky
+  }
+  skyButton.disabled=false
+  skyButton.onclick=async()=>{
+    skyButton.disabled=true
+    try{
+      const first=!sky
+      const env=await loadEnvironment()
+      env.toggle()
+      if(first)await env.activate()
+    }catch{skyButton.textContent='重试环境'}
+    finally{skyButton.disabled=false}
+  }
+  for(const b of [buildMode,historyMode,enterButton])b.addEventListener('click',()=>sky?.follow())
   let previous=performance.now()
   renderer.setAnimationLoop((now) => {
     const dt=(now-previous)/1000
     previous=now
-    if (interior.active()) {interior.render(renderer,dt);return}
+    sky?.advance(dt,now)
+    if (interior.active()) {if(sky?.far())sky.follow();interior.render(renderer,dt);return}
     player.tick(dt)
     build.tick(dt)
     history.tick(dt)
@@ -412,7 +436,8 @@ async function start() {
     quality.update(now,player.busy()||history.busy()||build.animating(),history.active()?history:build)
     if (exteriorDirty) {
       exteriorDirty = false
-      renderer.render(scene, build.active()?build.displayCamera():camera)
+      const view=build.active()?build.displayCamera():camera
+      if(!sky?.draw(view))renderer.render(scene,view)
       quality.sample(now)
     }
   })

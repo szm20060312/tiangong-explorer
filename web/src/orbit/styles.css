@@ -1,0 +1,21 @@
+#orbit-panel {left:1rem;right:auto;z-index:7;max-width:calc(100% - 2rem)}
+#orbit-panel input[type=checkbox]{width:17px;min-height:17px;vertical-align:middle;accent-color:var(--active)}
+#orbit-panel label{cursor:pointer}
+#sky-settings[hidden],#sky-clock[hidden],#sky-retry[hidden]{display:none}
+.sky-filters{display:flex;gap:.8rem;flex-wrap:wrap;padding:.4rem 0}
+#sky-data {display:grid;grid-template-columns:1fr auto;gap:.22rem;margin:.4rem 0;font-variant-numeric:tabular-nums}
+#sky-data dt{color:var(--muted)}
+#sky-data dd {margin:0;text-align:right}
+#sky-map {height:auto;width:100%;border-radius:6px;background:#0a1623;aspect-ratio:2}
+#sky-time {color:#9fe2ff;font-variant-numeric:tabular-nums}
+#sky-message {color:#ffd595}
+#viewport.orbital-view #build-markers{display:none}
+#viewport.orbital-view #view {pointer-events:none}
+@media(max-width:840px),(max-height:500px){
+ main #orbit-panel{left:0;right:auto;width:100%;max-width:none;height:55%}
+ main:has(#orbit-panel:not([hidden])) #viewport #view{margin:0;width:100%;height:45%}
+}
+@media(max-height:500px) and (min-width:620px){
+ main #orbit-panel{height:100%;width:18rem;right:0;left:auto}
+ main:has(#orbit-panel:not([hidden])) #viewport #view{margin:0;width:calc(100% - 18rem);height:100%}
+}
