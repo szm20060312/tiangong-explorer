@@ -4,6 +4,8 @@ from math import pi, sin, cos, tau
 import json
 import sys
 import bpy
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from interior_details import furnish
 
 DEST = Path(__file__).resolve().parents[1] / 'web/public/tiangong/interior'
 DEST.mkdir(parents=True, exist_ok=True)
@@ -16,7 +18,9 @@ def make_room(name, length):
     palette = {
         'panel': (.78,.80,.78), 'edge': (.21,.28,.30), 'ivory': (.87,.83,.70),
         'rail': (.55,.36,.12), 'dark': (.035,.065,.08), 'blue': (.13,.36,.57),
-        'liner': (.36,.48,.56), 'lamp': (.88,.95,1), 'signal': (.19,.65,.47),
+        'liner': (.31,.43,.52), 'lamp': (.88,.95,1), 'signal': (.13,.62,.42),
+        'silver': (.5,.58,.64), 'rust': (.69,.05,.025), 'amber': (.95,.36,.047),
+        'display': (.008,.032,.064), 'cyan': (.10,.67,.89), 'cloth': (.24,.34,.44),
     }
     mats = {}
     for key,color in palette.items():
@@ -27,7 +31,25 @@ def make_room(name, length):
         bs.inputs['Base Color'].default_value=(*color,1)
         bs.inputs['Roughness'].default_value=.37 if key in ('rail','dark') else .72
         bs.inputs['Metallic'].default_value=.65 if key in ('rail','edge') else .08
-        if key=='lamp':
+        if key=='silver':bs.inputs['Metallic'].default_value=.52
+        if key=='cloth':
+            bs.inputs['Roughness'].default_value=.97
+            bs.inputs['Sheen Weight'].default_value=.38
+            # Original repeating weave, embedded as a small lossless PNG.
+            image=bpy.data.images.new('Berth weave',width=64,height=64,alpha=False)
+            pixels=[]
+            for y in range(64):
+                for x in range(64):
+                    warp=(x//3+y//3)%2
+                    relief=.78+.18*sin((x if warp else y)*pi/2)+.04*cos((x+y)*pi/4)
+                    pixels.extend([.55*relief,.65*relief,.74*relief,1])
+            image.pixels[:]=pixels
+            image.file_format='PNG'
+            image.pack()
+            tex=mat.node_tree.nodes.new('ShaderNodeTexImage')
+            tex.image=image
+            mat.node_tree.links.new(tex.outputs['Color'],bs.inputs['Base Color'])
+        if key in ('lamp','signal','cyan','amber'):
             bs.inputs['Emission Color'].default_value=(*color,1)
             bs.inputs['Emission Strength'].default_value=.8
         mats[key]=mat
@@ -178,6 +200,7 @@ def make_room(name, length):
             for i in range(12):
                 a=tau*i/12
                 tube('Hatch fixture',(.98*cos(a),length-.18,.98*sin(a)),(.98*cos(a),length-.23,.98*sin(a)),.036,'edge',8)
+    furnish(name,start,length,mats)
     # Join by material to keep the number of draw calls independent of cabinet count.
     for key,mat in mats.items():
         batch=[o for o in bpy.context.scene.objects if o.type=='MESH' and o.data.materials[0]==mat]
@@ -185,8 +208,9 @@ def make_room(name, length):
         bpy.ops.object.select_all(action='DESELECT')
         for o in batch:o.select_set(True)
         bpy.context.view_layer.objects.active=batch[0]
-        bpy.ops.object.join();bpy.context.object.name=name+'_'+key
-    bpy.ops.export_scene.gltf(filepath=str(DEST/(name+'.glb')),export_format='GLB')
+        if len(batch)>1:bpy.ops.object.join()
+        bpy.context.object.name=name+'_'+key
+    bpy.ops.export_scene.gltf(filepath=str(DEST/(name+'.glb')),export_format='GLB',export_image_format='AUTO')
 
 lengths = {'Tianhe': poses['inline']['Wentian']['translation'][1], 'Wentian': 13.6, 'Mengtian': 14.2}
 modules = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else list(lengths)

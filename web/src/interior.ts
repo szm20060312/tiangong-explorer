@@ -14,10 +14,18 @@ const roomBasis = {
 function dispose(room:T.Object3D) {
   const materials=new Set<T.Material>(), geometries=new Set<T.BufferGeometry>()
   room.traverse(o=>{if(o instanceof T.Mesh){
+    if(o instanceof T.InstancedMesh)o.dispose()
     geometries.add(o.geometry)
     for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m)
   }})
-  geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose())
+  geometries.forEach(g=>g.dispose())
+  materials.forEach(m=>{
+    if(m instanceof T.MeshStandardMaterial&&m.map){
+      m.map.dispose()
+      if(typeof ImageBitmap!=='undefined'&&m.map.image instanceof ImageBitmap)m.map.image.close()
+    }
+    m.dispose()
+  })
   room.removeFromParent()
 }
 
@@ -30,13 +38,19 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   const observe=el<HTMLSelectElement>('observation')
   const stage=new T.Scene(), camera=new T.PerspectiveCamera(68,1,.035,100)
   stage.background=new T.Color(0x253039)
-  stage.add(new T.HemisphereLight(0xfffbeb,0xc6d3df,2.1))
-  const light=new T.PointLight(0xfff8e8,8,15)
+  stage.add(new T.HemisphereLight(0xf0f6ff,0xc6d3df,1.42))
+  const key=new T.DirectionalLight(0xfff6df,1.05)
+  key.position.set(.3,1,.5)
+  stage.add(key)
+  const light=new T.PointLight(0xfff8ef,3.2,9)
+  light.position.set(-.28,.47,.06)
   camera.add(light);stage.add(camera)
   const loader=new GLTFLoader()
   const rooms=new Map<ModuleId,T.Object3D>(), pending=new Map<ModuleId,Promise<void>>()
   const doors=new Map<Port,T.Mesh>(), open=new Set<Port>()
   const oppositeLids=new Map<Port,T.Mesh>()
+  const travel=new Map<Port,number>()
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const keys=new Set<string>()
   let generation=0, current:ModuleId|null=null, entering=false, layout:{links:Connection[]}
   let custom:LayoutV2|undefined
@@ -63,13 +77,14 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   function canPass(port:Port) {
     const next=peer(port)
     return !!next && open.has(port) && open.has(next) && rooms.has(owner(next))
+      &&travel.get(port)===1&&travel.get(next)===1
   }
   function doorStatus(port:Port) {
     const other=peer(port)
     if (!other) return '当前端口未连接'
     if (!open.has(port)) return '本侧舱门关闭'
     if (!open.has(other)) return '本侧舱门已打开，对侧舱门关闭'
-    return canPass(port) ? '双侧门已打开，可以穿舱' : '正在载入邻舱'
+    return canPass(port)?'双侧门已打开，可以穿舱':rooms.has(owner(other))?'舱门正在打开':'正在载入邻舱'
   }
   function buildFrames(id:ModuleId,room:T.Object3D) {
     for(const p of ports.filter(p=>owner(p)===id)) {
@@ -83,11 +98,34 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       frame.add(new T.Mesh(new T.ShapeGeometry(shape,48),new T.MeshStandardMaterial({color:0xdadfdc,side:T.DoubleSide})))
       const rim=new T.Mesh(new T.TorusGeometry(.82,.055,10,64),new T.MeshStandardMaterial({color:0x778684,metalness:.35}))
       rim.position.z=-.055;frame.add(rim)
+      const trim=new T.MeshStandardMaterial({color:0x466582,metalness:.28})
+      const alloy=new T.MeshStandardMaterial({color:0xdbdedf,metalness:.32})
+      const gasket=new T.Mesh(new T.TorusGeometry(.775,.016,8,64),trim)
+      gasket.position.z=-.057;frame.add(gasket)
+      const bolts=new T.InstancedMesh(new T.CylinderGeometry(.023,.026,.026,6).rotateX(Math.PI/2),alloy,24)
+      for(let i=0;i<24;i++){
+        const a=i*Math.PI/12
+        bolts.setMatrixAt(i,new T.Matrix4().makeTranslation(.818*Math.cos(a),.818*Math.sin(a),-.111))
+      }
+      frame.add(bolts)
       const lid=new T.Mesh(new T.CircleGeometry(.80,64),new T.MeshStandardMaterial({color:0x99a9ad,side:T.DoubleSide}))
+      const lip=new T.Mesh(new T.TorusGeometry(.655,.038,8,48),alloy)
+      lip.position.z=-.024
+      lid.add(lip)
+      const wheel=new T.Mesh(new T.TorusGeometry(.252,.023,8,48),trim)
+      wheel.position.z=-.12
+      const hub=new T.Mesh(new T.CylinderGeometry(.088,.105,.134,24).rotateX(Math.PI/2),alloy)
+      hub.position.z=-.073
+      lid.add(wheel,hub)
+      for(let i=0;i<3;i++){
+        const handle=new T.Mesh(new T.BoxGeometry(.52,.032,.032),trim)
+        handle.rotation.z=i*Math.PI/3;handle.position.z=-.118;lid.add(handle)
+      }
       // Show the far face while the neighbouring room is closed or loading.
-      const opposite=lid.clone()
+      const opposite=lid.clone(false)
       opposite.position.z=.045;frame.add(opposite);oppositeLids.set(p,opposite)
       lid.position.z=-.045;frame.add(lid);doors.set(p,lid)
+      travel.set(p,0)
       room.add(frame)
     }
   }
@@ -104,8 +142,9 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     visibleRooms.add(current)
     for(const [p,lid] of doors) {
       const paired=peer(p)
-      lid.visible=!open.has(p)
-      oppositeLids.get(p)!.visible=!!paired && open.has(p) && !canPass(p)
+      lid.visible=travel.get(p)!<1
+      oppositeLids.get(p)!.visible=!!paired && open.has(p) && !canPass(p) && !rooms.has(owner(paired))
+      if(paired&&rooms.has(owner(paired))&&owner(p)===current&&open.has(p))visibleRooms.add(owner(paired))
       if(owner(p)===current && paired && canPass(p))visibleRooms.add(owner(paired))
     }
     const inv=worlds.get(current)!.clone().multiply(roomBasis[model(current)]).invert()
@@ -152,7 +191,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   }
   function leave(resetView=false) {
     generation++;entering=false;current=null;drag=null;keys.clear()
-    rooms.forEach(dispose);rooms.clear();pending.clear();doors.clear();oppositeLids.clear()
+    rooms.forEach(dispose);rooms.clear();pending.clear();doors.clear();oppositeLids.clear();travel.clear()
     panel.hidden=true;button('enter').disabled=false
     onMode(false,resetView)
   }
@@ -226,11 +265,20 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       return
     }
     const start=model(current)==='Tianhe'?.82:.0
-    const s=T.MathUtils.clamp(-next.z,start,endWall[model(current)])
+    const cabin=model(current)
+    const s=T.MathUtils.clamp(-next.z,start,endWall[cabin])
     let half=s<1.1 || (model(current)==='Tianhe' && s>12)?1.43:1.04
     if((model(current)==='Wentian' && Math.abs(s-6.3)<.85)||(model(current)==='Tianhe'&&Math.abs(s-9.6)<.85)) half=.77
-    const floor=model(current)==='Mengtian' && s>9.2 ? -.86 : -1.12
+    if(cabin==='Tianhe'&&Math.abs(s-3.8)<.45&&next.x>0)half=.89
+    if(cabin==='Tianhe'&&Math.abs(s-7.85)<.48&&next.x<0)half=.86
+    if(cabin==='Wentian'&&s>12.05)half=.96
+    if(cabin==='Mengtian'&&s>11.32)half=.98
+    const floor=cabin==='Mengtian' && s>9.2 ? -.79 : -1.12
     next.set(T.MathUtils.clamp(next.x,-half,half),T.MathUtils.clamp(next.y,floor,1.12),-s)
+    if((cabin==='Wentian'&&Math.abs(s-12.35)<.24)||(cabin==='Mengtian'&&Math.abs(s-11.65)<.22)){
+      const k=Math.min(1,.995/Math.max(.001,Math.hypot(next.x,next.y)))
+      next.x*=k;next.y*=k
+    }
     for(const p of ports.filter(p=>owner(p)===current)) {
       const frame=coord(p), local=next.clone().applyMatrix4(frame.clone().invert())
       if(Math.hypot(local.x,local.y)<1.0 && local.z>-.15 && !canPass(p)) {
@@ -254,7 +302,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     }
     const item=observations[model(current)][Number(observe.value)]
     camera.position.fromArray(item.position);camera.lookAt(new T.Vector3(...item.target))
-    note.value=item.note
+    note.value=item.evidence+' · '+item.note
     source.href=item.source;source.hidden=false
   }
   window.addEventListener('keydown',e=>{
@@ -313,6 +361,22 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       else refresh()
     },
     render(renderer:T.WebGLRenderer,dt:number) {
+      let changed=false
+      for(const [key,lid] of doors){
+        const start=travel.get(key)!,goal=Number(open.has(key))
+        if(start===goal)continue
+        const delta=Math.min(1,Math.max(0,dt)*2.6)
+        const t=reduced.matches?goal:start<goal?Math.min(1,start+delta):Math.max(0,start-delta)
+        travel.set(key,t)
+        const angle=t*t*(3-2*t)*Math.PI*.5
+        lid.position.set(.805*(1-Math.cos(angle)),0,-.045-.805*Math.sin(angle))
+        lid.rotation.y=-angle
+        changed=true
+      }
+      if(changed){
+        refresh()
+        if(!observe.value&&canPass(selectedPort()))note.value=doorStatus(selectedPort())
+      }
       walk(dt);camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
       camera.updateProjectionMatrix();renderer.render(stage,camera)
     },
