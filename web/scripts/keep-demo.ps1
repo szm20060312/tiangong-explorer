@@ -10,7 +10,7 @@ if(Test-Path -LiteralPath $stage){throw "Already exists: $stage"}
 $work=Join-Path $repo ('.git/tiangong-demos/build-'+$Version)
 New-Item -ItemType Directory -Path $work | Out-Null
 $archive=Join-Path $work 'web.tar'
-git -C $repo archive --format=tar --output=$archive $commit web
+git -C $repo -c core.autocrlf=false archive --format=tar --output=$archive $commit web
 if($LASTEXITCODE){throw 'Archive failed'}
 tar.exe -xf $archive -C $work
 if($LASTEXITCODE){throw 'Extract failed'}

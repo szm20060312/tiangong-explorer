@@ -8,7 +8,7 @@ import {extname,relative,resolve} from 'node:path'
 
 const ip=process.argv[2]
 const allowed=Object.values(networkInterfaces()).flat().some(n=>n.address===ip&&n.family==='IPv4')
-if(!allowed||!/^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(ip))throw Error('请指定本机局域网 IPv4 地址')
+if(!allowed||!/^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\.|^127\.0\.0\.1$/.test(ip))throw Error('请指定本机局域网 IPv4 地址')
 const root=resolve('dist')
 const port=Number(process.env.PREVIEW_PORT??5192)
 if(!Number.isInteger(port)||port<1024||port>65535)throw Error('无效预览端口')
@@ -34,7 +34,9 @@ const compare=process.argv.includes('--compare')
 if(compare){
   await snapshot(resolve('../演示版本/v1.1.0-preview.1/dist'),prefix+'original/')
   const rc=resolve('../演示版本/v2.0.0-rc.2')
-  await snapshot(resolve(rc,'dist'),prefix+'candidate/')
+  await snapshot(process.argv.includes('--current')?root:resolve(rc,'dist'),prefix+'candidate/')
+  const walk=await readFile(new URL('./device-walk.html',import.meta.url))
+  files.set(prefix+'walk/',{data:walk,type:types['.html']})
   const example=await readFile(resolve(rc,'double-wentian.json'))
   files.set(prefix+'double-wentian.json',{data:example,type:types['.json']})
   const landing=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -43,9 +45,10 @@ if(compare){
   h1{font-size:1.4rem}a{color:#b8e5ff;display:block;min-height:44px;font-weight:600}li{margin-bottom:.8rem}</style>
   <h1>中国空间站 · 手机验收</h1>
   <p>连接同一 Wi-Fi，固定刷新率和电源模式。两次均保持竖屏。请在设备型号和测试条件栏填写能确认的项目。</p>
+  <a href="./walk/">只补操作记录 · 已测过帧时可直接进入</a>
   <ol><li><a href="./original/?benchmark=1">测量原高清版</a>首屏模型约 66.6 MB。点“测量本机帧时”，保持前台 90 秒。下载记录并保存为“高清版.json”。</li>
   <li><a href="./candidate/?benchmark=1">测量新版自动画质</a>保持相同条件，重复测量，下载为“新版.json”。</li>
-  <li><a href="./candidate/">验证横竖屏操作 · RC2</a>双指缩放、播放并跳过一次历史事件。返回构型预览，复制 T 字到自由建造。分离问天并接入前向口，再从天和选择前向口，打开两侧门进入问天。</li>
+  <li><a href="./candidate/">验证横竖屏操作</a>双指缩放、播放并跳过一次历史事件。返回构型预览，复制 T 字到自由建造。分离问天并接入前向口，再从天和选择前向口，打开两侧门进入问天。</li>
   <li><a href="./double-wentian.json" download="double-wentian.json">下载电脑导出的双问天方案</a>在新版的自由建造里打开“方案管理 → 导入”。确认有两座问天，第一座接在第二座的自定义接口上。</li></ol>
   <p>测试页不上传结果。请将两份记录及操作情况发回原对话。完成后可关闭本页。</p></html>`
   files.set(prefix,{data:Buffer.from(landing),type:types['.html']})
