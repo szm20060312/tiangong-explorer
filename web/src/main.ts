@@ -405,7 +405,7 @@ async function start() {
     previous=now
     if (interior.active()) {interior.render(renderer,dt);return}
     player.tick(dt)
-    build.tick(now)
+    build.tick(dt)
     history.tick(dt)
     controls.update()
     navigation.update(dt,exteriorDirty)

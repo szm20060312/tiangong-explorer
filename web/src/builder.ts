@@ -65,7 +65,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   let active=false,placing=false,adding=false,busy=false,epoch=0
   let draft:Draft|undefined
   type Stroke=ReturnType<View['stroke']>
-  let motion:{draft:Draft;start:number;nodes:{id:string;end:T.Vector3}[];axis:T.Vector3;
+  let motion:{draft:Draft;elapsed:number;nodes:{id:string;end:T.Vector3}[];axis:T.Vector3;
     host:Stroke;guest:Stroke;distance:number}|undefined
   const handle=new T.Group(),gizmo=new TransformControls(camera,canvas)
   scene.add(handle,gizmo.getHelper())
@@ -222,9 +222,12 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     commit(next)
     report('已锁紧，两侧接口均已占用')
   }
-  function tick(now:number){
-    if(!motion)return
-    const t=Math.min(1,(now-motion.start)/3000)
+  function tick(dt:number){
+    if(!motion||document.hidden)return
+    // As in the history player, show even the shortest (150 ms) contact
+    // phase for at least one frame when a draw or tab switch takes longer.
+    motion.elapsed+=T.MathUtils.clamp(dt,0,.12)
+    const t=Math.min(1,motion.elapsed/3)
     const ease=(lo:number,hi:number)=>T.MathUtils.smoothstep(t,lo,hi)
     const gap=motion.distance*(1-ease(0,.4))
     const stroke=.15*(1-.28*ease(.52,.65)-.72*ease(.66,.86))
@@ -258,7 +261,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     }
     if(distance<.2){commit(next);report('接近路径受阻，已直接显示确认的接合姿态');return}
     view.show(next.layout,item.value)
-    motion={start:performance.now(),draft:next,axis,distance:distance-.15,
+    motion={elapsed:0,draft:next,axis,distance:distance-.15,
       host:view.stroke(next.layout,host),guest:view.stroke(next.layout,guest),
       nodes:[...mobile].map(id=>({id,end:view.objects[id].position.clone()}))}
     freeze(true)

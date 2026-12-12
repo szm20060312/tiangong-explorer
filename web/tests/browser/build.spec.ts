@@ -95,7 +95,18 @@ test('可从自由方案原有通道往返，重复使用同一存档不新增�
   }
 })
 
-test('对接机构依次演示接触至锁紧，切回历史时自由方案保持可恢复',async({page})=>{
+for(const slow of [false,true])test((slow?'低帧率下':'')+'对接机构依次演示接触至锁紧，切回历史时自由方案保持可恢复',async({page})=>{
+  if(slow){
+    await page.addInitScript(()=>{
+      const raf=window.requestAnimationFrame.bind(window)
+      let last=-1,clock=performance.now()
+      window.requestAnimationFrame=cb=>raf(t=>{
+        if(last!==t){clock+=400;last=t}
+        cb(clock)
+      })
+    })
+    await page.reload()
+  }
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.locator('#build-mode').click()
   await select(page,'item','Wentian')
