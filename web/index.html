@@ -231,6 +231,21 @@
         <div class="toolbar"><label for="room-port">舱门</label><select id="room-port"></select><button id="approach">到门前</button></div>
         <div class="toolbar"><button id="door-own">打开本侧舱门</button><button id="door-peer">打开对侧舱门</button><button id="cross" disabled>穿过舱门</button></div>
         <div class="toolbar" aria-label="移动"><button data-move="KeyW">前进</button><button data-move="KeyS">后退</button><button data-move="KeyA">左移</button><button data-move="KeyD">右移</button><button data-move="KeyE">上浮</button><button data-move="KeyQ">下沉</button></div>
+        <details id="cabin-drive"><summary>漂浮控制与扶手</summary>
+          <div class="panel-row"><select id="cabin-mode" aria-label="舱内移动方式"><option value="assist">辅助移动</option><option value="inertia">惯性漂浮</option></select><output id="cabin-speed">0.00 m/s</output></div>
+          <div class="panel-row"><button data-move="KeyZ">左滚 Z</button><button data-move="KeyC">右滚 C</button><button data-move="Space">减速</button></div>
+          <div class="panel-row"><button id="cabin-stop">停止</button><button id="cabin-grip">抓扶手</button><button id="cabin-push">推离</button></div>
+          <p>WASD 平移，Q/E 升降，Z/C 滚转。惯性模式松开仍漂浮，按住空格减速。</p>
+        </details>
+        <details id="cabin-tools"><summary>舱内设备与物品</summary>
+          <div class="panel-row"><select id="cabin-device" aria-label="舱内设备"></select><button id="cabin-toggle">操作设备</button></div>
+          <output id="cabin-tip"></output>
+          <label class="panel-row">主灯亮度<input type="range" min="0" max="100" id="cabin-brightness"></label>
+          <label class="panel-row" id="cabin-training">脚踏阻力<input type="range" min="0" max="100" id="cabin-resistance"></label>
+          <div class="panel-row"><button id="cabin-sound" aria-pressed="false">启用音效</button><button id="cabin-window">舷窗外景</button></div>
+          <output id="cabin-object"></output>
+          <div class="panel-row"><button id="cabin-find">定位水瓶</button><button id="cabin-take">拾取</button><button id="cabin-drop">释放</button><button id="cabin-fix">固定</button></div>
+        </details>
       </div>
       <output id="room-status" aria-live="polite"></output>
     </section>

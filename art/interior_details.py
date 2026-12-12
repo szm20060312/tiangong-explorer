@@ -6,10 +6,11 @@ from mathutils import Vector, Matrix
 
 def furnish(name, start, length, mats):
     batches = defaultdict(lambda: ([], []))
+    motion = ''
 
     # Assemble repeated small parts without one Blender object per fastener.
     def emit(mat, points, faces):
-        verts, polys = batches[mat]
+        verts, polys = batches[mat,motion]
         offset = len(verts)
         verts.extend(points)
         polys.extend(tuple(offset+i for i in f) for f in faces)
@@ -33,6 +34,7 @@ def furnish(name, start, length, mats):
             rod(mat,a,b,r,8)
 
     def panel(side, s, kind):
+        nonlocal motion
         def face(mat, x, v, z, w, h, d=.012):
             box(mat,(side*x,s+v,z),(d,w,h))
         def pin(mat, x, v, z, r, d=.012):
@@ -82,12 +84,14 @@ def furnish(name, start, length, mats):
             for i in range(6):
                 face('lamp',1.326,.202+i*.049,.61,.029,.032)
         if kind=='samples':
+            motion='sample'
             for j in range(3):
                 v=-.27+j*.27
                 face('edge',1.244,v,.405,.21,.235,.015)
                 for k in range(4):
                     for h in range(4):
                         pin('signal' if (h+k+j)%3 else 'amber',1.226,v-.067+k*.045,.33+h*.048,.016)
+        motion=''
         if kind=='glove':
             face('display',1.285,0,.46,.97,.48,.024)
             for k in [-1,1]:
@@ -138,10 +142,12 @@ def furnish(name, start, length, mats):
                 rod('silver',(-1.047,s+v,-.152),(-1.047,s+v,.031),.067,20)
                 rod('blue',(-1.047,s+v,.031),(-1.047,s+v,.048),.07,20)
         if kind=='exercise':
+            motion='pedal'
             for y in [-1,1]:
                 line('blue',[(-1.11,s+y*.21-.063,-.2+y*.12),(-1.12,s+y*.21-.064,-.09+y*.12),
                      (-1.12,s+y*.21+.064,-.09+y*.12),(-1.11,s+y*.21+.064,-.2+y*.12)],.014)
             pin('silver',1.148,0,-.2,.083,.068)
+            motion=''
 
     # Radiused pressure lining along the ceiling and deck edges.
     for sign in [-1,1]:
@@ -179,6 +185,7 @@ def furnish(name, start, length, mats):
                             (1,6.8,'console'),(1,9.3,'console')]:
             panel(side,s,kind)
         for s in [6]:
+            motion='curtain'
             # Padded fabric folds and individual tie-downs.
             for k in range(9):
                 v=s-.72+k*.18
@@ -187,6 +194,7 @@ def furnish(name, start, length, mats):
             for h in [-.67,.67]:
                 box('blue',(-1.18,s,h),(.022,1.61,.051))
                 box('silver',(-1.158,s-.32,h),(.027,.124,.073))
+            motion=''
             rod('ivory',(-1.183,s+.19,.22),(-1.146,s+.19,.22),.242,40)
             rod('display',(-1.145,s+.19,.22),(-1.134,s+.19,.22),.195,40)
         for h in [-.84,-.75,-.66,-.57]:
@@ -237,10 +245,12 @@ def furnish(name, start, length, mats):
         rod('silver',(0,length-.15,0),(0,length-.26,0),.13,24)
         if name=='Wentian':
             for s in [9.5,10.5,11.5]:
+                motion='curtain'+str(int(s))
                 for j in range(5):
                     box('cloth',(-1.375,s-.33+.165*j,-.293),(.076,.158,.94))
                 for z in [-.62,.76]:
                     box('blue',(-1.325,s,z),(.04,.78,.04))
+            motion=''
             for k in range(8):box('edge',(1.475,10.4,-.64+k*.042),(.044,.85,.022))
             line('blue',[(1.47,9.91,-.2),(1.28,9.91,-.2),(1.28,9.91,.25),(1.47,9.91,.25)],.028)
             for side in [-1,1]:
@@ -253,16 +263,18 @@ def furnish(name, start, length, mats):
         else:
             for s in [11,12.4]:
                 for sign in [-1,1]:
+                    motion='platform'
                     for k in range(6):
                         rod('silver',(sign*.532,s-.35+k*.14,-1.113),(sign*.532,s-.35+k*.14,-.927),.033)
                     box('blue',(sign*.31,s,-1.021),(.065,.83,.045))
+                    motion=''
                     box('silver',(sign*1.54,s,0),(.115,1.11,1.57))
                     for h in range(8):
                         box('edge',(sign*1.471,s,-.53+h*.15),(.046,.94,.047))
             for x in [-.57,.57]:
                 box('silver',(x,11.5,-1.23),(.064,4.42,.095))
 
-    for mat,(verts,faces) in batches.items():
+    for (mat,action),(verts,faces) in batches.items():
         geo=bpy.data.meshes.new(name+'_'+mat+'_detail')
         geo.from_pydata(verts,[],faces)
         geo.update()
@@ -272,5 +284,6 @@ def furnish(name, start, length, mats):
                 co=geo.vertices[loop.vertex_index].co
                 uv.data[loop.index].uv=(co.y*3.5,co.z*3.5)
         obj=bpy.data.objects.new(geo.name,geo)
+        if action:obj['actuator']=action
         bpy.context.collection.objects.link(obj)
         geo.materials.append(mats[mat])

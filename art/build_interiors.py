@@ -227,16 +227,41 @@ def make_room(name, length):
                 a=tau*i/12
                 tube('Hatch fixture',(.98*cos(a),length-.18,.98*sin(a)),(.98*cos(a),length-.23,.98*sin(a)),.036,'edge',8)
     furnish(name,start,length,mats)
+    # Preserve pivots for moving devices rather than baking them into wall meshes.
+    from mathutils import Vector
+    moving={
+        'Sleep restraint':'belt','Berth curtain':'curtain','Curtain fold':'curtain',
+        'Soft stowage case':'locker','Canvas handle':'locker','Inventory tab':'locker',
+        'Opposed crank':'pedal','Pedal restraint':'pedal','Payload carrier':'platform',
+        'Restraint lug':'platform','Glove sleeve':'glove','Sample cassette':'sample',
+        'Experiment tray':'sample','Experiment cassette':'materials'
+    }
+    pivots={'pedal':(-1.16,7.85,-.2),'curtain':(-1.25,5.16,0),
+            'curtain9':(-1.4,9.08,0),'curtain10':(-1.4,10.08,0),'curtain11':(-1.4,11.08,0)}
+    parents={}
+    for obj in list(bpy.context.scene.objects):
+        if obj.type!='MESH':continue
+        action=obj.get('actuator',moving.get(obj.name.split('.')[0]))
+        if action=='curtain' and name=='Wentian':action+=str(int(obj.location.y))
+        if not action:continue
+        if action not in parents:
+            pivot=bpy.data.objects.new('Control_'+action,None)
+            pivot['device']=action
+            pivot.location=Vector(pivots.get(action,(0,0,0)))
+            bpy.context.collection.objects.link(pivot)
+            parents[action]=pivot
+        obj.parent=parents[action]
+        obj.location-=obj.parent.location
     # Join by material to keep the number of draw calls independent of cabinet count.
     for key,mat in mats.items():
-        batch=[o for o in bpy.context.scene.objects if o.type=='MESH' and o.data.materials[0]==mat]
+        batch=[o for o in bpy.context.scene.objects if o.type=='MESH' and not o.parent and o.data.materials[0]==mat]
         if not batch:continue
         bpy.ops.object.select_all(action='DESELECT')
         for o in batch:o.select_set(True)
         bpy.context.view_layer.objects.active=batch[0]
         if len(batch)>1:bpy.ops.object.join()
         bpy.context.object.name=name+'_'+key
-    bpy.ops.export_scene.gltf(filepath=str(DEST/(name+'.glb')),export_format='GLB',export_image_format='AUTO')
+    bpy.ops.export_scene.gltf(filepath=str(DEST/(name+'.glb')),export_format='GLB',export_image_format='AUTO',export_extras=True)
 
 lengths = {'Tianhe': poses['inline']['Wentian']['translation'][1], 'Wentian': 13.6, 'Mengtian': 14.2}
 modules = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else list(lengths)

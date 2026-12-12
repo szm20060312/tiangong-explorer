@@ -11,6 +11,12 @@ main #room-panel {top:.8rem;max-height:calc(100% - 1.6rem);overscroll-behavior:c
 .room-head {display:flex;gap:.36rem;align-items:center;justify-content:space-between}
 .room-head button {padding-inline:.55rem;font-size:.86rem;white-space:nowrap}
 .room-head strong {font-size:.92rem;font-weight:600}
+#room-walk details{font-size:.88rem;margin-top:.6rem;border-top:1px solid #425870}
+#room-walk summary{cursor:pointer;padding:.6rem 0;color:#b8e5ff}
+#room-walk details p,#room-walk details output{color:var(--muted);font-size:.82rem}
+#room-walk details input[type=range]{flex:1;min-width:4rem;accent-color:var(--active)}
+#room-walk details select{max-width:100%}
+#room-walk details button{font-size:.84rem}
 #room-panel #room-status {display:block;color:#c8ddeb;margin-top:.5rem;font-size:.9rem}
 #room-panel.collapsed :is(#room-walk,#room-status) {display:none}
 #room-panel #room-walk button {padding-inline:.55rem}

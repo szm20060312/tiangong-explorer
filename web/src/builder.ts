@@ -203,6 +203,15 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     item.disabled=!state().instances.length
     if(state().instances.some(i=>i.id===id))item.value=id
     btn('undo').disabled=!repo.undoable;btn('redo').disabled=!repo.redoable
+    interior.context('build/'+file.id,{
+      read:key=>state().equipment?.[key],
+      write(key,device,value){
+        const current=state()
+        const equipment={...current.equipment,[key]:{...current.equipment?.[key],[device]:value}}
+        repo.commit({...current,equipment})
+        btn('undo').disabled=!repo.undoable;btn('redo').disabled=true
+      }
+    })
     interior.workspace(state(),reset)
     focus()
     if(reset&&item.value)requestAnimationFrame(()=>{if(active)nav.frame(null)})

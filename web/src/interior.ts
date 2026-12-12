@@ -5,6 +5,8 @@ import { parentId as owner, localId, resolveLayout, type LayoutV2, type Connecti
 type ModuleId=string
 type Port=string
 import { observations } from './observations'
+import type {DeviceBridge} from './cabin/devices'
+import type {cabinEquipment} from './cabin/equipment'
 
 const roomBasis = {
   Tianhe:new T.Matrix4().makeRotationX(Math.PI/2),
@@ -45,7 +47,8 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   const observe=el<HTMLSelectElement>('observation')
   const stage=new T.Scene(), camera=new T.PerspectiveCamera(68,1,.035,100)
   stage.background=new T.Color(0x253039)
-  stage.add(new T.HemisphereLight(0xf0f6ff,0xc6d3df,1.42))
+  const ambient=new T.HemisphereLight(0xf0f6ff,0xc6d3df,1.42)
+  stage.add(ambient)
   const key=new T.DirectionalLight(0xfff6df,1.05)
   key.position.set(.3,1,.5)
   stage.add(key)
@@ -59,6 +62,40 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   const travel=new Map<Port,number>()
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const keys=new Set<string>()
+  const velocity=new T.Vector3()
+  const mobility=el<HTMLSelectElement>('cabin-mode')
+  const grip=button('cabin-grip')
+  let attached=false
+  let equipment:ReturnType<typeof cabinEquipment>|undefined,scope='preview',adapter:DeviceBridge|undefined
+  function stop(){
+    velocity.setScalar(0);keys.clear();attached=false
+    grip.textContent='抓扶手';grip.setAttribute('aria-pressed','false')
+  }
+  function push(){
+    if(!current)return
+    const p=camera.position
+    const away=new T.Vector3(-p.x,-p.y,0)
+    if(Math.abs(p.x)<.55&&Math.abs(p.y)<.65&&!attached){
+      note.value='靠近扶手或舱壁再推离';return
+    }
+    stop()
+    mobility.value='inertia'
+    velocity.copy(away.normalize()).multiplyScalar(.75)
+  }
+  button('cabin-stop').onclick=stop
+  button('cabin-push').onclick=push
+  button('cabin-find').onclick=()=>{stop();equipment?.locate()}
+  mobility.onchange=stop
+  grip.onclick=()=>{
+    if(attached){stop();return}
+    const rail=equipment?.nearestRail()
+    if(!rail||rail.distanceTo(camera.position)>1.05){
+      note.value='靠近顶角或底角的蓝色扶手';return
+    }
+    stop();attached=true
+    grip.setAttribute('aria-pressed','true');grip.textContent='松开扶手'
+    note.value='已固定在扶手旁，可环顾或推离'
+  }
   let generation=0, current:ModuleId|null=null, entering=false, layout:{links:Connection[]}
   let windowView:((room:T.Object3D,model:string,basis:T.Matrix4,camera:T.PerspectiveCamera)=>void)|undefined
   let custom:LayoutV2|undefined
@@ -171,14 +208,16 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     const epoch=generation
     const task=loader.loadAsync(assets+'interior/'+model(id)+'.glb').then(file=>{
       if(epoch!==generation) {dispose(file.scene);return}
-      buildFrames(id,file.scene);rooms.set(id,file.scene);stage.add(file.scene)
+      buildFrames(id,file.scene);equipment?.add(file.scene,model(id),id)
+      rooms.set(id,file.scene);stage.add(file.scene)
       refresh()
     }).finally(()=>{if(epoch===generation)pending.delete(id)})
     pending.set(id,task)
     return task
   }
   function switchRoom(id:ModuleId,port?:Port) {
-    current=id;keys.clear()
+    current=id
+    equipment?.enter(id,model(id),label(id))
     portSelect.replaceChildren(...ports.filter(p=>owner(p)===id).map(p=>new Option(portNames[original(p)],p)))
     portSelect.value=port??(model(id)==='Tianhe'?id+'/wentianSide':id+'/dock')
     observe.replaceChildren(new Option('选择观察点',''),
@@ -199,6 +238,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   }
   function leave(resetView=false) {
     generation++;entering=false;current=null;drag=null;keys.clear()
+    stop();equipment?.leave()
     rooms.forEach(dispose);rooms.clear();pending.clear();doors.clear();oppositeLids.clear();travel.clear()
     panel.hidden=true;button('enter').disabled=false
     onMode(false,resetView)
@@ -212,6 +252,14 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     note.value='正在载入'+label(id)+'内景'
     el('room-walk').hidden=true
     try {
+      if(!equipment){
+        const {cabinEquipment}=await import('./cabin/equipment')
+        if(epoch!==generation)return
+        equipment=cabinEquipment(camera,ambient,key,light,note,
+          room=>[...open].some(p=>owner(p)===room))
+        equipment.selectContext(scope,adapter)
+      }
+      stop()
       await load(id)
       if(epoch!==generation)return
       switchRoom(id)
@@ -223,6 +271,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     finally{if(epoch===generation)entering=false}
   }
   function facePort() {
+    stop()
     const p=selectedPort(),frame=coord(p)
     camera.position.set(0,0,-.8).applyMatrix4(frame)
     camera.lookAt(new T.Vector3().setFromMatrixPosition(frame));camera.updateMatrixWorld()
@@ -231,6 +280,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     const p=selectedPort(),n=peer(p)
     if(!current || !n)return
     const id=which==='own'?p:n
+    if(equipment&&!equipment.door(id,!open.has(id)))return
     if(open.has(id)) open.delete(id);else open.add(id)
     refresh()
     note.value=doorStatus(p)
@@ -253,10 +303,12 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     const dest=owner(next)
     const fromWorld=worlds.get(current)!.clone().multiply(roomBasis[model(current)])
     const into=worlds.get(dest)!.clone().multiply(roomBasis[model(dest)]).invert().multiply(fromWorld)
-    camera.quaternion.premultiply(new T.Quaternion().setFromRotationMatrix(into)).normalize()
+    const rotate=new T.Quaternion().setFromRotationMatrix(into)
+    camera.quaternion.premultiply(rotate).normalize()
+    velocity.applyQuaternion(rotate)
     camera.position.applyMatrix4(into)
     const target=coord(next), local=camera.position.clone().applyMatrix4(target.clone().invert())
-    local.z=-.22;camera.position.copy(local.applyMatrix4(target))
+    local.z=-Math.max(.025,Math.abs(local.z));camera.position.copy(local.applyMatrix4(target))
     switchRoom(dest,next);note.value='已进入'+label(dest)
   }
   function move(delta:T.Vector3) {
@@ -269,7 +321,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       if (a.z > 0 || b.z < -1.1 || Math.hypot(b.x,b.y) >= .62) continue
       if (b.z < 0) { old.copy(next); return }
       if (canPass(p)) { old.copy(next); cross(p); return }
-      b.z = -.025
+      b.z = -.15
       old.copy(b.applyMatrix4(frame))
       return
     }
@@ -299,7 +351,11 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   button('enter').onclick=()=>void enter();button('exit').onclick=()=>leave()
   button('approach').onclick=facePort
   button('door-own').onclick=()=>void door('own');button('door-peer').onclick=()=>void door('peer')
-  button('cross').onclick=()=>{if(canPass(selectedPort())){facePort();cross(selectedPort())}}
+  button('cross').onclick=()=>{if(canPass(selectedPort())){
+    facePort()
+    camera.position.set(0,0,-.22).applyMatrix4(coord(selectedPort()))
+    cross(selectedPort())
+  }}
   portSelect.onchange=()=>{refresh();note.value=doorStatus(selectedPort())}
   observe.onchange=()=>{
     if(!current)return
@@ -310,13 +366,15 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       return
     }
     const item=observations[model(current)][Number(observe.value)]
+    stop()
     camera.position.fromArray(item.position);camera.lookAt(new T.Vector3(...item.target))
     note.value=item.evidence+' · '+item.note
     source.href=item.source;source.hidden=false
   }
   window.addEventListener('keydown',e=>{
-    if(!current || e.target instanceof HTMLSelectElement || e.ctrlKey || e.altKey || e.metaKey)return
-    if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'].includes(e.code)){keys.add(e.code);e.preventDefault()}
+    if(!current || e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement || e.ctrlKey || e.altKey || e.metaKey)return
+    if(e.code==='Space'&&e.target instanceof HTMLButtonElement)return
+    if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyZ','KeyC','Space'].includes(e.code)){keys.add(e.code);e.preventDefault()}
   })
   window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear())
   for(const b of panel.querySelectorAll<HTMLButtonElement>('[data-move]')){
@@ -327,7 +385,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   canvas.addEventListener('pointerdown',e=>{if(current && e.isPrimary){drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}})
   canvas.addEventListener('pointermove',e=>{
     if(!current || !drag || drag.id!==e.pointerId)return
-    camera.rotateOnWorldAxis(new T.Vector3(0,1,0),-(e.clientX-drag.x)*.003)
+    camera.rotateY(-(e.clientX-drag.x)*.003)
     camera.rotateX(-(e.clientY-drag.y)*.003)
     drag.x=e.clientX;drag.y=e.clientY
   })
@@ -335,13 +393,45 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   function walk(dt:number) {
     const v=new T.Vector3(Number(keys.has('KeyD'))-Number(keys.has('KeyA')),
       Number(keys.has('KeyE'))-Number(keys.has('KeyQ')),Number(keys.has('KeyS'))-Number(keys.has('KeyW')))
-    if(v.lengthSq()===0)return
-    v.normalize().applyQuaternion(camera.quaternion)
-    for(let t=Math.min(dt,.15);t>0;t-=.02)move(v.clone().multiplyScalar(2*Math.min(t,.02)))
+    const seconds=Math.min(.15,Math.max(0,dt))
+    camera.rotateZ((Number(keys.has('KeyZ'))-Number(keys.has('KeyC')))*seconds*1.25)
+    if(attached)return
+    const assist=mobility.value==='assist'
+    for(let t=seconds;t>0;t-=.015){
+      const h=Math.min(t,.015),thrust=v.clone().normalize().applyQuaternion(camera.quaternion)
+      if(keys.has('Space'))velocity.multiplyScalar(Math.exp(-6*h))
+      else if(assist)velocity.copy(thrust).multiplyScalar(2)
+      else velocity.addScaledVector(thrust,1.1*h).clampLength(0,2.6)
+      if(velocity.lengthSq()<1e-8){velocity.setScalar(0);break}
+      const source=current,prior=camera.position.clone()
+      move(velocity.clone().multiplyScalar(h))
+      if(current!==source)continue
+      const blocked=prior.addScaledVector(velocity,h).sub(camera.position)
+      if(blocked.lengthSq()>1e-12){
+        blocked.normalize()
+        const normalSpeed=velocity.dot(blocked)
+        if(normalSpeed>0)velocity.addScaledVector(blocked,-normalSpeed*(assist?1:1.12))
+      }
+    }
+    el('cabin-speed').textContent=velocity.length().toFixed(2)+' m/s'
   }
   return {
+    context(next:string,connection?:DeviceBridge){
+      scope=next;adapter=connection;equipment?.selectContext(scope,adapter)
+    },
+    updateEquipment(){equipment?.updatePanel()},
     active:()=>current!==null,
     setWindow(fn:typeof windowView){windowView=fn},
+    inspectWindow(){
+      if(!current)return
+      stop()
+      if(model(current)==='Tianhe'){
+        camera.position.set(-.65,.16,-3.74);camera.lookAt(-1.50,.12,-3.72)
+      }else if(model(current)==='Wentian'){
+        camera.position.set(-.65,.43,-10.5);camera.lookAt(-1.36,.43,-10.5)
+      }else{note.value='本舱没有可观测地球的舷窗';return}
+      expand(false)
+    },
     showing:()=>!panel.hidden,
     returnOutside() { if(!panel.hidden)leave() },
     enter,
@@ -393,6 +483,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
         const basis=worlds.get(current)!.clone().multiply(roomBasis[model(current)])
         for(const id of visibleRooms)if(rooms.has(id))windowView(rooms.get(id)!,model(id),basis,camera)
       }
+      equipment?.render(Math.min(.1,dt))
       renderer.render(stage,camera)
     },
   }

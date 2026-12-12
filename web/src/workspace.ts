@@ -1,6 +1,7 @@
 import {Matrix4,Vector3} from 'three'
 import {checkClearance} from './clearance.ts'
 import type {ArmState} from './arms/kinematics.ts'
+import type {CabinStore} from './cabin/devices.ts'
 import {cabinPorts,craftFiles,isCraft,matingTransform,matrix,moduleIds,names,owner,portNames,pose,
   validateLayout,type Frames,type Layout,type ModuleId,type Port,type Pose} from './layout.ts'
 
@@ -10,7 +11,7 @@ export type ModuleTemplate={
 export type PortInstance={id:string;name:string;kind:'added'|'moved';local:Pose}
 export type ModuleInstance={id:string;model:ModuleId;name:string;ports:PortInstance[];wingTilt?:number}
 export type Connection={host:string;guest:string;twistDeg:number}
-export type LayoutV2={schemaVersion:2;instances:ModuleInstance[];roots:Record<string,Pose>;links:Connection[];arm?:ArmState}
+export type LayoutV2={schemaVersion:2;instances:ModuleInstance[];roots:Record<string,Pose>;links:Connection[];arm?:ArmState;equipment?:CabinStore}
 export type SaveFile={version:2;id:string;name:string;updatedAt:string;layout:LayoutV2}
 export const templates=Object.fromEntries(moduleIds.map(model=>[model,{
   model,name:isCraft(model)?model==='Tianzhou5'?'天舟货运飞船':'神舟载人飞船':names[model],
@@ -98,6 +99,13 @@ export function resolveLayout(state:LayoutV2,frames:Frames){
     if(!ids.has(id)||!validPose(root))throw Error('无效的根姿态')
     poses.set(id,matrix(root))
   }
+  if(state.equipment){
+    for(const [id,settings] of Object.entries(state.equipment)){
+      if(!ids.has(id)||!settings||typeof settings!=='object'||Array.isArray(settings)||
+        Object.entries(settings).some(([k,v])=>!validId(k)||(typeof v!=='boolean'&&
+          !(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1))))throw Error('设备设置无效')
+    }
+  }
   for(const link of state.links){
     if(typeof link.host!=='string'||typeof link.guest!=='string'||!Number.isFinite(link.twistDeg))throw Error('连接数据无效')
     const a=parentId(link.host),b=parentId(link.guest)
@@ -153,6 +161,8 @@ export function removePart(state:LayoutV2,id:string,frames:Frames){
   next.instances=next.instances.filter(part=>part.id!==id)
   next.links=next.links.filter(l=>parentId(l.host)!==id&&parentId(l.guest)!==id)
   delete next.roots[id]
+  if(next.equipment)delete next.equipment[id]
+  if(next.arm&&(parentId(next.arm.base)===id||next.arm.grip?.id===id))delete next.arm
   for(const part of next.instances)if(![...members(next,part.id)].some(k=>Object.hasOwn(next.roots,k)))
     next.roots[part.id]=pose(world.get(part.id)!)
   return next

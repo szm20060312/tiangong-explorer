@@ -333,6 +333,7 @@ async function start() {
   const qualityTools=document.querySelector('#quality-tools')!
   const qualityHome=qualityTools.parentElement!
   function setMode(mode:'home'|'build'|'history'){
+    interior.context(mode)
     const row=mode==='home'?qualityHome:document.querySelector(mode==='history'?'#time-bar':'#build-bar')!
     row.append(qualityTools)
     buildMode.setAttribute('aria-pressed',String(mode==='build'))
@@ -417,6 +418,10 @@ async function start() {
     return sky
   }
   skyButton.disabled=false
+  document.getElementById('cabin-window')!.onclick=async()=>{
+    try{const env=await loadEnvironment();await env.activate();if(env.active())interior.inspectWindow()}
+    catch{document.getElementById('room-status')!.textContent='舷窗环境加载失败，可重试'}
+  }
   skyButton.onclick=async()=>{
     skyButton.disabled=true
     try{
