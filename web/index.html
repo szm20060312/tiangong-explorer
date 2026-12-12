@@ -135,6 +135,10 @@
 <body>
   <main>
     <header><h1>中国空间站</h1>
+      <div id="mode-tabs" role="group" aria-label="探索方式">
+        <button id="history-mode" aria-pressed="false" disabled>历史回放</button>
+        <button id="build-mode" aria-pressed="false" disabled>自由建造</button>
+      </div>
       <div id="camera-tools" role="group" aria-label="舱外视角" hidden>
         <button id="camera-move" aria-expanded="false" aria-controls="camera-pad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>移动</button>
         <button id="camera-focus" disabled title="先点选舱段或飞船，再聚焦并跟随它"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="3.4"/></svg>聚焦所选</button>
@@ -196,6 +200,7 @@
         <label for="module-select">舱段</label>
         <select id="module-select" disabled><option value="">未选择</option></select>
         <output id="selection-status" for="module-select" aria-live="polite">点选舱体或太阳翼</output>
+        <button id="copy-layout" disabled>复制到自由建造</button>
         <div id="quality-tools">
           <label for="quality">画质</label>
           <select id="quality" disabled><option value="auto">自动</option><option value="lite">流畅</option><option value="high">高清</option></select>

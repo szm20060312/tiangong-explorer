@@ -109,7 +109,9 @@ export function displayQuality(assets:string,groups:Record<ModuleId,Object3D>,fr
       lastRefresh=-Infinity
     }
   }
-  function update(now:number,locked:boolean){
+  function update(now:number,locked:boolean,workspace:{
+    active():boolean;visible(id:ModuleId):boolean;source():ModuleId|null;updateGeometry():void
+  }){
     if(locked||now-lastRefresh<180)return
     lastRefresh=now
     let high=0,loading=0,failed=0
@@ -123,9 +125,11 @@ export function displayQuality(assets:string,groups:Record<ModuleId,Object3D>,fr
         records.set(id,entry)
       }
       const distance=camera.position.distanceTo(group.getWorldPosition(point))
-      const selected=select.value===id
+      const building=workspace.active()
+      const selected=building?workspace.source()===id:select.value===id
       const near=distance<(selected?65:28)+(entry.active?6:0)
-      const wanted=group.visible&&(menu.value==='high'||(menu.value==='auto'&&!throttled&&near))
+      const visible=building?workspace.visible(id):group.visible
+      const wanted=visible&&(menu.value==='high'||(menu.value==='auto'&&!throttled&&(building?selected:near)))
       if(wanted){
         entry.lastUsed=now
         if(!entry.pending&&!entry.failed&&!entry.high)void fetchDetail(id,entry)
@@ -138,6 +142,7 @@ export function displayQuality(assets:string,groups:Record<ModuleId,Object3D>,fr
         const next=active?entry.high!:entry.lite
         entry.meshes.forEach((mesh,i)=>{mesh.geometry=next[i]})
         entry.active=active
+        if(building)workspace.updateGeometry()
         invalidate()
       }
       if(!wanted&&entry.high&&(menu.value==='lite'||now-entry.lastUsed>20000)){

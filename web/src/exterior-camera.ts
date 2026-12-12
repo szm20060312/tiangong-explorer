@@ -7,7 +7,7 @@ type Options={
   camera:PerspectiveCamera
   controls:OrbitControls
   station:Object3D
-  groups:Record<ModuleId,Object3D>
+  groups:Record<string,Object3D>
   player:{takeCamera():void;action():ModuleId|null;automatic():boolean}
   invalidate():void
   clearInspection():void
@@ -21,11 +21,11 @@ const typing=(node:EventTarget|null)=>node instanceof HTMLElement &&
 export function exteriorCamera({camera,controls,groups,station,player,invalidate,clearInspection}:Options){
   const world=new CameraWorld()
   const toolbar=el('camera-tools'),pad=el('camera-pad'),toggle=el('camera-move')
-  const selected=el<HTMLSelectElement>('module-select')
+  let selected=el<HTMLSelectElement>('module-select')
   const focus=el<HTMLButtonElement>('camera-focus'),info=el('camera-info')
   const keys=new Set<string>(),pointers=new Map<number,string>()
   const directions=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-camera-key]'))
-  let subject:ModuleId|null=null,inside=false,snap=false,lost=false
+  let subject:string|null=null,inside=false,snap=false,lost=false
   let previous:View,tracked:Vector3|null=null
   controls.minDistance=.18
   const read=():View=>({eye:camera.position.clone(),aim:controls.target.clone()})
@@ -52,7 +52,7 @@ export function exteriorCamera({camera,controls,groups,station,player,invalidate
   }
   function sync(){
     focus.disabled=!selected.value || selected.disabled
-    const caption=subject?'跟随 '+names[subject]:'WASD 移动 · Q/E 升降'
+    const caption=subject?'跟随 '+(groups[subject]?.userData.label??names[subject as ModuleId]):'WASD 移动 · Q/E 升降'
     if(info.textContent!==caption)info.textContent=caption
     info.classList.toggle('following',!!subject)
   }
@@ -68,11 +68,12 @@ export function exteriorCamera({camera,controls,groups,station,player,invalidate
     snap=true
     tracked=null
   }
-  function overview(id:ModuleId|null){
+  function overview(id:string|null){
     lost=false
     subject=id
     sync()
     const box=world.bounds(subjects(),!!id)
+    if(box.isEmpty())return
     const aim=box.getCenter(new Vector3())
     function fit(direction:Vector3){
       // Fit the projected corners, including the near side of the box.
@@ -100,7 +101,7 @@ export function exteriorCamera({camera,controls,groups,station,player,invalidate
     apply(shot)
     cut()
   }
-  function frame(id:ModuleId|null){
+  function frame(id:string|null){
     if(!eligible())return
     player.takeCamera()
     clearInspection()
@@ -108,7 +109,7 @@ export function exteriorCamera({camera,controls,groups,station,player,invalidate
     overview(id)
   }
   toggle.onclick=()=>expanded(!!pad.hidden)
-  focus.onclick=()=>frame(selected.value as ModuleId)
+  focus.onclick=()=>frame(selected.value)
   el('camera-home').onclick=()=>frame(null)
 
   window.addEventListener('keydown',e=>{
@@ -167,7 +168,7 @@ export function exteriorCamera({camera,controls,groups,station,player,invalidate
     if(!dirty&&!snap&&!keys.size&&!pointers.size)return
     world.update(groups,station,eyeRadius(camera),!snap)
     const automatic=player.automatic()
-    if(subject&&!groups[subject].visible){
+    if(subject&&!groups[subject]?.visible){
       subject=null
       tracked=null
       lost=true
@@ -177,6 +178,7 @@ export function exteriorCamera({camera,controls,groups,station,player,invalidate
     const action=player.action()
     const target:Subject=action?['Tianhe',action]:automatic?null:subjects()
     const box=world.bounds(target)
+    if(box.isEmpty()){snap=false;return}
     const center=box.getCenter(new Vector3())
     const limit=distanceLimit(box,camera)
     // Reserve the full camera range for automatic establishing shots.
@@ -230,7 +232,10 @@ export function exteriorCamera({camera,controls,groups,station,player,invalidate
 
   toolbar.hidden=false
   return {
-    sync,update,release,cut,
+    sync,update,release,cut,frame,
+    use(next:Record<string,Object3D>,menu:HTMLSelectElement){
+      groups=next;selected=menu;subject=null;lost=false;cut();sync()
+    },
     inspect(){subject=null;sync();cut()},
     inside(active:boolean){
       inside=active;toolbar.hidden=active

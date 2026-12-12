@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { cabinPorts as ports, names, owner, portNames, solve, type Frames, type Layout, type CabinId as ModuleId, type CabinPort as Port } from './layout'
+import { cabinPorts, names, portNames, solve, type Frames, type Layout, type CabinId, type CabinPort } from './layout'
+import { parentId as owner, localId, resolveLayout, type LayoutV2, type Connection } from './workspace'
+type ModuleId=string
+type Port=string
 import { observations } from './observations'
 
 const roomBasis = {
@@ -35,11 +38,18 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   const doors=new Map<Port,T.Mesh>(), open=new Set<Port>()
   const oppositeLids=new Map<Port,T.Mesh>()
   const keys=new Set<string>()
-  let generation=0, current:ModuleId|null=null, entering=false, layout:Layout
-  let worlds:ReturnType<typeof solve>
+  let generation=0, current:ModuleId|null=null, entering=false, layout:{links:Connection[]}
+  let custom:LayoutV2|undefined
+  const item=(id:string)=>custom?.instances.find(i=>i.id===id)
+  const model=(id:string)=>(item(id)?.model??id) as CabinId
+  const label=(id:string)=>item(id)?.name??names[model(id)]
+  const original=(port:string)=>(model(owner(port))+'/'+localId(port)) as CabinPort
+  let ports:string[]=cabinPorts
+  const moved=(p:string)=>item(owner(p))?.ports.some(q=>q.id===localId(p))
+  let worlds:Map<string,T.Matrix4>
   let drag:{id:number;x:number;y:number}|null=null
   const visibleRooms=new Set<ModuleId>()
-  const coord=(port:Port)=>roomBasis[owner(port)].clone().invert().multiply(frames[port])
+  const coord=(port:Port)=>roomBasis[model(owner(port))].clone().invert().multiply(frames[original(port)])
   const endWall = {
     Tianhe: -new T.Vector3().setFromMatrixPosition(coord('Tianhe/forward')).z - camera.near,
     Wentian: 13.6 - .19, Mengtian: 14.2 - .19,
@@ -48,7 +58,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   function peer(port:Port) {
     const edge=layout.links.find(e=>e.host===port || e.guest===port)
     const other=edge && (edge.host===port ? edge.guest : edge.host)
-    return ports.find(p=>p===other) ?? null
+    return moved(port)||!other||moved(other)?null:ports.find(p=>p===other)??null
   }
   function canPass(port:Port) {
     const next=peer(port)
@@ -65,7 +75,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     for(const p of ports.filter(p=>owner(p)===id)) {
       const frame=new T.Group()
       coord(p).decompose(frame.position,frame.quaternion,frame.scale)
-      const side=id==='Tianhe' && p!=='Tianhe/forward'
+      const side=model(id)==='Tianhe' && original(p)!=='Tianhe/forward'
       const w=side?1.44:1.67,h=side?.89:1.44
       const shape=new T.Shape()
       shape.moveTo(-w,-h);shape.lineTo(w,-h);shape.lineTo(w,h);shape.lineTo(-w,h);shape.closePath()
@@ -98,21 +108,21 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       oppositeLids.get(p)!.visible=!!paired && open.has(p) && !canPass(p)
       if(owner(p)===current && paired && canPass(p))visibleRooms.add(owner(paired))
     }
-    const inv=worlds.get(current)!.clone().multiply(roomBasis[current]).invert()
+    const inv=worlds.get(current)!.clone().multiply(roomBasis[model(current)]).invert()
     for(const [id,room] of rooms) {
       room.visible=visibleRooms.has(id) && worlds.has(id)
       if(room.visible) {
-        const relative=inv.clone().multiply(worlds.get(id)!).multiply(roomBasis[id])
+        const relative=inv.clone().multiply(worlds.get(id)!).multiply(roomBasis[model(id)])
         relative.decompose(room.position,room.quaternion,room.scale)
       }
     }
-    el('room-name').textContent=names[current]+' · 教学内景'
+    el('room-name').textContent=label(current)+' · 教学内景'
   }
   async function load(id:ModuleId) {
     if(rooms.has(id))return
     if(pending.has(id))return pending.get(id)
     const epoch=generation
-    const task=loader.loadAsync(assets+'interior/'+id+'.glb').then(file=>{
+    const task=loader.loadAsync(assets+'interior/'+model(id)+'.glb').then(file=>{
       if(epoch!==generation) {dispose(file.scene);return}
       buildFrames(id,file.scene);rooms.set(id,file.scene);stage.add(file.scene)
       refresh()
@@ -122,10 +132,10 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   }
   function switchRoom(id:ModuleId,port?:Port) {
     current=id;keys.clear()
-    portSelect.replaceChildren(...ports.filter(p=>owner(p)===id).map(p=>new Option(portNames[p],p)))
-    portSelect.value=port??(id==='Tianhe'?'Tianhe/wentianSide':id+'/dock')
+    portSelect.replaceChildren(...ports.filter(p=>owner(p)===id).map(p=>new Option(portNames[original(p)],p)))
+    portSelect.value=port??(model(id)==='Tianhe'?id+'/wentianSide':id+'/dock')
     observe.replaceChildren(new Option('选择观察点',''),
-      ...observations[id].map((o,i)=>new Option(o.name,String(i))))
+      ...observations[model(id)].map((o,i)=>new Option(o.name,String(i))))
     el<HTMLAnchorElement>('room-source').hidden=true
     refresh()
     const epoch=generation
@@ -146,21 +156,22 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     panel.hidden=true;button('enter').disabled=false
     onMode(false,resetView)
   }
-  async function enter() {
+  async function enter(id='Tianhe') {
     if(entering || current)return
     entering=true;panel.hidden=false;button('enter').disabled=true
     const epoch=generation
-    el('room-name').textContent=names.Tianhe+' · 载入中'
-    note.value='正在载入天和内景'
+    el('room-name').textContent=label(id)+' · 载入中'
+    note.value='正在载入'+model(id)+'内景'
     el('room-walk').hidden=true
     try {
-      await load('Tianhe')
+      await load(id)
       if(epoch!==generation)return
-      switchRoom('Tianhe')
-      camera.position.set(0,0,-11);camera.lookAt(0,0,-15)
+      switchRoom(id)
+      const start=model(id)==='Tianhe'?11:1.5
+      camera.position.set(0,0,-start);camera.lookAt(0,0,-start-4)
       el('room-walk').hidden=false;onMode(true)
       note.value='拖动环顾，W/S 前后，A/D 横移，Q/E 升降'
-    }catch{if(epoch===generation){el('room-name').textContent=names.Tianhe+' · 加载失败';note.value='内景加载失败，可重试或返回舱外';button('enter').disabled=false}}
+    }catch{if(epoch===generation){el('room-name').textContent=label(id)+' · 加载失败';note.value='内景加载失败，可重试或返回舱外';button('enter').disabled=false}}
     finally{if(epoch===generation)entering=false}
   }
   function facePort() {
@@ -192,13 +203,13 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     const next=peer(port)
     if(!current || !next || !canPass(port))return
     const dest=owner(next)
-    const fromWorld=worlds.get(current)!.clone().multiply(roomBasis[current])
-    const into=worlds.get(dest)!.clone().multiply(roomBasis[dest]).invert().multiply(fromWorld)
+    const fromWorld=worlds.get(current)!.clone().multiply(roomBasis[model(current)])
+    const into=worlds.get(dest)!.clone().multiply(roomBasis[model(dest)]).invert().multiply(fromWorld)
     camera.quaternion.premultiply(new T.Quaternion().setFromRotationMatrix(into)).normalize()
     camera.position.applyMatrix4(into)
     const target=coord(next), local=camera.position.clone().applyMatrix4(target.clone().invert())
     local.z=-.22;camera.position.copy(local.applyMatrix4(target))
-    switchRoom(dest,next);note.value='已进入'+names[dest]
+    switchRoom(dest,next);note.value='已进入'+label(dest)
   }
   function move(delta:T.Vector3) {
     if(!current)return
@@ -214,11 +225,11 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       old.copy(b.applyMatrix4(frame))
       return
     }
-    const start=current==='Tianhe'?.82:.0
-    const s=T.MathUtils.clamp(-next.z,start,endWall[current])
-    let half=s<1.1 || (current==='Tianhe' && s>12)?1.43:1.04
-    if((current==='Wentian' && Math.abs(s-6.3)<.85)||(current==='Tianhe'&&Math.abs(s-9.6)<.85)) half=.77
-    const floor=current==='Mengtian' && s>9.2 ? -.86 : -1.12
+    const start=model(current)==='Tianhe'?.82:.0
+    const s=T.MathUtils.clamp(-next.z,start,endWall[model(current)])
+    let half=s<1.1 || (model(current)==='Tianhe' && s>12)?1.43:1.04
+    if((model(current)==='Wentian' && Math.abs(s-6.3)<.85)||(model(current)==='Tianhe'&&Math.abs(s-9.6)<.85)) half=.77
+    const floor=model(current)==='Mengtian' && s>9.2 ? -.86 : -1.12
     next.set(T.MathUtils.clamp(next.x,-half,half),T.MathUtils.clamp(next.y,floor,1.12),-s)
     for(const p of ports.filter(p=>owner(p)===current)) {
       const frame=coord(p), local=next.clone().applyMatrix4(frame.clone().invert())
@@ -241,7 +252,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       note.value=doorStatus(selectedPort())
       return
     }
-    const item=observations[current][Number(observe.value)]
+    const item=observations[model(current)][Number(observe.value)]
     camera.position.fromArray(item.position);camera.lookAt(new T.Vector3(...item.target))
     note.value=item.note
     source.href=item.source;source.hidden=false
@@ -275,14 +286,30 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     active:()=>current!==null,
     showing:()=>!panel.hidden,
     returnOutside() { if(!panel.hidden)leave() },
-    layout(next:Layout) {
+    enter,
+    workspace(next:LayoutV2,reset=false){
+      if(reset)open.clear()
       const old=layout
-      layout=next;worlds=solve(layout,frames)
+      custom=next
+      layout=next
+      ports=next.instances.flatMap(i=>cabinPorts.filter(p=>owner(p)===i.model).map(p=>i.id+'/'+localId(p)))
+      worlds=resolveLayout(next,frames)
+      for(const p of open){
+        const edge=old?.links.find(l=>l.host===p||l.guest===p)
+        if(!edge||!peer(p)||![edge.host,edge.guest].includes(peer(p)!))open.delete(p)
+      }
+      if(current&&!worlds.has(current))leave(true)
+      else refresh()
+    },
+    layout(next:Layout) {
+      if(custom){open.clear();custom=undefined;ports=cabinPorts}
+      const old=layout
+      layout=next;worlds=solve(next,frames)
       for(const p of open) {
         const edge=old?.links.find(l=>l.host===p||l.guest===p)
-        if(next.presetId || !edge || !next.links.includes(edge))open.delete(p)
+        if(next.presetId || !edge || !next.links.some(l=>l===edge))open.delete(p)
       }
-      if(current && !next.present.includes(current))leave(true)
+      if(current && !worlds.has(current))leave(true)
       else refresh()
     },
     render(renderer:T.WebGLRenderer,dt:number) {

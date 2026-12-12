@@ -1,0 +1,64 @@
+#mode-tabs {display:flex;gap:.2rem}
+#mode-tabs button {font-weight:550;border-color:transparent;background:transparent;color:#c0daed;padding-inline:.65rem}
+#mode-tabs button[aria-pressed=true] {color:var(--active);background:#243b50;border-color:#4f7695}
+#mode-tabs button:hover {background:#233649}
+#mode-tabs button:disabled {opacity:.5}
+header:has(#mode-tabs) {gap:.4rem}
+@media(max-width:1220px){#camera-info:not(.following){display:none}}
+@media(max-width:1020px){
+  header:has(#mode-tabs){flex-wrap:wrap;gap:.28rem;padding-block:.32rem}
+  #camera-tools:not([hidden]) {order:3}
+  header nav {gap:.45rem}
+}
+@media(max-width:760px){
+  header:has(#mode-tabs) nav {display:none}
+  #mode-tabs button{font-size:.9rem;padding-inline:.45rem}
+  #mode-tabs {gap:.1rem}
+}
+#build-bar[hidden],.panel-row[hidden],#build-notice[hidden],.station-panel[hidden],
+main.building footer > .toolbar:not(#build-bar),main.building #playback,main.building #assembly,
+main.inside #build-panel,main.inside #build-notice {display:none}
+#build-bar {font-size:.92rem}
+#build-item,#build-files{min-width:0;max-width:100%}
+#build-save-status {font-size:.83rem;color:var(--muted)}
+.station-panel {
+  position:absolute;z-index:3;right:1rem;top:.85rem;width:min(22rem,calc(100% - 2rem));max-height:calc(100% - 1.7rem);
+  padding:.85rem 1rem 1rem;overflow:auto;overscroll-behavior:contain;scrollbar-color:#536c81 #132030;
+  font-size:.9rem;background:#14202efc;border:1px solid #3b5064;border-radius:12px;
+}
+.panel-title,.panel-row {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.panel-title {justify-content:space-between}
+.panel-title h2 {font-size:1.05rem;line-height:1.3;margin:0}
+.panel-title button {border:0;background:none;color:var(--active)}
+.panel-row {margin:.45rem 0}
+.station-panel fieldset {margin:0;padding:0;border:0;min-width:0}
+.station-panel summary {cursor:pointer;line-height:2.8;font-weight:550;color:#d7ecfb}
+.station-panel details {border-top:1px solid #314557;margin-top:.65rem;padding-top:.18rem}
+.station-panel p {color:#b5cce0;margin:.5rem 0;font-size:.84rem}
+.station-panel select,.station-panel input,.panel-row button {flex:1;min-width:0}
+.panel-row button {white-space:nowrap;padding-inline:.55rem}
+.station-panel input{box-sizing:border-box;font:inherit;color:inherit;background:#0e1824;min-height:42px;padding:.35rem;border:1px solid var(--stroke);border-radius:5px;font-variant-numeric:tabular-nums}
+.panel-row button.primary {background:var(--active);color:#0b2437;border-color:var(--active);font-weight:600}
+.panel-row button.primary:hover {background:#a4daf9}
+.pose-row {display:grid;grid-template-columns:3.6rem repeat(3,minmax(0,1fr));align-items:center;gap:.35rem;margin:.35rem 0;font-size:.81rem;color:#c8deef}
+.pose-row label {display:grid;gap:.16rem}
+.pose-row input {width:100%;padding:.32rem;font-size:.9rem;color:#edf7ff}
+#build-notice:not([hidden]){position:absolute;bottom:.9rem;left:1rem;max-width:min(30rem,calc(100% - 25rem));display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;background:#0e1926f5;padding:.45rem .8rem;border-radius:8px;border:1px solid #38536b;z-index:4;font-size:.9rem}
+#build-notice .panel-row{margin:0}
+main.building:has(#build-panel:not([hidden])):not(.inside) #view{width:calc(100% - 23rem)}
+main.building #camera-pad {bottom:4.5rem}
+@media(max-width:840px), (max-height:500px){
+  main.building:has(#build-panel:not([hidden])):not(.inside) #view {width:100%;height:54%}
+  .station-panel {inset:auto 0 0;width:100%;height:46%;max-height:none;border-radius:12px 12px 0 0;padding:.5rem .85rem}
+  #build-notice:not([hidden]){left:.4rem;bottom:.35rem;max-width:calc(100% - .8rem);font-size:.82rem;gap:.35rem}
+  #viewport:has(#build-panel:not([hidden])) #build-notice:not([hidden]){bottom:47%}
+  #build-bar{font-size:.83rem;gap:.35rem}
+  #build-bar button{padding-inline:.5rem}
+  #build-item{max-width:43%}
+  #build-save-status {max-width:55%}
+}
+@media(max-height:500px) and (min-width:620px){
+  main.building:has(#build-panel:not([hidden])):not(.inside) #view{width:calc(100% - 19rem);height:100%}
+  .station-panel {inset:0 0 0 auto;height:100%;width:19rem}
+  #viewport:has(#build-panel:not([hidden])) #build-notice:not([hidden]){bottom:.25rem;max-width:calc(100% - 20rem)}
+}

@@ -1,0 +1,48 @@
+<div id="build-bar" class="toolbar" hidden>
+  <button id="build-expand" aria-controls="build-panel" aria-expanded="true">建造工具</button>
+  <label for="build-item">已选</label><select id="build-item"></select>
+  <button id="build-undo">撤销</button><button id="build-redo">重做</button>
+  <button id="build-enter">进入舱内</button>
+  <span id="build-save-status" role="status"></span>
+</div>
+<aside id="build-panel" class="station-panel" aria-label="自由建造与拼装" hidden>
+  <div class="panel-title"><h2>自由建造与拼装</h2><button id="build-fold">收起</button></div>
+  <div class="panel-row"><select aria-label="本机方案" id="build-files"></select><button id="build-new">新建空白</button></div>
+  <details id="build-library"><summary>方案管理</summary>
+    <div class="panel-row"><input id="build-name" aria-label="方案名称" maxlength="100"><button id="build-rename">重命名</button></div>
+    <div class="panel-row"><button id="build-copy">复制方案</button><button id="build-export">导出</button><button id="build-import">导入</button><button id="build-remove">删除方案</button></div>
+    <input id="build-file" type="file" accept=".json,application/json" hidden>
+  </details>
+  <div class="panel-row">
+    <select aria-label="舱段库" id="build-kind"><option value="Tianhe">天和核心舱</option><option value="Wentian">问天实验舱</option><option value="Mengtian">梦天实验舱</option><option value="Shenzhou15">神舟载人飞船</option><option value="Tianzhou5">天舟货运飞船</option></select>
+    <button id="build-add" class="primary">添加舱段</button>
+  </div>
+  <fieldset id="build-edit">
+    <div class="panel-row"><button id="build-clone">复制舱段</button><button id="build-delete">移除舱段</button></div>
+    <details open><summary>位置与旋转</summary>
+      <div id="build-pose"></div>
+      <div class="panel-row"><button id="build-move">预览移动</button><button id="build-drag" aria-pressed="false">轴拖动</button></div>
+    </details>
+    <details open><summary>对接与分离</summary>
+      <label class="panel-row">本舱口<select id="build-own"></select></label>
+      <label class="panel-row">目标口<select id="build-target"></select></label>
+      <label class="panel-row">滚转角<select id="build-roll"><option value="auto">自动对齐</option><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="-90">−90°</option></select></label>
+      <div class="panel-row"><button id="build-join">预览对接</button><button id="build-split">分离</button></div>
+    </details>
+    <details id="build-ports"><summary>编辑对接口</summary>
+      <div class="panel-row"><button id="build-place" aria-pressed="false">点舱壁增设</button><button id="build-custom">新增侧口</button></div>
+      <p id="build-port-note"></p>
+      <div id="build-local"></div>
+      <div class="panel-row"><button id="build-apply">预览接口</button><button id="build-reset">恢复默认</button></div>
+      <p>新增和移位的接口仅供舱外装配。恢复原位后，原有通道可重新启用。</p>
+    </details>
+  </fieldset>
+</aside>
+<div id="build-notice" hidden>
+  <output id="build-status" role="status"></output>
+  <div id="build-actions" class="panel-row" hidden>
+    <button class="primary" id="build-accept">确认</button>
+    <button id="build-cancel">取消</button>
+  </div>
+  <button id="build-skip" hidden>跳过对接</button>
+</div>

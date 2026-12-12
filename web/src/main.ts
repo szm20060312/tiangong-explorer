@@ -1,4 +1,7 @@
 import * as THREE from 'three'
+import './station-panel.css'
+import {builder} from './builder'
+import {fromV1} from './workspace'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { displayLoader, displayQuality } from './quality'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
@@ -188,6 +191,7 @@ async function start() {
   }
   const editor=assemblyEditor(findGroup('Station'),groups,frames,controls,canvas,renderLayout,invalidateExterior)
   const interior=interiorViewer(canvas,assets,frames,(inside,resetView)=>{
+    document.querySelector('main')!.classList.toggle('inside',inside)
     invalidateExterior()
     renderer.toneMapping = inside ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping
     controls.enabled=!inside
@@ -209,9 +213,13 @@ async function start() {
     if(active)navigation.inspect()
     else navigation.cut()
   },resetExteriorView)
-  const selection=bindModuleSelection(canvas,camera,groups,editor.select,()=>!locked && !interior.active() && editor.pickingEnabled(),cancelAutoSelection)
+  const station=findGroup('Station')
+  const selection=bindModuleSelection(canvas,camera,groups,editor.select,()=>station.visible && !locked && !interior.active() && editor.pickingEnabled(),cancelAutoSelection)
   const moduleMenu=document.querySelector<HTMLSelectElement>('#module-select')!
   const tools=document.querySelector<HTMLButtonElement>('#tools')!
+  const historyMode=document.querySelector<HTMLButtonElement>('#history-mode')!
+  const buildMode=document.querySelector<HTMLButtonElement>('#build-mode')!
+  const copyLayout=document.querySelector<HTMLButtonElement>('#copy-layout')!
   let savedSelection:ModuleId|null=null
   function commitCraft(change:CraftChange){
     editor.showCraft(change)
@@ -244,7 +252,7 @@ async function start() {
       }
       syncHistoryMenu()
       editor.inside(active)
-      for(const button of [tools,enterButton,moduleMenu])button.disabled=active
+      for(const button of [tools,enterButton,moduleMenu,historyMode,buildMode,copyLayout])button.disabled=active
       syncCraftButtons()
       document.querySelector('main')!.classList.toggle('playing',active)
       navigation.cut()
@@ -319,6 +327,41 @@ async function start() {
     syncHistoryMenu()
     requestPreset(id,historyMenu)
   }
+  function setMode(building:boolean){
+    buildMode.setAttribute('aria-pressed',String(building))
+    historyMode.setAttribute('aria-pressed',String(!building))
+    station.visible=!building
+    invalidateExterior()
+  }
+  const build=builder(scene,groups,frames,loadCraft,invalidateExterior,camera,controls,canvas,navigation,interior,()=>{
+    pendingCrafts.clear()
+    latestCraft=null
+    interior.returnOutside()
+    inspection.finish()
+    if(tools.getAttribute('aria-expanded')==='true')tools.click()
+    editor.suspend()
+    selection.select(null)
+    setMode(true)
+  })
+  async function openBuild(copy=false){
+    if(locked||build.active())return
+    try{
+      copyLayout.disabled=buildMode.disabled=true
+      await build.enter(fromV1(displayedLayout),copy)
+    }catch(error){status.textContent='方案载入失败，原构型已保留。'+String(error)}
+    finally{copyLayout.disabled=buildMode.disabled=locked}
+  }
+  historyMode.onclick=()=>{
+    interior.returnOutside()
+    build.leave()
+    setMode(false)
+    renderLayout(displayedLayout)
+    resetExteriorView()
+    navigation.cut()
+  }
+  buildMode.onclick=()=>void openBuild()
+  copyLayout.onclick=()=>void openBuild(true)
+  historyMode.disabled=buildMode.disabled=copyLayout.disabled=false
   const quality=displayQuality(assets,groups,frames,renderer,camera,resize,invalidateExterior)
   let previous=performance.now()
   renderer.setAnimationLoop((now) => {
@@ -326,9 +369,10 @@ async function start() {
     previous=now
     if (interior.active()) {interior.render(renderer,dt);return}
     player.tick(dt)
+    build.tick(now)
     controls.update()
     navigation.update(dt,exteriorDirty)
-    quality.update(now,player.busy())
+    quality.update(now,player.busy(),build)
     if (exteriorDirty) {
       exteriorDirty = false
       renderer.render(scene, camera)
