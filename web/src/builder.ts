@@ -4,7 +4,7 @@ import type {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import panelHTML from './build-panel.html?raw'
 import {plans} from './saves'
 import {instanceView} from './instance-view'
-import {addPart,editPort,emptyLayout,instance,join,localId,members,movePart,parentId,peer,portFrame,portList,
+import {addPart,checkClearance,editPort,emptyLayout,instance,join,localId,members,movePart,parentId,peer,portFrame,portList,
   readSave,removePart,resolveLayout,split,templates,verified,type LayoutV2,type ModuleInstance,type PortInstance} from './workspace'
 import {pose,type ModuleId} from './layout'
 import type {exteriorCamera} from './exterior-camera'
@@ -64,7 +64,9 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   const selected=()=>instance(state(),item.value)
   let active=false,placing=false,adding=false,busy=false,epoch=0
   let draft:Draft|undefined
-  let motion:{draft:Draft;start:number;nodes:{id:string;end:T.Vector3}[];axis:T.Vector3}|undefined
+  type Stroke=ReturnType<View['stroke']>
+  let motion:{draft:Draft;start:number;nodes:{id:string;end:T.Vector3}[];axis:T.Vector3;
+    host:Stroke;guest:Stroke;distance:number}|undefined
   const handle=new T.Group(),gizmo=new TransformControls(camera,canvas)
   scene.add(handle,gizmo.getHelper())
   gizmo.setSize(.75)
@@ -154,13 +156,13 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     panel.inert=value
     bar.inert=value
   }
-  async function change(layout:LayoutV2,action:()=>void){
+  async function change(layout:LayoutV2,action:()=>void,valid=()=>true){
     const request=++epoch
     freeze(true)
     try{
       verified(layout,frames)
       await view.prepare(layout)
-      if(request!==epoch)return
+      if(request!==epoch||!valid())return
       action()
       if(!active){
         onEnter()
@@ -175,18 +177,21 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
       if(request===epoch)freeze(false)
     }
   }
-  async function enter(source:LayoutV2,copy=false){
+  async function enter(source:LayoutV2,copy=false,valid=()=>true){
     if(busy)return
     await repo.ready
+    if(!valid())return
     const current=repo.current
-    if(current&&!copy)await change(current.layout,()=>repo.open(current.id))
-    else await change(source,()=>repo.create('空间站方案 '+(repo.files.size+1),source))
+    if(current&&!copy)await change(current.layout,()=>repo.open(current.id),valid)
+    else await change(source,()=>repo.create('空间站方案 '+(repo.files.size+1),source),valid)
   }
   function leave(){
     epoch++
     freeze(false)
     if(!active)return
     active=false
+    motion?.host.release()
+    motion?.guest.release()
     motion=undefined
     controls.enabled=true
     gizmo.detach();clear();view.clear()
@@ -210,6 +215,8 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   function finish(){
     if(!motion)return
     const next=motion.draft
+    motion.host.release()
+    motion.guest.release()
     motion=undefined
     freeze(false)
     commit(next)
@@ -218,8 +225,13 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   function tick(now:number){
     if(!motion)return
     const t=Math.min(1,(now-motion.start)/3000)
-    const stroke=t<.4?1.1*(1-t/.4)**2:t<.66?.048*Math.sin(Math.PI*(t-.4)/.26):0
-    for(const {id,end} of motion.nodes)view.objects[id].position.copy(end).addScaledVector(motion.axis,stroke)
+    const ease=(lo:number,hi:number)=>T.MathUtils.smoothstep(t,lo,hi)
+    const gap=motion.distance*(1-ease(0,.4))
+    const stroke=.15*(1-.28*ease(.52,.65)-.72*ease(.66,.86))
+    const caught=ease(.45,.52),locked=ease(.85,.97)
+    for(const {id,end} of motion.nodes)view.objects[id].position.copy(end).addScaledVector(motion.axis,gap+stroke)
+    motion.guest.apply(new T.Matrix4().makeTranslation(0,0,stroke),caught,locked)
+    motion.host.apply(new T.Matrix4(),caught,locked)
     const phase=t<.4?'接近':t<.45?'接触':t<.52?'捕获':t<.66?'缓冲':t<.85?'收拢':'锁紧'
     if(msg.textContent!==phase)report(phase)
     invalidate()
@@ -234,11 +246,21 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     const world=resolveLayout(next.layout,frames)
     const mobile=members(state(),parentId(guest))
     const axis=new T.Vector3(0,0,1).transformDirection(world.get(parentId(host))!.clone().multiply(portFrame(state(),host,frames)))
-    for(const id of mobile){
-      const obj=view.objects[id]
-      world.get(id)!.decompose(obj.position,obj.quaternion,obj.scale)
+    const positions=new Map(world)
+    let distance=0
+    for(let i=1;i<=24;i++){
+      const d=i*.05
+      for(const id of mobile){
+        const m=world.get(id)!
+        positions.set(id,m.clone().setPosition(new T.Vector3().setFromMatrixPosition(m).addScaledVector(axis,d)))
+      }
+      try{checkClearance(next.layout,positions);distance=d}catch{break}
     }
-    motion={start:performance.now(),draft:next,axis,nodes:[...mobile].map(id=>({id,end:view.objects[id].position.clone()}))}
+    if(distance<.2){commit(next);report('接近路径受阻，已直接显示确认的接合姿态');return}
+    view.show(next.layout,item.value)
+    motion={start:performance.now(),draft:next,axis,distance:distance-.15,
+      host:view.stroke(next.layout,host),guest:view.stroke(next.layout,guest),
+      nodes:[...mobile].map(id=>({id,end:view.objects[id].position.clone()}))}
     freeze(true)
     report('接近')
   }
@@ -246,7 +268,10 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     clear()
     const p=selected()
     const defaultSide=new T.Matrix4().makeTranslation(p.model==='Wentian'?-3.5:p.model==='Mengtian'?3.5:0,
-      p.model==='Tianhe'?6:0,2.65)
+      p.model==='Tianhe'?6:p.model==='Tianzhou5'?-4:p.model==='Shenzhou15'?4:0,2.65)
+    if(p.model==='Shenzhou14'||p.model==='Shenzhou15'||p.model==='Tianzhou5'){
+      defaultSide.makeRotationY(Math.PI/2).setPosition(2.05,p.model==='Shenzhou15'?4:p.model==='Tianzhou5'?-4:0,p.model==='Shenzhou14'?4:0)
+    }
     adding=true
     local.set(at??defaultSide)
     btn('apply').disabled=false

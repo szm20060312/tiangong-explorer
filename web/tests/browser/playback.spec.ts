@@ -166,7 +166,7 @@ test('开启减少动态效果可结束播放，保留日期、模拟标注及�
   await expect(page.locator('#playback')).toBeHidden()
   await expect(page.locator('#motion-summary')).toContainText('模拟变换')
   await choose(page,'tee')
-  await page.locator('summary').click()
+  await page.locator('#motion-summary summary').click()
   await expect(page.locator('#motion-summary li')).toHaveCount(3)
   await expect(page.locator('#motion-summary')).toContainText('2022-11-01 · 梦天实验舱对接前向端口')
 })

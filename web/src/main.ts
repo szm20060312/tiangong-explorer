@@ -329,7 +329,11 @@ async function start() {
     syncHistoryMenu()
     requestPreset(id,historyMenu)
   }
+  const qualityTools=document.querySelector('#quality-tools')!
+  const qualityHome=qualityTools.parentElement!
   function setMode(mode:'home'|'build'|'history'){
+    const row=mode==='home'?qualityHome:document.querySelector(mode==='history'?'#time-bar':'#build-bar')!
+    row.append(qualityTools)
     buildMode.setAttribute('aria-pressed',String(mode==='build'))
     historyMode.setAttribute('aria-pressed',String(mode==='history'))
     station.visible=mode==='home'
@@ -349,15 +353,21 @@ async function start() {
     history.leave()
     setMode('build')
   })
+  let opening=0
   async function openBuild(copy=false,source=fromV1(displayedLayout)){
     if(locked||build.active())return
+    const request=++opening
     try{
       copyLayout.disabled=buildMode.disabled=true
-      await build.enter(source,copy)
-    }catch(error){status.textContent='方案载入失败，原构型已保留。'+String(error)}
+      await build.enter(source,copy,()=>request===opening&&!locked)
+    }catch(error){
+      const output=history.active()?document.getElementById('time-phase')!:status
+      output.textContent='方案载入失败，原构型已保留。'+String(error)
+    }
     finally{copyLayout.disabled=buildMode.disabled=locked}
   }
   function back(){
+    opening++
     interior.returnOutside()
     history.leave()
     build.leave()
@@ -370,6 +380,7 @@ async function start() {
     layout=>void openBuild(true,layout))
   let lastHistory=false
   historyMode.onclick=()=>{
+    opening++
     if(history.active()){back();return}
     const returnToT=build.active()&&!lastHistory
     suspendPreview()
@@ -384,7 +395,7 @@ async function start() {
     if(down&&down.distanceTo(new THREE.Vector2(e.clientX,e.clientY))<6)history.pick(e)
     down=undefined
   })
-  buildMode.onclick=()=>{if(build.active())back();else void openBuild()}
+  buildMode.onclick=()=>{if(build.active())back();else void openBuild(false,history.active()?history.layout():fromV1(displayedLayout))}
   copyLayout.onclick=()=>void openBuild(true)
   historyMode.disabled=buildMode.disabled=copyLayout.disabled=false
   const quality=displayQuality(assets,groups,frames,renderer,camera,resize,invalidateExterior)

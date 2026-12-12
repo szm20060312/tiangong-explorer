@@ -2,6 +2,8 @@
 #time-bar[hidden],main.history footer > :not(#time-bar),main.inside #time-panel,main.inside #time-bar{display:none}
 #time-bar {font-size:.89rem}
 #time-range {flex:1;min-width:8rem;accent-color:#a5d7ff;cursor:pointer}
+#time-bar #quality-tools,#build-bar #quality-tools {width:auto}
+#time-bar #quality-status,#build-bar #quality-status {font-size:.8rem}
 #time-phase {color:var(--active);font-variant-numeric:tabular-nums}
 #time-panel h3 {font-size:1rem;margin:1.2rem 0 .45rem}
 #time-panel #time-title {margin-top:.2rem;font-size:1.15rem}
@@ -67,6 +69,9 @@ main.building #camera-pad {bottom:4.5rem}
   #time-bar .panel-row {order:-1;width:100%;margin:0}
   #time-bar button {padding-inline:.4rem}
   #time-bar #time-speed {min-width:4.3rem}
+  #time-bar #quality-tools label,#build-bar #quality-tools label {display:none}
+  #time-bar #quality-status:not(:has(+ button:not([hidden]))),#build-bar #quality-status:not(:has(+ button:not([hidden]))) {display:none}
+  #time-bar #quality-tools:has(#quality-retry:not([hidden])),#build-bar #quality-tools:has(#quality-retry:not([hidden])) {width:100%}
   .station-panel {inset:auto 0 0;width:100%;height:46%;max-height:none;border-radius:12px 12px 0 0;padding:.5rem .85rem}
   #build-notice:not([hidden]){left:.4rem;bottom:.35rem;max-width:calc(100% - .8rem);font-size:.82rem;gap:.35rem}
   #viewport:has(#build-panel:not([hidden])) #build-notice:not([hidden]){bottom:47%}

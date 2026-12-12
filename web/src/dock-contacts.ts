@@ -101,7 +101,7 @@ function setLocks(mesh:T.InstancedMesh,l:number){
 
 // A preview is at rest. Only the clamp matrices change on its clone
 // and on its stationary peer; cancelling restores the peer's released state.
-export function previewClamps(module:T.Object3D,port:Port,engaged:boolean){
+export function previewClamps(module:T.Object3D,port:string,engaged:boolean){
   const socket=module.getObjectByName('DockSocket:'+port)
   if(!socket)return
   setCatches(socket.getObjectByName('CaptureClaws') as T.InstancedMesh,Number(engaged))
@@ -145,7 +145,7 @@ function dampers(){
 
 // Cloned instances share the static annuli. Each animation owns its rods
 // so a capture stroke cannot deform another ship's mesh.
-export function instanceStroke(module:T.Object3D,port:Port){
+export function instanceStroke(module:T.Object3D,port:string){
   const socket=module.getObjectByName('DockSocket:'+port)!
   const carrier=socket.getObjectByName('CaptureFace')!.parent!
   const catches=socket.getObjectByName('CaptureClaws') as T.InstancedMesh

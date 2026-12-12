@@ -94,3 +94,42 @@ test('可从自由方案原有通道往返，重复使用同一存档不新增�
     await expect(page.locator('#build-item option')).toHaveCount(3)
   }
 })
+
+test('对接机构依次演示接触至锁紧，切回历史时自由方案保持可恢复',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.locator('#build-mode').click()
+  await select(page,'item','Wentian')
+  await confirm(page,'split')
+  await select(page,'target','Tianhe/forward')
+  const phases=await page.evaluateHandle(()=>{
+    const log:string[]=[]
+    const status=document.querySelector('#build-status')!
+    new MutationObserver(()=>log.push(status.textContent!)).observe(status,{childList:true})
+    return log
+  })
+  await confirm(page,'join')
+  await expect(page.locator('#build-status')).toContainText('已锁紧')
+  const actual=(await phases.jsonValue()).filter(v=>['接触','捕获','缓冲','收拢','锁紧'].includes(v))
+  expect(actual).toEqual(['接触','捕获','缓冲','收拢','锁紧'])
+  await page.locator('#history-mode').click()
+  await expect(page.locator('#time-title')).toContainText('梦天')
+  await page.locator('#build-mode').click()
+  await select(page,'item','Tianhe')
+  await select(page,'own','Tianhe/forward')
+  await expect(page.locator('#build-own option:checked')).toContainText('问天')
+})
+
+test('多次重开自由构型后几何与纹理计数稳定',async({page})=>{
+  await page.goto('./?benchmark=1')
+  await page.locator('#quality').selectOption('lite')
+  const cycle=async()=>{
+    await page.locator('#build-mode').click()
+    await expect(page.locator('#build-bar')).toBeVisible()
+    await page.locator('#build-mode').click()
+    await expect(page.locator('#build-bar')).toBeHidden()
+    await page.getByRole('button',{name:'记录资源计数'}).click()
+    return page.locator('#resource-count').innerText()
+  }
+  const start=await cycle()
+  for(let i=0;i<6;i++)expect(await cycle()).toEqual(start)
+})

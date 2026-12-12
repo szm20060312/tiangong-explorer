@@ -227,7 +227,7 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
       document.querySelector('main')!.classList.remove('history')
       nav.use(groups,document.querySelector<HTMLSelectElement>('#module-select')!)
     },
-    tick,busy,active:()=>active,source:()=>state().instances.find(i=>i.id===item.value)?.model??null,
+    tick,busy,layout:state,active:()=>active,source:()=>state().instances.find(i=>i.id===item.value)?.model??null,
     visible:(model:ModuleId)=>state().instances.some(p=>p.model===model),
     updateGeometry:view.updateGeometry,
     pick(e:PointerEvent){

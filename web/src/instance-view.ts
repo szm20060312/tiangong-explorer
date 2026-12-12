@@ -1,15 +1,13 @@
 import * as T from 'three'
 import {isCraft,type CraftId,type Frames,type ModuleId,type Port} from './layout.ts'
-import {previewClamps} from './dock-contacts.ts'
+import {previewClamps,instanceStroke} from './dock-contacts.ts'
 import {setGuideFit} from './docking-guides.ts'
 import {surfaces} from './quality.ts'
 import {parentId,peer,portList,resolveLayout,type LayoutV2,type ModuleInstance} from './workspace.ts'
 
-const steel=new T.MeshStandardMaterial({color:0xd4e1ee,metalness:.68,roughness:.34})
 const dark=new T.MeshStandardMaterial({color:0x27384a,metalness:.5})
 const bronze=new T.MeshStandardMaterial({color:0xde974d,metalness:.48})
-const tube=new T.CylinderGeometry(.87,.92,.48,40,1,true).rotateX(Math.PI/2)
-const face=new T.RingGeometry(.56,.87,48)
+const tube=new T.CylinderGeometry(.87,.92,.56,40,1,true).rotateX(Math.PI/2)
 const guide=new T.BoxGeometry(.14,.14,.18)
 const cap=new T.CircleGeometry(.57,40)
 const transparent=new T.MeshBasicMaterial({color:0x6fe2ff,opacity:.4,transparent:true,depthWrite:false,side:T.DoubleSide})
@@ -31,18 +29,20 @@ function surfaceColor(node:T.Object3D,selected:boolean,ghost:boolean){
     m.material=ghost?transparent:selected?highlights.get(normal)!:normal
   })
 }
-function socket(){
-  const group=new T.Group(),sleeve=new T.Mesh(tube,dark),ring=new T.Mesh(face,steel)
-  sleeve.position.z=-.24
-  ring.name='CaptureFace'
+function socket(template:T.Object3D){
+  const group=template.clone(),sleeve=new T.Mesh(tube,dark)
+  sleeve.position.z=-.39
   const lid=new T.Mesh(cap,dark)
-  lid.position.z=-.09
-  group.add(sleeve,ring,lid)
+  lid.position.z=-.29
+  group.add(sleeve,lid)
+  const petals=new T.Group()
+  petals.name='CustomGuides'
+  group.add(petals)
   for(let i=0;i<3;i++){
     const tip=new T.Mesh(guide,bronze)
     tip.rotation.z=i*2*Math.PI/3
     tip.position.set(.51*Math.cos(tip.rotation.z),.51*Math.sin(tip.rotation.z),0)
-    group.add(tip)
+    petals.add(tip)
   }
   return group
 }
@@ -76,13 +76,13 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
       const change=port.change
       if(change.kind==='moved'){
         const old=node.getObjectByName('DockSocket:'+port.source)
-        if(old)old.visible=false
+        if(old){old.visible=false;old.name='Relocated:'+port.source}
         if(item.model!=='Tianhe'){
           const guide=node.getObjectByName('DockGuideRotor')
           if(guide)guide.visible=false
         }
       }
-      const ring=socket()
+      const ring=socket(templates.Tianhe.getObjectByName('DockSocket:Tianhe/forward')!)
       ring.position.fromArray(change.local.translation)
       ring.quaternion.fromArray(change.local.rotation)
       ring.name='DockSocket:'+port.key
@@ -108,7 +108,8 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
       const other=peer(layout,p.key)
       if(p.change){
         const s=node.getObjectByName('DockSocket:'+p.key)!
-        for(const m of s.children.slice(3))m.position.z=other?-.105:0
+        s.getObjectByName('CustomGuides')!.position.z=other?-.13:0
+        previewClamps(node,p.key,!!other)
       }else previewClamps(node,p.source,!!other)
       if(item.model==='Tianhe'||p.change)continue
       const edge=layout.links.find(l=>l.guest===p.key||l.host===p.key)
@@ -163,5 +164,10 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
     for(const [id,node] of Object.entries(objects)){release(node);delete objects[id]}
     invalidate()
   }
-  return {root,prepare,objects,show,ghost,clearPreview,clear,updateGeometry}
+  function stroke(layout:LayoutV2,key:string){
+    const part=layout.instances.find(p=>p.id===parentId(key))!
+    const ref=portList(part).find(p=>p.key===key)!
+    return instanceStroke(objects[part.id],ref.change?key:ref.source)
+  }
+  return {root,prepare,objects,show,ghost,clearPreview,clear,updateGeometry,stroke}
 }
