@@ -1,17 +1,22 @@
 <div class="toolbar" id="time-bar" hidden>
-  <button id="time-details" aria-expanded="true" aria-controls="time-panel">任务记录</button>
-  <div class="panel-row">
-    <button id="time-prev">上一事件</button>
+  <div class="time-transport">
+    <button id="time-prev" aria-label="上一事件" title="上一事件"><i data-ico="previous"></i></button>
     <button class="primary" id="time-play">连续播放</button>
-    <button id="time-next">下一事件</button>
+    <button id="time-next" aria-label="下一事件" title="下一事件"><i data-ico="next"></i></button>
     <select id="time-speed" aria-label="回放速度"><option value=".5">0.5 倍</option><option value="1" selected>1 倍</option><option value="2">2 倍</option><option value="4">4 倍</option></select>
   </div>
-  <input id="time-range" type="range" aria-label="历史时间线" min="0" value="0">
-  <button id="time-skip" disabled>跳过动画</button>
-  <output id="time-phase" aria-live="polite"></output>
+  <div class="time-sequence">
+    <div class="time-status"><output id="time-phase" aria-live="polite"></output><span id="time-step"></span></div>
+    <input id="time-range" type="range" aria-label="历史时间线" min="0" value="0">
+    <div id="time-years" role="group" aria-label="按年跳转"></div>
+  </div>
+  <div class="time-options">
+    <button id="time-skip" disabled>跳过动画</button>
+    <button id="time-details" aria-expanded="true" aria-label="任务记录" title="任务记录" aria-controls="time-panel"><i data-ico="list"></i>任务记录</button>
+  </div>
 </div>
 <aside id="time-panel" class="station-panel" aria-label="历史回放" hidden>
-  <div class="panel-title"><h2>空间站建设历程</h2><button id="time-fold">收起</button></div>
+  <div class="panel-title"><h2>空间站建设历程</h2><button id="time-fold" title="收起任务记录">收起<i data-ico="right"></i></button></div>
   <div class="panel-row">
     <select id="time-year" aria-label="任务年份"></select>
     <select id="time-mission" aria-label="按任务筛选"></select>
@@ -20,16 +25,16 @@
   <p id="time-date"></p>
   <h3 id="time-title"></h3>
   <p id="time-note"></p>
-  <div class="panel-row">
-    <a id="time-source" target="_blank" rel="noopener">查看任务记录</a>
+  <div class="panel-row references">
+    <a id="time-source" target="_blank" rel="noopener">查看任务记录<i data-ico="external"></i></a>
     <a id="time-extra" target="_blank" rel="noopener" hidden>停靠口依据</a>
   </div>
-  <h3>在站舱船与接口</h3>
-  <ul id="time-list"></ul>
-  <select id="time-item" aria-label="历史舱段"></select>
-  <div class="panel-row">
-    <button id="time-enter">进入舱内</button><button id="time-copy">复制到自由建造</button>
+  <div class="manifest-title"><h3>在站舱船与接口</h3><span id="time-count"></span></div>
+  <div class="panel-row time-enter-row">
+    <select id="time-item" aria-label="历史舱段"></select>
+    <button id="time-enter"><i data-ico="enter"></i>进入舱内</button><button id="time-copy"><i data-ico="copy"></i>复制到自由建造</button>
   </div>
-  <p>船型、轨迹、时间比例和翼架动作采用教学示意。时间为北京时间。</p>
-  <div class="panel-row"><button id="time-first">从天和入轨开始</button><button id="time-home">返回构型预览</button></div>
+  <ul id="time-list"></ul>
+  <p class="time-description">船型、轨迹、时间比例和翼架动作采用教学示意。时间为北京时间。</p>
+  <div class="panel-row time-secondary"><button id="time-first">从天和入轨开始</button><button id="time-home">返回构型预览</button></div>
 </aside>

@@ -141,9 +141,13 @@ export async function planet(renderer:T.WebGLRenderer,dirty:()=>void,notice:(msg
     const track=new T.Line(path,new T.LineBasicMaterial({vertexColors:true}))
     frame.add(track)
   }
-  function draw(eye:T.Vector3,rotation:T.Quaternion,aspect:number,fov:number){
+  function draw(eye:T.Vector3,rotation:T.Quaternion,aspect:number,fov:number,offset=0){
     cam.position.copy(eye).divideScalar(earthRadius);cam.quaternion.copy(rotation)
     cam.aspect=aspect;cam.fov=fov;cam.updateProjectionMatrix()
+    if(offset){
+      cam.projectionMatrix.elements[8]-=offset
+      cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
+    }
     sky.position.copy(cam.position)
     solarDisc.position.copy(cam.position).addScaledVector(uniforms.sun.value,45)
     renderer.render(scene,cam)

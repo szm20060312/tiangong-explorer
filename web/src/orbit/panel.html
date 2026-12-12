@@ -1,7 +1,8 @@
 <aside id="orbit-panel" class="station-panel" aria-label="太空环境" hidden>
-  <div class="panel-title"><h2>地球与轨道</h2><button id="sky-close">收起</button></div>
+  <div class="panel-title"><h2>地球与轨道</h2><button id="sky-close" aria-label="收起太空环境"><i data-ico="close"></i></button></div>
   <div class="panel-row"><label><input type="checkbox" id="sky-enabled"> 显示太空环境</label><button id="sky-retry" hidden>重新加载</button></div>
   <output id="sky-message" role="status"></output>
+  <label id="sky-flat" hidden><input type="checkbox" id="sky-backdrop" checked> 显示轻量全景背景</label>
   <div id="sky-settings" hidden>
     <div class="sky-filters">
       <label><input type="checkbox" id="sky-earth" checked> 地球</label>

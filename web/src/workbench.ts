@@ -51,6 +51,16 @@ export function overlays(scene:T.Scene,canvas:HTMLCanvasElement,frames:Frames,
   const guide=new T.Group(),warning=new T.Group(),ruler=new T.Group()
   scene.add(guide,warning,ruler)
   const dots=new Map<string,{button:HTMLButtonElement;point:T.Vector3}>()
+  const touch=matchMedia('(pointer:coarse)')
+  const caption=document.createElement('span')
+  caption.id='build-port-label'
+  caption.hidden=true
+  let hovered:HTMLButtonElement|undefined
+  const alignCaption=(x:number,y:number)=>{
+    caption.style.left=T.MathUtils.clamp(x,92,canvas.clientWidth-92)+'px'
+    caption.style.top=(y<70?y+25:y-25)+'px'
+    caption.style.transform=y<70?'translateX(-50%)':'translate(-50%,-100%)'
+  }
   const badge=(key:string,state:keyof typeof states,title:string)=>{
     const b=document.createElement('button')
     b.type='button';b.className='port-symbol '+state
@@ -68,6 +78,8 @@ export function overlays(scene:T.Scene,canvas:HTMLCanvasElement,frames:Frames,
   }
   function refresh(state:LayoutV2,own:string,target:string,preferred?:string,blocked:string[]=[]){
     dots.clear();plane.replaceChildren();sheet.replaceChildren()
+    hovered=undefined;caption.hidden=true
+    plane.append(caption)
     const keys=portsInSpace(state,frames)
     const linked=own?members(state,parentId(own)):new Set<string>()
     const options=[...keys.keys()].filter(k=>own&&!linked.has(parentId(k))&&!peer(state,k)&&!peer(state,own))
@@ -79,7 +91,15 @@ export function overlays(scene:T.Scene,canvas:HTMLCanvasElement,frames:Frames,
       const text=label(state,k)
       const dir=forward(frame).toArray().map(n=>(Math.abs(n)<.0001?0:n).toFixed(2)).join(' / ')
       const note=(other?'已连接 '+label(state,other):'空闲')+' · 法向 '+dir
-      const b=badge(k,kind,text+' · '+note),row=badge(k,kind,text)
+      const b=badge(k,kind,text+' · '+note),row=badge(k,kind,text+' · '+note)
+      row.dataset.port=b.dataset.port=k
+      const show=()=>{
+        hovered=b;caption.textContent=text+' · '+(other?'占用':states[kind][0]);caption.hidden=false
+        const point=b.getBoundingClientRect(),ref=plane.getBoundingClientRect()
+        alignCaption(point.x+point.width/2-ref.x,point.y+point.height/2-ref.y)
+      }
+      const hide=()=>{if(hovered===b){hovered=undefined;caption.hidden=true}}
+      b.onpointerenter=show;b.onpointerleave=hide;b.onfocus=show;b.onblur=hide
       const info=document.createElement('span'),description=document.createElement('small')
       info.textContent=text;description.textContent=note
       info.append(description);row.append(info)
@@ -94,22 +114,31 @@ export function overlays(scene:T.Scene,canvas:HTMLCanvasElement,frames:Frames,
     if(plane.hidden||!dots.size)return
     camera.updateWorldMatrix(true,false)
     const w=canvas.clientWidth,h=canvas.clientHeight
-    plane.style.left=canvas.offsetLeft+'px';plane.style.width=w+'px';plane.style.height=h+'px'
+    const diameter=touch.matches?44:34,radius=diameter/2,padding=radius+4
+    const viewport=canvas.getBoundingClientRect()
+    const reserved=[el('notice'),document.getElementById('camera-tools')!]
+      .filter(node=>!node.hidden)
+      .map(node=>node.getBoundingClientRect())
+    plane.style.setProperty('--port-diameter',diameter+'px')
+    plane.style.top=canvas.offsetTop+'px';plane.style.left=canvas.offsetLeft+'px';plane.style.width=w+'px';plane.style.height=h+'px'
     const placed:{x:number;y:number}[]=[]
     for(const {button,point} of dots.values()){
       const ndc=point.clone().project(camera)
       button.hidden=Math.abs(ndc.x)>1||Math.abs(ndc.y)>1||Math.abs(ndc.z)>1
-      if(button.hidden)continue
+      if(button.hidden){if(hovered===button)caption.hidden=true;continue}
       const cx=(ndc.x+1)*w/2,cy=(1-ndc.y)*h/2
       let x=cx,y=cy
-      for(let step=0;step<48;step++){
-        const r=step?Math.ceil(step/8)*35:0
-        x=T.MathUtils.clamp(cx+r*Math.cos(step*Math.PI/4),18,w-18)
-        y=T.MathUtils.clamp(cy+r*Math.sin(step*Math.PI/4),18,h-18)
-        if(!placed.some(p=>Math.hypot(p.x-x,p.y-y)<34))break
+      for(let step=0;step<65;step++){
+        const r=step?Math.ceil(step/8)*(diameter+5):0
+        x=T.MathUtils.clamp(cx+r*Math.cos(step*Math.PI/4),padding,w-padding)
+        y=T.MathUtils.clamp(cy+r*Math.sin(step*Math.PI/4),padding,h-padding)
+        if(reserved.some(b=>viewport.left+x>b.left-padding&&viewport.left+x<b.right+padding&&
+          viewport.top+y>b.top-padding&&viewport.top+y<b.bottom+padding))continue
+        if(!placed.some(p=>Math.hypot(p.x-x,p.y-y)<diameter+3))break
       }
       placed.push({x,y})
-      button.style.transform='translate('+(x-16)+'px,'+(y-16)+'px)'
+      if(hovered===button)alignCaption(x,y)
+      button.style.transform='translate('+(x-radius)+'px,'+(y-radius)+'px)'
       button.style.setProperty('--leader',Math.hypot(cx-x,cy-y)+'px')
       button.style.setProperty('--direction',Math.atan2(cy-y,cx-x)+'rad')
     }
@@ -229,7 +258,7 @@ export function structure(state:LayoutV2,selection:Set<string>,pick:(id:string,m
     return li
   }
   for(const root of Object.keys(state.roots))tree.append(branch(root))
-  el('summary').textContent=state.instances.length+' 个舱船 · '+state.links.length+' 条连接 · '+selection.size+' 个选中'
+  el('summary').textContent=state.instances.length?state.instances.length+' 个舱船 · '+state.links.length+' 处连接 · 已选 '+selection.size:'空白构型。请从模型库添加舱船。'
 }
 
 export function library(renderer:T.WebGLRenderer,models:Record<ModuleId,T.Object3D>,
@@ -240,15 +269,18 @@ export function library(renderer:T.WebGLRenderer,models:Record<ModuleId,T.Object
   const images=new Map<ModelId,HTMLCanvasElement>()
   const pending=new Set<ModelId>()
   const root=new T.Scene(),eye=new T.PerspectiveCamera(36,1,.1,300)
-  const ambient=new T.HemisphereLight(0xfffbf2,0x9eb6dc,2.6),key=new T.DirectionalLight(0xffffff,2.3)
-  key.position.set(3,4,6)
-  root.add(ambient,key)
+  const ambient=new T.HemisphereLight(0xfffbf2,0x9eb6dc,2.8),key=new T.DirectionalLight(0xffffff,2.5)
+  const rim=new T.DirectionalLight(0xa7d8ff,2.1)
+  key.position.set(5,3,-6);rim.position.set(-4,0,5)
+  root.add(ambient,key,rim)
   function thumb(id:ModelId){
     const canvas=images.get(id)??document.createElement('canvas')
     if(images.has(id))return canvas
     images.set(id,canvas)
     const n=180
     canvas.width=canvas.height=n
+    canvas.setAttribute('aria-hidden','true')
+    canvas.dataset.state='loading'
     const ctx=canvas.getContext('2d')!
     async function render(){
       if(pending.has(id))return
@@ -259,24 +291,45 @@ export function library(renderer:T.WebGLRenderer,models:Record<ModuleId,T.Object
         model.visible=true;model.position.setScalar(0);model.quaternion.identity()
         model.updateMatrixWorld(true)
         const box=new T.Box3().setFromObject(model,true),center=box.getCenter(new T.Vector3())
-        const distance=box.getSize(new T.Vector3()).length()*1.52
-        eye.position.copy(center).addScaledVector(new T.Vector3(.43,.49,-1).normalize(),distance)
-        eye.lookAt(center);root.add(model)
+        const size=box.getSize(new T.Vector3())
+        const axis=new T.Vector3(.38,.50,-1).normalize()
+        eye.position.copy(center).addScaledVector(axis,size.length()*2)
+        eye.lookAt(center)
+        eye.rotateZ(-.55)
+        const right=new T.Vector3(1,0,0).applyQuaternion(eye.quaternion)
+        const up=new T.Vector3(0,1,0).applyQuaternion(eye.quaternion)
+        const tan=Math.tan(eye.fov*Math.PI/360)*.94
+        let distance=0
+        model.traverse(object=>{
+          if(!(object instanceof T.Mesh))return
+          const points=object.geometry.getAttribute('position')
+          if(!points)return
+          const v=new T.Vector3()
+          const stride=Math.max(1,Math.floor(points.count/1800))
+          for(let i=0;i<points.count;i+=stride){
+            v.fromBufferAttribute(points,i).applyMatrix4(object.matrixWorld).sub(center)
+            distance=Math.max(distance,v.dot(axis)+Math.max(Math.abs(v.dot(right)),Math.abs(v.dot(up)))/tan)
+          }
+        })
+        eye.position.copy(center).addScaledVector(axis,distance||size.length()*1.5)
+        root.add(model)
         const target=new T.WebGLRenderTarget(n,n,{samples:2})
         target.texture.colorSpace=T.SRGBColorSpace
         const old=renderer.getRenderTarget(),color=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha()
         try{
-          renderer.setRenderTarget(target);renderer.setClearColor(0x0e1b29,1);renderer.render(root,eye)
+          renderer.setRenderTarget(target);renderer.setClearColor(0x000000,0);renderer.render(root,eye)
           const data=new Uint8Array(n*n*4),im=ctx.createImageData(n,n)
           renderer.readRenderTargetPixels(target,0,0,n,n,data)
           for(let y=0;y<n;y++)im.data.set(data.subarray(y*n*4,(y+1)*n*4),(n-1-y)*n*4)
           ctx.putImageData(im,0,0)
+          canvas.dataset.state='ready'
         }finally{
           model.removeFromParent()
           model.traverse(node=>{if(node instanceof T.InstancedMesh)node.dispose()})
           renderer.setRenderTarget(old);renderer.setClearColor(color,alpha);target.dispose()
         }
       }catch{
+        canvas.dataset.state='retry'
         ctx.fillStyle='#bed6ec';ctx.font='23px sans-serif';ctx.fillText('点此重试',42,90)
         canvas.onclick=e=>{e.stopPropagation();canvas.onclick=null;void render()}
       }finally{pending.delete(id)}
@@ -295,15 +348,31 @@ export function library(renderer:T.WebGLRenderer,models:Record<ModuleId,T.Object
       const card=document.createElement('div'),add=document.createElement('button'),fav=document.createElement('button')
       add.type=fav.type='button'
       add.title=isExtra(id)?catalog[id].description:'选择'+name+'并预览'
-      add.append(thumb(id),name)
+      const title=document.createElement('span')
+      title.textContent=name
+      add.append(thumb(id),title)
       add.onclick=()=>choose(id)
       fav.setAttribute('aria-label','收藏 '+name)
+      fav.title=(likes.has(id)?'取消收藏 ':'收藏 ')+name
       fav.setAttribute('aria-pressed',String(likes.has(id)))
       fav.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.5 7 1.2-5 5 1.2 7.2L12 18.4l-6.2 3.5L7 14.7l-5-5 7-1.2Z"/></svg>'
-      fav.onclick=()=>{if(likes.has(id))likes.delete(id);else likes.add(id);remember('favorites',[...likes]);draw()}
+      fav.onclick=e=>{
+        const index=Array.from(list.children).indexOf(card)
+        if(likes.has(id))likes.delete(id);else likes.add(id)
+        remember('favorites',[...likes]);draw()
+        if(e.detail===0){
+          const next=list.children[Math.min(index,list.children.length-1)]?.querySelectorAll('button')[1]
+          ;(next??filter).focus()
+        }
+      }
       card.append(add,fav);list.append(card)
     }
-    if(!list.childElementCount)list.textContent='没有符合条件的舱段'
+    if(!list.childElementCount){
+      const empty=document.createElement('p')
+      empty.textContent=query.value.trim()?'没有找到匹配的型号。请尝试更短的关键词。':
+        filter.value==='favorites'?'点模型右上角的星标，即可收藏常用舱船。':'添加过的舱船会显示在这里。'
+      list.append(empty)
+    }
   }
   query.oninput=filter.onchange=draw
   return {draw,used(id:ModelId){recent=[id,...recent.filter(k=>k!==id)].slice(0,12);remember('recent',recent);draw()}}

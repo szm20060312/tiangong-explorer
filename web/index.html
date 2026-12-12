@@ -3,22 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>天宫 · 中国空间站交互模型</title>
+  <title>天宫 · 中国空间站交互模拟</title>
+  <meta name="theme-color" content="#0b1422">
+  <meta name="description" content="探索中国空间站的三维构型和舱内空间，回放建设历程，自由拼装舱船，体验轨道、姿态、能源与驻留任务模拟。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23101e30'/%3E%3Cpath stroke='%238ae7df' stroke-width='6' d='M8 15H40M24 15V38'/%3E%3Cpath stroke='%2365a5ed' stroke-width='4' d='M9 5V25M39 5V25'/%3E%3C/svg%3E">
   <style>
     :root { color-scheme:dark; --surface:#182433; --stroke:#435970; --muted:#acc0d2; --active:#c9edff; }
     * { box-sizing:border-box; }
     body { margin: 0; color: #edf3fa; background: #101721; font: 1rem/1.5 system-ui, sans-serif; }
     main { height: 100dvh; display: grid; grid-template-rows:auto minmax(0,1fr) auto; }
-    header { display:flex; align-items:center; justify-content:space-between; gap:.6rem; padding:.55rem clamp(.7rem,3vw,2rem); border-bottom:1px solid #26394a; }
-    h1 { margin:0; font-size:clamp(1.08rem,2.5vw,1.55rem); letter-spacing:.07em; font-weight:600; }
-    header nav { display:flex; gap:.85rem; align-items:center; }
-    header a { display:inline-flex; align-items:center; min-height:36px; font-size:.87rem; }
-    #camera-tools:not([hidden]) { display:flex; gap:.4rem; align-items:center; font-size:.89rem; }
-    #camera-tools button { padding-inline:.7rem; }
-    #camera-tools svg { width:1.08rem; height:1.08rem; margin-right:.36rem; vertical-align:-.22rem; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
-    #camera-info { margin-left:.4rem; color:var(--muted); font-size:.82rem; }
-    #camera-info.following { color:var(--active); }
+header { border-bottom:1px solid #26394a; }
+    h1 { margin:0; white-space:nowrap; }
+    #camera-tools:not([hidden]) { display:flex;align-items:center;font-size:.88rem; }
+    #camera-tools button {padding:0}
+    #camera-info {color:var(--muted);font-size:.82rem;pointer-events:none}
     #viewport { position:relative; min-height:0; min-width:0; }
     #camera-pad:not([hidden]) { position:absolute; inset:auto clamp(.45rem,2vw,1.25rem) .6rem; display:flex; justify-content:space-between; pointer-events:none; }
     #camera-pad div { display:grid; gap:4px; }
@@ -58,8 +56,6 @@
     #assembly .toolbar + .toolbar { margin-top: .6rem; }
     #assembly select { max-width: 100%; }
     #operation { display:block; margin-top:.6rem; }
-    #room-panel { position:absolute; top:4.25rem; left:.75rem; width:min(22rem,calc(100vw - 1.5rem)); max-height:50dvh; overflow:auto; padding:.8rem; border:1px solid var(--stroke); border-radius:.6rem; background:#182532f7; }
-    #room-panel .toolbar { margin-top:.5rem; }
     [data-move] { touch-action:none; }
     .playing :is(#assembly,#tools,#enter,#status),
     .playing [aria-label="来访飞船"]:not(:has([aria-busy="true"])),
@@ -109,49 +105,71 @@
     @media(max-width:650px) {
       .toolbar {gap:.4rem}
       footer {font-size:.88rem}
-      #assembly,#room-panel {max-height:45dvh;top:3.75rem}
       main:has(#assembly:not([hidden])) #room-panel {visibility:hidden}
-      header a {min-height:44px}
     }
-    @media(max-width:940px) {
-      #camera-info:not(.following) { display:none; }
-      #camera-info.following { position:absolute; z-index:1; top:100%; left:.45rem; background:#101721e8; padding:.2rem .4rem; pointer-events:none; }
-      header { position:relative; }
-    }
-    @media(max-width:700px) and (min-height:501px), (max-width:560px) {
-      header { flex-wrap:wrap; padding-block:.1rem .4rem; gap:.12rem; }
-      #camera-tools:not([hidden]) { order:3; width:100%; gap:.32rem; }
-      #camera-tools button { flex:1; padding-inline:.1rem; font-size:.83rem; white-space:nowrap; }
-      #camera-tools button:first-child { flex:.76; }
-      main:not(.playing) footer { max-height:43dvh; overflow:auto; }
-      #assembly { top:6.4rem; }
-    }
-    @media(max-height:500px) and (min-width:561px) {
-      header { padding-inline:.45rem; }
-      #camera-tools button { padding-inline:.35rem; font-size:.8rem; }
-      header nav { gap:.45rem; }
+@media(max-width:700px) {
+      main:not(.playing):not([data-mode=home]) footer {max-height:43dvh;overflow:auto}
     }
   </style>
 </head>
 <body>
-  <main>
-    <header><h1>中国空间站</h1>
+<main data-mode="home">
+    <header id="app-header">
+      <h1 class="wordmark">
+        <svg width="50" height="44" viewBox="0 0 54 46" fill="none" aria-hidden="true">
+          <g transform="rotate(-13 27 23)">
+            <path d="M9 33C1 32 3 24 14 16C25 8 42 3 48 7C55 12 42 25 29 30C18 35 8 36 5 32" stroke="#67caff" stroke-width="1.7"/>
+            <path d="M14 18h24M26 17v14" stroke="#f2f7ff" stroke-width="4.4" stroke-linecap="round"/>
+            <path d="M15 11v14m23-14v14" stroke="#85d8ff" stroke-width="3.1" stroke-linecap="round"/>
+            <circle cx="43.4" cy="21.6" r="3.2" fill="#7ad3ff"/>
+          </g>
+        </svg>
+        <span>中国空间站<small lang="en">TIANGONG</small></span>
+      </h1>
       <div id="mode-tabs" role="group" aria-label="探索方式">
-        <button id="history-mode" aria-pressed="false" disabled>历史回放</button>
-        <button id="build-mode" aria-pressed="false" disabled>自由建造</button>
-        <button id="sim-mode-open" aria-pressed="false" aria-haspopup="dialog" disabled>运行模拟</button>
+        <button id="panorama-mode" aria-pressed="true" disabled><i data-ico="orbit"></i>全景探索</button>
+        <button id="history-mode" aria-pressed="false" disabled><i data-ico="history"></i>历史回放</button>
+        <button id="build-mode" aria-pressed="false" disabled><i data-ico="build"></i>自由建造</button>
+        <button id="sim-mode-open" aria-pressed="false" aria-haspopup="dialog" disabled><i data-ico="activity"></i>运行模拟</button>
       </div>
-      <div id="camera-tools" role="group" aria-label="舱外视角" hidden>
-        <button id="camera-move" aria-expanded="false" aria-controls="camera-pad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>移动</button>
-        <button id="camera-focus" disabled title="先点选舱段或飞船，再聚焦并跟随它"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="3.4"/></svg>聚焦所选</button>
-        <button id="camera-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/></svg>回到整站</button>
-        <span id="camera-info" role="status"></span>
+      <div class="header-actions">
+        <button id="orbit-open" disabled aria-label="太空环境" aria-expanded="false" aria-controls="orbit-panel"><i data-ico="globe"></i><span>太空环境</span><i data-ico="down"></i></button>
+        <button id="help-open" title="操作指南与资料" aria-label="操作指南与资料" aria-haspopup="dialog"><i data-ico="help"></i></button>
+        <button id="full-view" aria-label="进入全屏" title="进入全屏"><i data-ico="fullscreen"></i></button>
       </div>
-      <button id="orbit-open" disabled aria-controls="orbit-panel">太空环境</button>
-      <nav aria-label="资料"><a href="./tiangong/history.html">历史资料</a><a href="./tiangong/README.txt">模型署名</a></nav>
     </header>
     <div id="viewport">
       <canvas id="view" tabindex="0" aria-label="中国空间站。点选舱段，拖动环绕，滚轮或双指缩放。舱外用 W S 前后移动，A D 左右移动，Q E 下降上升。"></canvas>
+      <div id="module-names"></div>
+      <div class="overview-caption">
+        <div class="overview-state">
+          <div id="status" role="status" aria-live="polite">正在加载三舱模型…</div>
+          <label class="snapshot-menu" title="切换历史构型"><i data-ico="calendar"></i><span>按日期查看</span><i data-ico="down"></i>
+            <select id="history-layout" aria-label="历史全貌" disabled>
+              <option value="" disabled selected>选择日期</option>
+              <option value="stamp-inline">2022-07-25 · 一字构型</option>
+              <option value="stamp-elbow">2022-09-30 · L 字构型</option>
+              <option value="stamp-tee">2022-11-03 · T 字构型</option>
+              <option value="beforeArrival">2022-11-29 · 三舱两船</option>
+              <option value="afterArrival">2022-11-30 · 三舱三船</option>
+            </select>
+          </label>
+        </div>
+        <button id="enter" disabled><i data-ico="enter"></i>进入天和<i data-ico="right"></i></button>
+      </div>
+      <div id="camera-tools" role="group" aria-label="舱外视角" hidden>
+        <div class="camera-block">
+          <button id="zoom-in" title="放大" aria-label="放大"><i data-ico="plus"></i></button>
+          <button id="zoom-out" title="缩小" aria-label="缩小"><i data-ico="minus"></i></button>
+        </div>
+        <div class="camera-block">
+          <button id="camera-home" title="回到整站" aria-label="回到整站"><i data-ico="reset"></i></button>
+          <button id="camera-focus" aria-label="聚焦所选" disabled title="先点选舱段，再聚焦并跟随"><i data-ico="focus"></i></button>
+          <button id="camera-move" title="移动镜头" aria-label="移动" aria-expanded="false" aria-controls="camera-pad"><i data-ico="move"></i></button>
+          <button id="label-toggle" title="舱段标注" aria-label="舱段标注" aria-pressed="true"><i data-ico="label"></i></button>
+        </div>
+        <span id="camera-info" role="status"></span>
+      </div>
       <div id="camera-pad" role="group" aria-label="按住移动舱外镜头" hidden>
         <div>
           <button data-camera-key="KeyW"><kbd>W</kbd>前进</button>
@@ -166,23 +184,25 @@
       </div>
     </div>
     <footer>
-      <div class="toolbar">
-        <button data-preset="inline" value="inline" disabled>一字</button>
-        <button data-preset="elbow" value="elbow" disabled>L 字</button>
-        <button data-preset="tee" value="tee" disabled>T 字</button>
-        <div class="toolbar" role="group" aria-label="来访飞船">
-          <button data-craft="Shenzhou14" aria-pressed="false" title="在天和径向端口对接或撤离" disabled>神舟十四号</button>
-          <button data-craft="Tianzhou5" aria-pressed="false" title="在天和后向端口对接或撤离" disabled>天舟五号</button>
-          <button data-craft="Shenzhou15" aria-pressed="false" title="在天和前向端口对接或撤离" disabled>神舟十五号</button>
+      <div class="toolbar scene-dock">
+        <div class="dock-group preset-group" role="group" aria-label="空间站构型">
+          <span class="dock-label">构型</span>
+          <div class="preset-buttons">
+            <button data-preset="inline" value="inline" disabled><i data-ico="inline"></i>一字</button>
+            <button data-preset="elbow" value="elbow" disabled><i data-ico="elbow"></i>L 字</button>
+            <button data-preset="tee" value="tee" disabled><i data-ico="tee"></i>T 字</button>
+          </div>
         </div>
-        <label>历史全貌 <select id="history-layout" disabled>
-          <option value="" disabled selected>选择日期</option>
-          <option value="beforeArrival">11月29日 · 三舱两船</option>
-          <option value="afterArrival">11月30日 · 三舱三船</option>
-        </select></label>
-        <button id="tools" aria-controls="assembly" aria-expanded="false" disabled>装配工具</button>
-        <button id="enter" disabled>进入天和</button>
-        <span id="status" role="status">正在加载三舱模型…</span>
+        <div class="dock-group craft-group" role="group" aria-label="来访飞船">
+          <span class="dock-label">来访飞船</span>
+          <button data-craft="Shenzhou14" aria-pressed="false" title="径向端口 · 对接或撤离" disabled><i data-ico="crew"></i>神舟十四号</button>
+          <button data-craft="Tianzhou5" aria-pressed="false" title="后向端口 · 对接或撤离" disabled><i data-ico="cargo"></i>天舟五号</button>
+          <button data-craft="Shenzhou15" aria-pressed="false" title="前向端口 · 对接或撤离" disabled><i data-ico="crew"></i>神舟十五号</button>
+        </div>
+        <div class="dock-group preview-actions">
+          <button id="tools" aria-label="装配工具" title="装配工具" aria-controls="assembly" aria-expanded="false" disabled><i data-ico="tools"></i><span>装配工具</span></button>
+          <button id="copy-layout" title="复制当前构型到自由建造" aria-label="复制到自由建造" disabled><i data-ico="copy"></i><span>复制到自由建造</span></button>
+        </div>
         <span id="motion-route" aria-live="polite"></span>
         <button id="motion-retry" hidden>重试切换</button>
         <details id="motion-summary" hidden><summary>变换步骤</summary><ol></ol></details>
@@ -199,13 +219,13 @@
           <button id="motion-skip">跳过动画</button>
         </div>
       </section>
-      <div class="toolbar">
-        <label for="module-select">舱段</label>
-        <select id="module-select" disabled><option value="">未选择</option></select>
+      <div class="toolbar scene-meta">
+        <label class="module-choice"><i data-ico="cube"></i><select id="module-select" aria-label="舱段" disabled><option value="">选择舱段</option></select></label>
+        <button id="enter-selected" hidden>进入所选舱</button>
         <output id="selection-status" for="module-select" aria-live="polite">点选舱体或太阳翼</output>
-        <button id="copy-layout" disabled>复制到自由建造</button>
+        <div class="scene-tips"><span><i data-ico="mouse"></i>拖动旋转</span><span><i data-ico="wheel"></i>滚轮缩放</span></div>
         <div id="quality-tools">
-          <label for="quality">画质</label>
+          <label for="quality"><i data-ico="quality"></i>画质</label>
           <select id="quality" disabled><option value="auto">自动</option><option value="lite">流畅</option><option value="high">高清</option></select>
           <output id="quality-status" aria-live="polite"></output>
           <button id="quality-retry" hidden>重试高清</button>
@@ -213,6 +233,9 @@
       </div>
     </footer>
     <section id="assembly" aria-label="手动装配" hidden>
+      <div class="panel-title"><h2>装配工具</h2><button id="assembly-close" aria-label="关闭装配工具"><i data-ico="close"></i></button></div>
+      <div class="toolbar"><label for="assembly-item">操作舱船</label><select id="assembly-item"></select></div>
+      <p id="assembly-title">先从画面或下方选择舱段</p>
       <div class="toolbar"><label for="own-port">所选舱接口</label><select id="own-port"></select><button id="detach">分离</button></div>
       <div class="toolbar"><label for="target-port">目标口</label><select id="target-port"></select></div>
       <div class="toolbar"><label for="roll">滚转角</label><select id="roll"><option value="auto">自动对齐</option><option>0</option><option>90</option><option>180</option><option>-90</option></select></div>
@@ -220,36 +243,74 @@
       <div class="toolbar"><label for="axis">移动轴</label><select id="axis"><option>X</option><option>Y</option><option>Z</option></select><button id="minus">−2 米</button><button id="plus">+2 米</button><button id="rotate">转动 15°</button></div>
       <div class="toolbar"><button id="take-out">取出梦天</button></div>
       <div class="toolbar"><button id="inspect">近看接口</button><button id="overview" hidden>返回原视角</button></div>
-      <output id="operation" aria-live="polite">在下方选择要操作的舱段</output>
+      <output id="operation" aria-live="polite">选择舱段后可调整连接和位置</output>
     </section>
+    <dialog id="help-panel" aria-labelledby="guide-title">
+      <div class="panel-title"><h2 id="guide-title">操作指南</h2><button id="help-close" aria-label="关闭操作指南" autofocus><i data-ico="close"></i></button></div>
+      <dl>
+        <dt>观察空间站</dt><dd>拖动画面旋转，滚动滚轮或双指捏合缩放。点舱体、太阳翼或标注选择舱段，再点聚焦图标跟随。</dd>
+        <dt>移动镜头</dt><dd><kbd>W</kbd> <kbd>S</kbd> 前后，<kbd>A</kbd> <kbd>D</kbd> 左右，<kbd>Q</kbd> <kbd>E</kbd> 升降。触屏上点移动图标展开方向键。</dd>
+        <dt>进入舱内</dt><dd>从全景进入天和，靠近舱门并打开两侧门后即可穿舱。舱内面板可切换惯性漂浮和设备操作。</dd>
+        <dt>历史回放</dt><dd>选择年份、任务或拖动时间线，查看各阶段在站舱船。可把构型复制到自由建造。</dd>
+        <dt>自由建造</dt><dd>添加或选择舱段，选择一对接口，确认预览后保存。方案自动存到此浏览器，可导出文件备份。</dd>
+        <dt>运行模拟</dt><dd>从构型副本开始，控制时间、查看轨道与资源，或选择任务练习。含估算参数，仅供研究与科普。</dd>
+      </dl>
+      <nav aria-label="资料"><a target="_blank" rel="noopener" href="./tiangong/history.html">历史资料<i data-ico="external"></i></a><a target="_blank" rel="noopener" href="./tiangong/README.txt">模型署名<i data-ico="external"></i></a><a target="_blank" rel="noopener" href="./orbit/README.txt">环境数据<i data-ico="external"></i></a></nav>
+    </dialog>
     <section id="room-panel" hidden aria-label="舱内探索">
       <div class="room-head">
         <strong id="room-name">载入舱室</strong>
-        <button id="room-toggle" aria-controls="room-walk" aria-expanded="true">收起</button>
-        <button id="exit">返回舱外</button>
+        <button id="cabin-jump" aria-controls="cabin-tools" title="查看舱内设备与物品">设备</button>
+        <button id="room-toggle" aria-controls="room-walk room-status room-controls" aria-expanded="true" title="收起操作面板">收起</button>
+        <button id="exit"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5H5v14h5m-1-7h12m-5-5 5 5-5 5"/></svg>返回舱外</button>
       </div>
-      <div id="room-walk" hidden>
-        <div class="toolbar"><label for="observation">参观</label><select id="observation"></select><a id="room-source" target="_blank" rel="noreferrer" hidden>查看参考</a></div>
-        <div class="toolbar"><label for="room-port">舱门</label><select id="room-port"></select><button id="approach">到门前</button></div>
-        <div class="toolbar"><button id="door-own">打开本侧舱门</button><button id="door-peer">打开对侧舱门</button><button id="cross" disabled>穿过舱门</button></div>
-        <div class="toolbar" aria-label="移动"><button data-move="KeyW">前进</button><button data-move="KeyS">后退</button><button data-move="KeyA">左移</button><button data-move="KeyD">右移</button><button data-move="KeyE">上浮</button><button data-move="KeyQ">下沉</button></div>
+      <div class="room-scroll">
+        <div id="room-walk" hidden>
+          <div class="room-line room-visit">
+            <label for="observation"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>参观</label>
+            <select id="observation"></select>
+            <a id="room-source" target="_blank" rel="noreferrer" hidden>查看参考<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 18 6M8 6h10v10"/></svg></a>
+          </div>
+        </div>
+        <output id="room-status" aria-live="polite"></output>
+        <div id="room-controls">
+          <div class="room-line">
+            <label for="room-port"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 8v-2m3.5 8L17 15m-8.5-1L7 15"/></svg>舱门</label>
+            <select id="room-port"></select><button id="approach">到门前</button>
+          </div>
+          <div class="room-doors">
+            <button id="door-own">打开本侧舱门</button>
+            <button id="door-peer">打开对侧舱门</button>
+            <button id="cross" disabled>穿过舱门<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+          </div>
+          <p id="room-route"></p>
+          <div class="room-flight"><strong>舱内移动</strong><output id="cabin-speed" aria-live="off">0.00 m/s</output></div>
+          <div class="room-pad" role="group" aria-label="移动">
+            <button data-move="KeyA" aria-keyshortcuts="A"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>左移<kbd aria-hidden="true">A</kbd></button>
+            <button data-move="KeyW" aria-keyshortcuts="W"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>前进<kbd aria-hidden="true">W</kbd></button>
+            <button data-move="KeyD" aria-keyshortcuts="D"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>右移<kbd aria-hidden="true">D</kbd></button>
+            <button data-move="KeyS" aria-keyshortcuts="S"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16m7-7-7 7-7-7"/></svg>后退<kbd aria-hidden="true">S</kbd></button>
+            <button data-move="KeyE" aria-keyshortcuts="E"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12l6-6 6 6M6 18l6-6 6 6"/></svg>上浮<kbd aria-hidden="true">E</kbd></button>
+            <button data-move="KeyQ" aria-keyshortcuts="Q"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 6 6 6-6M6 12l6 6 6-6"/></svg>下沉<kbd aria-hidden="true">Q</kbd></button>
+          </div>
         <details id="cabin-drive"><summary>漂浮控制与扶手</summary>
-          <div class="panel-row"><select id="cabin-mode" aria-label="舱内移动方式"><option value="assist">辅助移动</option><option value="inertia">惯性漂浮</option></select><output id="cabin-speed">0.00 m/s</output></div>
+          <div class="panel-row"><label for="cabin-mode">移动方式</label><select id="cabin-mode" aria-label="舱内移动方式"><option value="assist">辅助移动</option><option value="inertia">惯性漂浮</option></select></div>
           <div class="panel-row"><button data-move="KeyZ">左滚 Z</button><button data-move="KeyC">右滚 C</button><button data-move="Space">减速</button></div>
           <div class="panel-row"><button id="cabin-stop">停止</button><button id="cabin-grip">抓扶手</button><button id="cabin-push">推离</button></div>
+          <p id="cabin-advice" aria-hidden="true"></p>
           <p>WASD 平移，Q/E 升降，Z/C 滚转。惯性模式松开仍漂浮，按住空格减速。</p>
         </details>
         <details id="cabin-tools"><summary>舱内设备与物品</summary>
           <div class="panel-row"><select id="cabin-device" aria-label="舱内设备"></select><button id="cabin-toggle">操作设备</button></div>
           <output id="cabin-tip"></output>
-          <label class="panel-row">主灯亮度<input type="range" min="0" max="100" id="cabin-brightness"></label>
-          <label class="panel-row" id="cabin-training">脚踏阻力<input type="range" min="0" max="100" id="cabin-resistance"></label>
+          <label class="panel-row">主灯亮度<input type="range" min="0" max="100" id="cabin-brightness"><span id="cabin-brightness-value" aria-hidden="true"></span></label>
+          <label class="panel-row" id="cabin-training">脚踏阻力<input type="range" min="0" max="100" id="cabin-resistance"><span id="cabin-resistance-value" aria-hidden="true"></span></label>
           <div class="panel-row"><button id="cabin-sound" aria-pressed="false">启用音效</button><button id="cabin-window">舷窗外景</button></div>
           <output id="cabin-object"></output>
           <div class="panel-row"><button id="cabin-find">定位水瓶</button><button id="cabin-take">拾取</button><button id="cabin-drop">释放</button><button id="cabin-fix">固定</button></div>
         </details>
+        </div>
       </div>
-      <output id="room-status" aria-live="polite"></output>
     </section>
   </main>
   <script type="module" src="/src/main.ts"></script>

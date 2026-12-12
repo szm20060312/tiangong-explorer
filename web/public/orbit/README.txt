@@ -1,5 +1,7 @@
 天宫 · 太空环境数据与授权
 
+全景背景 overview.webp 由 web/scripts/render-overview.mjs 在浏览器中离线渲染。采用下列地球纹理和 HYG 星点，叠加演示星点、程序化云层与大气散射。该静态背景为示意，不表示观测方向或实时地理位置。派生背景按 CC BY-SA 4.0 提供，署名 Tiangong Explorer contributors、Solar System Scope 和 David Nash / Astronexus。
+
 地球日景、夜景、云层 2K，日景、夜景 8K
 Solar System Scope · https://www.solarsystemscope.com/textures/
 CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/

@@ -8,6 +8,7 @@ import { observations } from './observations'
 import {catalog,extraFrame,extraIds,isExtra,type ExtensionId} from './catalog'
 import type {DeviceBridge} from './cabin/devices'
 import type {cabinEquipment} from './cabin/equipment'
+import './cabin/panel.css'
 
 type RoomModel=CabinId|ExtensionId
 const roomBasis:Record<string,T.Matrix4> = {
@@ -40,10 +41,25 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   const button=(id:string)=>el<HTMLButtonElement>(id)
   const panel=el('room-panel'), note=el<HTMLOutputElement>('room-status')
   el('viewport').append(panel)
+  const scroll=panel.querySelector<HTMLElement>('.room-scroll')!
+  const jump=button('cabin-jump'),equipmentPanel=el<HTMLDetailsElement>('cabin-tools')
+  jump.onclick=()=>{
+    if(jump.getAttribute('aria-controls')==='room-walk'){scroll.scrollTop=0;return}
+    equipmentPanel.open=true
+    equipmentPanel.scrollIntoView({block:'start'})
+  }
+  scroll.addEventListener('scroll',()=>{
+    const lower=scroll.scrollTop>scroll.clientHeight*.25
+    if((jump.getAttribute('aria-controls')==='room-walk')===lower)return
+    jump.textContent=lower?'舱门':'设备'
+    jump.title=lower?'返回参观与舱门':'查看舱内设备与物品'
+    jump.setAttribute('aria-controls',lower?'room-walk':'cabin-tools')
+  },{passive:true})
   function expand(show:boolean){
     panel.classList.toggle('collapsed',!show)
     button('room-toggle').setAttribute('aria-expanded',String(show))
     button('room-toggle').textContent=show?'收起':'展开'
+    button('room-toggle').title=(show?'收起':'展开')+'操作面板'
   }
   button('room-toggle').onclick=()=>expand(panel.classList.contains('collapsed'))
   const portSelect=el<HTMLSelectElement>('room-port')
@@ -72,6 +88,9 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   let equipment:ReturnType<typeof cabinEquipment>|undefined,scope='preview',adapter:DeviceBridge|undefined
   function stop(){
     velocity.setScalar(0);keys.clear();attached=false
+    el('cabin-advice').textContent=''
+    panel.querySelectorAll('.held').forEach(key=>key.classList.remove('held'))
+    el('cabin-speed').textContent='0.00 m/s'
     grip.textContent='抓扶手';grip.setAttribute('aria-pressed','false')
   }
   function push(){
@@ -79,7 +98,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     const p=camera.position
     const away=new T.Vector3(-p.x,-p.y,0)
     if(Math.abs(p.x)<.55&&Math.abs(p.y)<.65&&!attached){
-      note.value='靠近扶手或舱壁再推离';return
+      el('cabin-advice').textContent=note.value='靠近扶手或舱壁再推离';return
     }
     stop()
     mobility.value='inertia'
@@ -93,7 +112,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     if(attached){stop();return}
     const rail=equipment?.nearestRail()
     if(!rail||rail.distanceTo(camera.position)>1.05){
-      note.value='靠近顶角或底角的蓝色扶手';return
+      el('cabin-advice').textContent=note.value='靠近顶角或底角的蓝色扶手';return
     }
     stop();attached=true
     grip.setAttribute('aria-pressed','true');grip.textContent='松开扶手'
@@ -195,6 +214,11 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     button('door-peer').setAttribute('aria-pressed',String(!!next && open.has(next)))
     button('door-own').disabled=button('door-peer').disabled=!next
     button('cross').disabled=!canPass(own)
+    const route=el('room-route')
+    const message=next?'通往'+label(owner(next))+' · '+(canPass(own)?'可以穿舱':
+      open.has(own)&&open.has(next)?'正在开启通道':'两侧舱门打开后可通行'):'此处没有可通行的邻舱'
+    if(route.textContent!==message)route.textContent=message
+    route.classList.toggle('ready',canPass(own))
     visibleRooms.clear()
     visibleRooms.add(current)
     for(const [p,lid] of doors) {
@@ -212,7 +236,12 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
         relative.decompose(room.position,room.quaternion,room.scale)
       }
     }
-    el('room-name').textContent=label(current)+' · 教学内景'
+    const heading=el('room-name'),name=label(current)
+    if(heading.title!==name||!heading.firstElementChild){
+      const caption=document.createElement('span')
+      caption.textContent='教学内景'
+      heading.title=name;heading.replaceChildren(name,caption)
+    }
   }
   async function load(id:ModuleId) {
     if(rooms.has(id))return
@@ -258,9 +287,11 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   async function enter(id='Tianhe') {
     if(entering || current)return
     expand(true)
+    scroll.scrollTop=0
     entering=true;panel.hidden=false;button('enter').disabled=true
     const epoch=generation
     el('room-name').textContent=label(id)+' · 载入中'
+    el('room-name').title=''
     note.value='正在载入'+label(id)+'内景'
     el('room-walk').hidden=true
     try {
@@ -278,7 +309,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       const start=model(id)==='Tianhe'?11:1.5
       camera.position.set(0,0,-start);camera.lookAt(0,0,-start-4)
       el('room-walk').hidden=false;onMode(true)
-      note.value='拖动环顾，W/S 前后，A/D 横移，Q/E 升降'
+      note.value=matchMedia('(pointer:coarse),(max-width:840px)').matches?'拖动环顾，长按移动。双门打开后可穿舱。':'拖动画面环顾，按住方向按钮或 WASD 移动'
     }catch{if(epoch===generation){el('room-name').textContent=label(id)+' · 加载失败';note.value='内景加载失败，可重试或返回舱外';button('enter').disabled=false}}
     finally{if(epoch===generation)entering=false}
   }
@@ -384,16 +415,23 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     note.value=item.evidence+' · '+item.note
     source.href=item.source;source.hidden=false
   }
+  const moveKeys=new Map([...panel.querySelectorAll<HTMLButtonElement>('[data-move]')].map(b=>[b.dataset.move!,b]))
+  function pressKey(code:string,down:boolean){
+    if(down)keys.add(code)
+    else keys.delete(code)
+    moveKeys.get(code)?.classList.toggle('held',down)
+  }
   window.addEventListener('keydown',e=>{
     if(!current || e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement || e.ctrlKey || e.altKey || e.metaKey)return
     if(e.code==='Space'&&e.target instanceof HTMLButtonElement)return
-    if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyZ','KeyC','Space'].includes(e.code)){keys.add(e.code);e.preventDefault()}
+    if(moveKeys.has(e.code)){pressKey(e.code,true);e.preventDefault()}
   })
-  window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear())
-  for(const b of panel.querySelectorAll<HTMLButtonElement>('[data-move]')){
-    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.move!)}
-    b.onlostpointercapture=()=>keys.delete(b.dataset.move!)
-    b.onclick=e=>{if(e.detail===0 && current){keys.add(b.dataset.move!);walk(.12);keys.delete(b.dataset.move!)}}
+  window.addEventListener('keyup',e=>pressKey(e.code,false))
+  window.addEventListener('blur',()=>{for(const code of keys)pressKey(code,false)})
+  for(const [code,b] of moveKeys){
+    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);pressKey(code,true)}
+    b.onlostpointercapture=()=>pressKey(code,false)
+    b.onclick=e=>{if(e.detail===0 && current){pressKey(code,true);walk(.12);pressKey(code,false)}}
   }
   canvas.addEventListener('pointerdown',e=>{if(current && e.isPrimary){drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}})
   canvas.addEventListener('pointermove',e=>{

@@ -1,24 +1,43 @@
 <aside class="station-panel" id="arm-panel" aria-label="机械臂作业" hidden>
-<div class="panel-title"><h2>机械臂作业</h2><button id="arm-close">退出作业</button></div>
-<div class="panel-row"><select id="arm-kind" aria-label="机械臂类型"><option value="large">天和 · 大臂</option><option value="small">问天 · 小臂</option><option value="pair">大小臂级联</option></select>
-<button id="arm-camera" aria-pressed="false">末端相机</button></div>
-<div id="arm-base"></div>
-<div class="panel-row"><button id="arm-stop" class="stop">停止</button><button id="arm-home">收纳</button>
-<select id="arm-speed" aria-label="机械臂速度"><option value=".25">25% 速度</option><option value=".5">50% 速度</option><option value="1" selected>正常速度</option><option value="4">4 倍演示</option></select></div>
-<output id="arm-status" aria-live="polite"></output>
-<details open><summary>自动作业</summary>
-<label class="panel-row">目标<select id="arm-target"></select></label>
-<div class="panel-row"><button id="arm-inspect">巡检</button><button id="arm-grip">自动抓取</button><button id="arm-transfer">移至目标</button></div>
-<div class="panel-row"><button id="arm-release">释放</button><button id="arm-exchange">设备更换</button><button id="arm-step">转移基座</button></div>
-<p id="arm-load"></p>
-</details>
-<details><summary>末端位姿 · 基座坐标</summary>
-<div id="arm-pose"></div>
-<div class="panel-row"><button id="arm-fill">读取当前</button><button id="arm-go">规划并执行</button></div>
-</details>
-<details open><summary>关节控制</summary>
-<div id="arm-joints"></div>
-<div class="panel-row"><button id="arm-save">记忆姿态</button><button id="arm-restore">恢复姿态</button></div>
-</details>
-<p>关节行程、速度、抓取座和载荷为教学估算。选择空安装座可搬运已抓取物件，未抓取时可选择其他基座爬行。</p>
+  <div class="arm-head">
+    <div class="arm-title"><h2>机械臂作业</h2><div id="arm-base"></div></div>
+    <button id="arm-close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5H5v14h5m-1-7h12m-5-5 5 5-5 5"/></svg>退出作业</button>
+    <div class="arm-config">
+      <select id="arm-kind" aria-label="机械臂类型"><option value="large">天和 · 大臂</option><option value="small">问天 · 小臂</option><option value="pair">大小臂级联</option></select>
+      <button id="arm-camera" aria-pressed="false" title="切换末端相机与舱外视角"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10 22 6v12l-7-4Z"/></svg>末端相机</button>
+    </div>
+  </div>
+  <div class="arm-scroll">
+    <details id="arm-automatic" open>
+      <summary>自动作业<span id="arm-load"></span></summary>
+      <label class="arm-goal">目标<select id="arm-target" aria-describedby="arm-tip"></select></label>
+      <div class="arm-guidance"><p id="arm-tip"></p><button id="arm-combine" hidden>切换至级联</button></div>
+      <div id="arm-actions">
+        <button id="arm-grip">自动抓取</button><button id="arm-transfer">移至目标</button><button id="arm-release">释放</button>
+        <button id="arm-inspect">巡检</button><button id="arm-exchange">设备更换</button><button id="arm-step">转移基座</button>
+      </div>
+    </details>
+    <details>
+      <summary>末端位姿 · 基座坐标</summary>
+      <output id="arm-position" aria-live="off"></output>
+      <div id="arm-pose"></div>
+      <div class="arm-pair"><button id="arm-fill">读取当前</button><button id="arm-go">规划并执行</button></div>
+    </details>
+    <details id="arm-articulation" open>
+      <summary>关节控制</summary>
+      <div class="arm-pair"><button id="arm-save">记忆姿态</button><button id="arm-restore">恢复姿态</button></div>
+      <div id="arm-joints"></div>
+    </details>
+    <p class="arm-fine">关节行程、速度、抓取座和载荷为教学估算。</p>
+  </div>
+  <div class="arm-control">
+    <progress id="arm-stage" max="1" value="0" aria-label="当前运动段进度"></progress>
+    <output id="arm-status" aria-live="polite"></output>
+    <div class="arm-motion">
+      <select id="arm-speed" aria-label="机械臂速度"><option value=".25">25% 速度</option><option value=".5">50% 速度</option><option value="1" selected>正常速度</option><option value="4">4 倍演示</option></select>
+      <button id="arm-jump" title="定位关节控制" aria-controls="arm-articulation">关节</button>
+      <button id="arm-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M4 10a8 8 0 1 1 1 8"/></svg>收纳</button>
+      <button id="arm-stop" class="stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.75" fill="currentColor"/></svg>停止</button>
+    </div>
+  </div>
 </aside>

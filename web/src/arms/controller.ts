@@ -26,6 +26,21 @@ const bounded=(n:number,low:number,high:number)=>Math.max(low,Math.min(high,n))
 export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement,invalidate:()=>void){
   document.getElementById('viewport')!.insertAdjacentHTML('beforeend',panel)
   const ui=el('panel'),root=new T.Group()
+  const progress=el('stage') as HTMLProgressElement
+  const scroll=ui.querySelector<HTMLElement>('.arm-scroll')!
+  const jump=btn('jump')
+  jump.onclick=()=>{
+    const section=el(jump.getAttribute('aria-controls')==='arm-automatic'?'automatic':'articulation') as HTMLDetailsElement
+    section.open=true
+    section.scrollIntoView({block:'start'})
+  }
+  scroll.addEventListener('scroll',()=>{
+    const lower=scroll.scrollTop>scroll.clientHeight*.55
+    if((jump.getAttribute('aria-controls')==='arm-automatic')===lower)return
+    jump.textContent=lower?'自动':'关节'
+    jump.title=lower?'定位自动作业':'定位关节控制'
+    jump.setAttribute('aria-controls',lower?'arm-automatic':'arm-articulation')
+  },{passive:true})
   scene.add(root);root.visible=false
   let ctx:Context|undefined,state:ArmState
   let fixed:Obstacle[]=[],base=new T.Matrix4(),rig:ReturnType<typeof robot>
@@ -54,13 +69,61 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
       wrap.append(axis,input);row.append(wrap);return input
     })
   })
-  function say(s:string){el('status').textContent=s;ctx?.notify?.(s)}
+  function say(s:string,warning=false){
+    el('status').textContent=s
+    el('status').classList.toggle('warning',warning)
+    ctx?.notify?.(s)
+  }
+  function syncActions(){
+    const key=selected(),spot=spots.get(key)
+    if(!ctx||!spot)return
+    const grip=held(),busy=!!track
+    const movable=spot.role==='load'||spot.role==='part'
+    const captured=!!grip&&loads.has(grip)
+    const occupied=spot.role==='socket'&&Object.values(state.stations).includes(key)
+    const isBase=spot.role==='base'
+    const limit=chain(state.kind).reduce((total,q)=>total+q.length,0)
+    const far=position(base).distanceTo(position(spot.frame))>limit+.001
+    const canCombine=!grip&&far&&movable&&state.kind!=='pair'&&basesAvailable()
+    const canStep=isBase&&key!==state.base&&members(layout,parentId(state.base)).has(parentId(key))
+    const canTransfer=captured&&spot.role==='socket'&&!occupied
+    const action=grip?(canTransfer?'transfer':'release'):movable?'grip':canStep?'step':'inspect'
+    btn('grip').disabled=busy||!!grip||!movable||far
+    btn('combine').hidden=!canCombine
+    btn('combine').disabled=busy
+    btn('release').disabled=busy||!grip
+    btn('transfer').disabled=busy||!canTransfer
+    btn('inspect').disabled=busy
+    btn('exchange').disabled=busy||!!grip
+    btn('step').disabled=busy||!!grip||!canStep
+    btn('restore').disabled=busy||!state.saved
+    menu('kind').disabled=!!grip||busy
+    ui.classList.toggle('moving',busy)
+    for(const name of ['grip','transfer','release','inspect','step']){
+      btn(name).classList.toggle('suggested',action===name)
+    }
+    let tip=''
+    if(grip&&!captured)tip='可用关节或末端位姿移动舱段，再释放。'
+    else if(occupied)tip='安装座已占用，请选择空位或巡检目标。'
+    else if(grip)tip=canTransfer?'移至目标后自动安装并释放。':'请从目标列表选择空安装座。'
+    else if(isBase)tip=canStep?'将末端接到所选基座，再自动松开原基座。':key===state.base?'当前基座已锁定，可选择另一处基座。':'请先把目标基座所在的舱段接入当前组合。'
+    else if(movable&&far)tip=canCombine?'当前臂展不足，试用大小臂级联。':'目标超出臂展，请转移基座或调整构型。'
+    else if(movable)tip=spot.role==='part'?'抓取后可调整舱段姿态，再释放。':'抓取后选择空安装座，即可转移载荷。'
+    else tip='这是空安装座，请先选择并抓取载荷。'
+    el('tip').textContent=tip
+    el('tip').classList.toggle('warning',!!occupied||far&&movable&&!grip)
+    el('load').textContent=grip?'抓取中 · '+item(grip).name:'末端空闲'
+  }
+  function basesAvailable(){
+    return layout.instances.some(i=>i.model==='Tianhe')&&layout.instances.some(i=>i.model==='Wentian')
+  }
   function cancel(){
     sequence=[];track=undefined;grasping=false
     for(const row of angleFields)row.out.textContent=row.slider.value+'° · 0°/s'
+    syncActions()
   }
   function handle(fn:()=>void){
-    try{if(ctx)fn()}catch(e){cancel();say(e instanceof Error?e.message:'作业无法完成');update()}
+    try{if(ctx)fn()}catch(e){cancel();say(e instanceof Error?e.message:'作业无法完成',true);update()}
   }
   function on(id:string,fn:()=>void){el(id).onclick=()=>handle(fn)}
   function fk(q=state.angles){return forwardArm(state.kind,base,q,state.reverse)}
@@ -116,16 +179,14 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
       else nextPoses(frame)?.forEach((m,key)=>set(m,ctx!.objects[key]))
     }
     angleFields.forEach(({slider,out},i)=>{
-      slider.value=(state.angles[i]/rad).toFixed(1)
-      out.textContent=slider.value+'° · '+((velocity?.[i]??0)/rad).toFixed(1)+'°/s'
+      const angle=(state.angles[i]/rad).toFixed(1)
+      if(!slider.matches(':active'))slider.value=angle
+      out.textContent=angle+'° · '+((velocity?.[i]??0)/rad).toFixed(1)+'°/s'
     })
     const p=position(base.clone().invert().multiply(frame.tip))
     el('base').textContent=item(state.base).name+' · '+state.angles.length+' 轴'
-    el('load').textContent=(held()?'抓取中 · '+item(held()!).name:'末端空闲')+'　XYZ '+p.toArray().map(v=>v.toFixed(2)).join(' / ')+' m'
-    btn('release').disabled=!state.grip
-    btn('grip').disabled=!!state.grip
-    btn('restore').disabled=!state.saved
-    menu('kind').disabled=!!state.grip||!!track
+    el('position').textContent=p.toArray().map((v,i)=>'XYZ'[i]+' '+v.toFixed(2)).join('　')+' m'
+    if(!track)syncActions()
     invalidate()
   }
   function read(){
@@ -156,8 +217,20 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
   function targets(){
     const target=menu('target'),prev=target.value
     target.replaceChildren()
-    for(const [k,s] of spots)target.add(new Option(s.name,k))
+    const groups:{role:Spot['role'];label:string}[]=[
+      {role:'load',label:'载荷与设备'},{role:'socket',label:'安装座'},{role:'base',label:'机械臂基座'},{role:'part',label:'游离舱段'}
+    ]
+    for(const {role,label} of groups){
+      const group=document.createElement('optgroup')
+      group.label=label
+      for(const [k,s] of spots)if(s.role===role){
+        const suffix=role==='socket'&&Object.values(state.stations).includes(k)?'（已占用）':k===state.base?'（当前）':''
+        group.append(new Option(s.name+suffix,k))
+      }
+      if(group.children.length)target.append(group)
+    }
     if(spots.has(prev))target.value=prev
+    syncActions()
   }
   function makeFixtures(){
     fixtures.clear();spots.clear();loads.clear()
@@ -207,7 +280,9 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
       slider.disabled=state.fault===i
       const out=document.createElement('span'),desc=document.createElement('small')
       desc.textContent='±'+Math.round(joint.limit/rad)+'° · 额定 '+(joint.speed/rad).toFixed(0)+'°/s'
-      row.append('J'+(i+1),slider,out,desc);list.append(row)
+      const number=document.createElement('strong')
+      number.textContent='J'+(i+1)
+      row.append(number,slider,out,desc);list.append(row)
       slider.oninput=()=>handle(()=>{
         const q=state.angles.slice()
         q[i]=slider.valueAsNumber*rad
@@ -224,6 +299,8 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
     const limits=chain(state.kind)
     const length=Math.max(.02,...to.map((v,i)=>1.5*Math.abs(v-state.angles[i])/limits[i].speed))
     track={from:state.angles.slice(),to:to.slice(),time:0,length}
+    progress.value=0
+    syncActions()
   }
   function continueRoute(){
     if(track)return
@@ -245,6 +322,9 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
     return [()=>waypoint(faceFixture(spot.frame,.36)),()=>waypoint(faceFixture(spot.frame)),()=>{
       state.grip={id:key,offset:pose(fk().tip.clone().invert().multiply(spot.frame))}
       delete state.stations[key]
+      targets()
+      const destination=key==='cargo'?'outside':key==='old'?'return':key==='spare'?'service':''
+      if(destination&&!Object.values(state.stations).includes(destination))menu('target').value=destination
       if(spot.role==='part'){
         for(const obj of fixtures.children)if(obj.position.distanceTo(position(spot.frame))<.001)obj.visible=false
       }
@@ -278,9 +358,10 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
     const active=track,speed=Number(menu('speed').value),step=Math.min(.1,Math.max(0,dt))*speed
     active.time+=step
     const t=bounded(active.time/active.length,0,1)
+    progress.value=t
     const angles=interpolated(active.from,active.to,t*t*(3-2*t))
     const issue=collision(angles)
-    if(issue){cancel();say(issue);return}
+    if(issue){cancel();say(issue,true);return}
     const velocity=angles.map((q,i)=>(q-state.angles[i])/Math.max(.00001,dt))
     state.angles=angles;update(velocity)
     if(t>=1)handle(()=>{
@@ -325,6 +406,8 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
     }
     wrist=false;btn('camera').setAttribute('aria-pressed','false')
     root.visible=true;ui.hidden=false;document.querySelector('main')!.classList.add('operating-arm')
+    scroll.scrollTop=0
+    syncActions()
     say(armTitle[state.kind]+' · 选择关节或自动作业')
     invalidate()
   }
@@ -337,7 +420,9 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
     closing.exit();invalidate()
   }
   function selected(){return menu('target').value}
+  menu('target').onchange=syncActions
   menu('kind').onchange=()=>handle(()=>{change(mode());persist()})
+  on('combine',()=>{change('pair');persist()})
   on('stop',()=>{cancel();persist();say('已停止 · 保持当前姿态');update()})
   on('close',()=>{cancel();persist();close()})
   on('save',()=>{state.saved=state.angles.slice();persist();update();say('已记忆关节姿态')})

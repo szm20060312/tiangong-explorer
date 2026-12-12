@@ -1,17 +1,224 @@
-#arm-panel{z-index:5}
-#arm-panel #arm-stop{background:#742c31;border-color:#b25a61}
-#arm-status{display:block;position:sticky;top:0;background:#14202e;padding:.55rem 0;z-index:1;color:#c9eaff}
-#arm-base,#arm-joints{font-size:.83rem;font-variant-numeric:tabular-nums;color:#b8ccdb}
-#arm-joints label {display:grid;grid-template-columns:2.5rem minmax(60px,1fr) 6rem;align-items:center;gap:.6rem}
-#arm-joints input{width:100%;padding:0;accent-color:#7bcaff;cursor:pointer}
-#arm-joints small{grid-column:2/4;margin-top:-.5rem}
-main.operating-arm #build-bar,main.operating-arm #build-panel,main.operating-arm #build-assets,main.operating-arm #build-notice,main.operating-arm #build-markers,main.operating-arm #build-tutorial{display:none}
-main.operating-arm:not(.inside) #viewport #view {width:calc(100% - 23rem);margin:0;height:100%}
-main.operating-arm #viewport #camera-pad {right:24rem;bottom:1rem}
-@media(max-width:840px) and (min-height:501px), (max-width:619px){
- main.operating-arm:not(.inside) #viewport #view {width:100%;height:54%}
- main.operating-arm #viewport #camera-pad{right:1rem;bottom:47%}
+main.operating-arm #build-bar,main.operating-arm #build-panel,main.operating-arm #build-assets,
+main.operating-arm #build-notice,main.operating-arm #build-markers,main.operating-arm #build-tutorial{display:none}
+main.operating-arm {
+  --arm-width:24rem;
+  --arm-gap:.875rem;
 }
-@media(max-height:500px) and (min-width:620px){
- main.operating-arm:not(.inside) #viewport #view{width:calc(100% - 19rem)}
+main.building.operating-arm footer {display:none}
+main.operating-arm:not(.inside) #viewport:has(#arm-panel:not([hidden])) #view {
+  width:calc(100% - var(--arm-width) - 2 * var(--arm-gap));height:100%;margin:0;
+}
+main.operating-arm #viewport #camera-pad {right:calc(var(--viewer-right) + .5rem);bottom:1rem}
+main #viewport #arm-panel:not([hidden]){
+  position:absolute;
+  z-index:5;
+  display:flex;flex-direction:column;
+  inset:var(--arm-gap) var(--arm-gap) auto auto;
+  width:var(--arm-width);height:auto;max-height:calc(100% - var(--arm-gap)*2);
+  padding:0;
+  border:1px solid var(--stroke,#2a3b50);
+  border-radius:14px;
+  background:var(--panel,#0e1929);color:#f0f6ff;
+  font-size:.9rem;line-height:1.45;font-variant-numeric:tabular-nums;
+  overflow:hidden;
+}
+#arm-panel .arm-head {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.74rem .6rem;flex:none;
+  padding:.72rem 1rem;
+  border-bottom:1px solid var(--stroke,#2a3b50);
+}
+#arm-panel .arm-head>div {min-width:0}
+#arm-panel .arm-head h2 {margin:0;font-size:1.04rem;font-weight:600}
+#arm-panel #arm-base {
+  color:var(--muted,#a5b8ce);
+  font-size:.804rem;
+  margin-top:.16rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#arm-panel .arm-scroll {
+  min-height:0;
+  padding:0 1rem .9rem;
+  overflow:auto;
+  scrollbar-width:thin;scrollbar-color:#405875 transparent;overscroll-behavior:contain;
+}
+#arm-panel :is(button,select,input[type=number]) {
+  min-width:0;min-height:42px;
+  background-color:var(--surface,#152438);color:#e9f3ff;
+  border:1px solid #34485e;border-radius:8px;
+  font:inherit;font-size:.874rem;
+}
+#arm-panel :is(select,input[type=number]) {width:100%;padding:.3rem .5rem;background-color:#0b1522}
+#arm-panel button {
+  padding:.36rem .62rem;
+  display:inline-flex;align-items:center;justify-content:center;gap:.36rem;
+  white-space:nowrap;
+}
+#arm-panel svg {width:1.12rem;height:1.12rem;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+#arm-panel :is(button,select,input):disabled {
+  cursor:default;opacity:1;background-color:#131f2e;color:#778ca3;border-color:#26374b;
+}
+#arm-panel #arm-close {color:var(--active,#70ccff);background:#13283c;border-color:#2d4c65}
+#arm-panel :is(button,select,summary,input):focus-visible {outline:2px solid var(--accent,#70ccff);outline-offset:2px}
+#arm-panel :is(button,summary,select,input[type=range]) {cursor:pointer}
+#arm-panel .arm-config {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;grid-column:1/-1}
+#arm-panel #arm-camera[aria-pressed=true] {
+  background-color:#173747;color:#a4e6ff;border-color:#38758a;
+}
+#arm-panel details {margin:0;padding:0;border-top:1px solid var(--stroke,#2a3b50)}
+#arm-panel details:first-child {border-top:0}
+#arm-panel details[open] {padding-bottom:.9rem}
+#arm-panel details summary {
+  display:flex;align-items:center;justify-content:space-between;gap:.45rem;
+  font-size:.92rem;font-weight:550;line-height:1.35;
+  min-height:48px;color:#dfedfc;list-style:none;
+}
+#arm-panel details summary::-webkit-details-marker {display:none}
+#arm-panel details summary::after {
+  flex:none;content:'';width:.46rem;height:.46rem;
+  border:solid currentColor;border-width:0 1.6px 1.6px 0;
+  transform:rotate(45deg);margin:0 .2rem .24rem .1rem;color:var(--muted,#a5b8ce);
+}
+#arm-panel details[open] summary::after {transform:rotate(225deg);margin-block:.24rem 0}
+#arm-panel #arm-load {
+  margin-left:auto;min-width:0;max-width:65%;
+  text-overflow:ellipsis;white-space:nowrap;overflow:hidden;
+  font-size:.8rem;font-weight:400;color:var(--muted,#a5b8ce);
+}
+#arm-panel .arm-goal {
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:.6rem;align-items:center;
+  color:#c5d8ec;font-size:.86rem;
+}
+#arm-panel .arm-guidance {display:flex;align-items:center;gap:.4rem;min-height:2.75rem}
+#arm-panel #arm-combine[hidden]{display:none}
+#arm-panel #arm-combine {padding:.22rem .48rem;font-size:.82rem;color:var(--accent,#70ccff);border-color:transparent;background:none}
+#arm-panel #arm-combine:hover {text-decoration:underline;text-underline-offset:.2rem;background:#18344a}
+#arm-panel :is(#arm-tip,.arm-fine) {
+  font-size:.82rem;line-height:1.55;color:var(--muted,#a5b8ce);
+  margin:.45rem 0 .54rem;
+}
+#arm-panel #arm-tip {flex:1}
+#arm-panel .arm-fine {border-top:1px solid var(--stroke,#2a3b50);margin:0;padding-top:.76rem}
+#arm-panel :where(#arm-actions,.arm-pair,.arm-motion) {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;
+}
+#arm-panel .arm-pair {grid-template-columns:repeat(2,minmax(0,1fr))}
+#arm-panel :is(#arm-actions,.arm-motion) button {padding-inline:.3rem}
+#arm-panel :is(#arm-go,button.suggested):enabled {
+  color:#071725;background-color:var(--accent,#70ccff);
+  border-color:var(--accent,#70ccff);font-weight:600;
+}
+#arm-panel #arm-position {
+  display:block;color:var(--muted,#a5b8ce);
+  font-size:.82rem;margin:0 0 .5rem;
+}
+#arm-panel #arm-pose .pose-row {margin:0 0 .55rem;gap:.46rem}
+#arm-panel #arm-pose input[type=number] {appearance:textfield;-moz-appearance:textfield;padding-inline:.35rem}
+#arm-panel input::-webkit-inner-spin-button {appearance:none}
+#arm-panel #arm-joints {margin-top:.5rem}
+#arm-joints label {
+  display:grid;align-items:center;
+  grid-template-columns:1.65rem minmax(0,1fr) 8rem;
+  gap:.6rem;min-height:56px;
+  font-size:.835rem;font-weight:550;color:#deebfa;
+}
+#arm-joints label+label {border-top:1px solid #233347}
+#arm-panel #arm-joints input[type=range] {
+  flex:none;width:100%;height:44px;grid-row:span 2;
+  padding:0;min-height:0;border:0;background:none;
+  margin:0;accent-color:var(--accent,#70ccff);touch-action:pan-y;
+}
+#arm-panel #arm-joints span {align-self:end;text-align:right;color:#cee6fc;font-size:.82rem;font-weight:500}
+#arm-panel #arm-joints small {grid-column:3;text-align:right;color:var(--muted,#a5b8ce);font-weight:400;font-size:.76rem}
+#arm-panel #arm-joints label {row-gap:0}
+#arm-panel #arm-joints strong {font-weight:550;grid-row:span 2}
+#arm-panel .arm-control {
+  position:relative;
+  flex:none;
+  padding:.75rem 1rem .9rem;
+  background-color:#111f31;
+  border-top:1px solid var(--stroke,#2a3b50);
+}
+#arm-panel #arm-stage {
+  display:none;
+  position:absolute;
+  top:0;left:0;
+  width:100%;height:3px;
+  margin:0;
+  background-color:#263d52;
+  appearance:none;border:none;
+}
+#arm-panel.moving #arm-stage {display:block}
+#arm-panel #arm-stage::-webkit-progress-bar {background-color:#263d52}
+#arm-panel #arm-stage::-webkit-progress-value {background-color:var(--accent,#70ccff)}
+#arm-panel #arm-stage::-moz-progress-bar {background-color:var(--accent,#70ccff)}
+#arm-panel #arm-status {
+  display:block;margin-bottom:.64rem;
+  max-height:4.6em;overflow:auto;overflow-wrap:anywhere;
+  color:#c3e9ff;font-size:.86rem;line-height:1.5;
+}
+#arm-panel #arm-status.warning,#arm-panel #arm-tip.warning {color:#ffce88}
+#arm-panel .arm-motion {grid-template-columns:1.16fr 1fr 1fr}
+#arm-panel #arm-jump {display:none}
+#arm-panel #arm-stop {color:#ffb6b4;background-color:#351f2b;border-color:#6e3c48}
+#arm-panel.moving #arm-stop {background-color:#ff9d99;border-color:#ff9d99;color:#361014;font-weight:600}
+@media(hover:hover){
+  #arm-panel :is(button,select):hover:enabled,#arm-panel #arm-close:hover {background-color:#20364f;border-color:#5a819f}
+  #arm-panel :is(#arm-go,button.suggested):hover:enabled {background-color:#9de1ff;border-color:#9de1ff}
+  #arm-panel #arm-stop:hover {color:#361014;background-color:#ffc0bd}
+  #arm-panel details summary:hover {color:#9be0ff}
+}
+@media(max-width:840px) and (min-height:501px), (max-width:619px) {
+  main.operating-arm {--arm-height:min(62%,25rem);--arm-gap:0px}
+  main.operating-arm:not(.inside) #viewport:has(#arm-panel:not([hidden])) #view {width:100%;height:calc(100% - var(--arm-height))}
+  main.operating-arm #viewport #camera-pad {right:.6rem;bottom:calc(var(--arm-height) + .6rem)}
+  main #viewport #arm-panel:not([hidden]) {
+    inset:auto 0 0;width:100%;height:var(--arm-height);max-height:none;
+    border:0;border-radius:14px 14px 0 0;
+  }
+  #arm-panel .arm-control {padding:.44rem .8rem max(.48rem,env(safe-area-inset-bottom))}
+  #arm-panel #arm-status {font-size:.81rem;margin-bottom:.3rem}
+}
+@media(max-width:840px),(max-height:500px){
+  #arm-panel .arm-head {padding:.42rem .8rem;gap:.35rem .46rem;grid-template-areas:'title title' 'config close'}
+  #arm-panel .arm-title {grid-area:title;display:flex;gap:.62rem;align-items:center;justify-content:space-between}
+  #arm-panel .arm-head h2 {font-size:.95rem;white-space:nowrap}
+  #arm-panel #arm-base {margin:0;font-size:.78rem}
+  #arm-panel .arm-config {grid-area:config;gap:.46rem}
+  #arm-panel #arm-close {grid-area:close}
+  #arm-panel .arm-scroll {padding:0 .8rem .7rem}
+  #arm-panel details summary {min-height:44px}
+  #arm-panel :is(button,select,input[type=number]) {min-height:44px}
+  #arm-panel .arm-guidance {min-height:40px}
+  #arm-panel #arm-combine {padding-inline:.2rem}
+  #arm-panel .arm-motion {grid-template-columns:1.42fr .8fr 1fr 1fr;gap:.42rem}
+  #arm-panel #arm-jump {display:inline-flex;color:var(--active,#70ccff)}
+}
+@media(max-height:500px) and (min-width:561px) {
+  main.operating-arm {
+    --arm-gap:0px;--arm-width:min(21rem,49vw);
+  }
+  main.operating-arm:not(.inside) #viewport:has(#arm-panel:not([hidden])) #view {width:calc(100% - var(--arm-width));height:100%}
+  main #viewport #arm-panel:not([hidden]) {inset:0 0 0 auto;width:var(--arm-width);height:100%;border:0;border-radius:0}
+  main.operating-arm #viewport #camera-pad {right:calc(var(--viewer-right) + .5rem);bottom:.5rem}
+  #arm-panel .arm-control {padding:.4rem .75rem}
+  #arm-panel #arm-status {margin-bottom:.35rem;font-size:.8rem}
+}
+@media(max-height:380px) and (min-width:561px) {
+  #arm-panel .arm-head,#arm-panel .arm-control {padding-block:.19rem;row-gap:.1rem}
+  #arm-panel .arm-head h2 {font-size:.86rem}
+  #arm-panel #arm-status {margin-bottom:.15rem}
+  #arm-panel .arm-guidance {margin-top:-.24rem}
+}
+@media(max-width:380px),(max-height:500px) and (max-width:700px){
+  #arm-panel #arm-camera svg,#arm-panel #arm-close svg {display:none}
+  #arm-panel :is(#arm-close,#arm-camera) {padding-inline:.45rem;font-size:.84rem}
+  #arm-panel #arm-speed {padding-inline:.26rem;font-size:.8rem}
+  #arm-panel .arm-motion svg {width:.94rem}
+}
+@media(max-width:380px),(max-height:500px) {
+  #arm-panel #arm-joints label {grid-template-columns:1.5rem minmax(0,1fr) 7.4rem;column-gap:.44rem}
+  #arm-panel #arm-joints :is(span,small) {font-size:.75rem}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #arm-panel :is(button,select,summary) {transition:background-color .15s ease,border-color .15s ease,color .15s ease}
 }

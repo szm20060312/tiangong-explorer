@@ -8,12 +8,15 @@ import {sampleOrbit,readGP,type Vector,type InitialOrbit} from '../physics/traje
 import type {RunConfig,SimulationSave} from '../physics/contracts.ts'
 import {eop,day} from '../orbit/earth.ts'
 import {button,choices,el,field,fmt,menu,num,numbers,set,span,utc,value} from './controls.ts'
+import {decorate} from './icons.ts'
+import {preview} from './preview.ts'
 import markup from './setup.html?raw'
 
 type Restored=ReturnType<typeof restore>
 export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>Promise<SaveFile[]>,
   start:(config:RunConfig,restore?:Restored)=>Promise<void>){
   document.body.insertAdjacentHTML('beforeend',markup)
+  decorate({heading:'simulation',dismiss:'cancel',resume:'resume',import:'import',remove:'remove',more:'settings',create:'forward'})
   const dialog=el('setup') as HTMLDialogElement
   const records=timeline()
   const sample=JSON.stringify(sampleOrbit.omm)
@@ -31,7 +34,9 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
     if(origin==='standard')return fromV1(preset('tee'))
     return structuredClone(options[num('origin')].layout)
   }
-  const report=(e:unknown)=>set('error',e instanceof Error?e.message:String(e))
+  const report=(e:unknown)=>{
+    set('error',e instanceof SyntaxError?'无法读取 JSON，请检查文件格式。':e instanceof Error?e.message:String(e))
+  }
   const safe=async(fn:()=>void|Promise<void>)=>{
     set('error','')
     try{await fn()}catch(e){report(e)}
@@ -43,6 +48,7 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
     menu('propagator').options[1].disabled=!['sample','gp'].includes(kind)
     if(mode==='sgp4'&&menu('propagator').options[1].disabled)menu('propagator').value='numerical'
     el('forces').hidden=value('propagator')!=='numerical'
+    set('more-label',el('forces').hidden?'模型与数据说明':'摄动设置与数据说明')
     const date=epoch()
     set('validity',Number.isFinite(date)?eop(date).quality+' · '+({sgp4:'机动或对接后使用数值积分。独立来访飞船采用数值积分。',
       numerical:'摄动按所选项启用。大气为静态估算，长时间外推误差会累积。',kepler:'仅含地球中心引力，便于解析对照。'}[value('propagator')]??''):'请选择 UTC 起始时间')
@@ -59,7 +65,8 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
       }catch{set('epoch-note','请提供可解析的地心 TEME 根数，TLE 需含校验位。')}
     }else set('epoch-note','参考系 GCRF，位置和速度采用国际单位制。此处输入的初始状态与上方时间对应。')
   }
-  function layout(resetName=true){
+  let suggestedName=''
+  function layout(resetName=false){
     const index=task(),mission=missions[index]
     el('origin-row').hidden=!!index
     el('history-row').hidden=!!index||value('origin')!=='history'
@@ -72,10 +79,16 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
     }else if(selector.disabled)selector.value=preferredPropagator
     selector.disabled=index===6
     set('brief',mission.intro+(index?' 时限 '+span(mission.timeLimit)+'。':''))
-    if(resetName)field('name').value=index?mission.name:menu('origin').selectedOptions[0].textContent!.slice(0,66)
+    const updateName=resetName||value('name')===suggestedName||!value('name').trim()
+    suggestedName=index?mission.name:menu('origin').selectedOptions[0].textContent!.slice(0,66)
+    if(updateName)field('name').value=suggestedName
     try{
       const chosen=chooseLayout()
-      set('summary',chosen.instances.length?chosen.instances.map(i=>i.name).join('、')+' · '+chosen.links.length+' 处连接':'进入后可在构型页添加首个航天器。')
+      const count=chosen.instances.length
+      el('plan').hidden=!count
+      set('structure',count?'舱船 '+count+' · 连接 '+chosen.links.length:'空白工程场景')
+      set('summary',count?chosen.instances.map(i=>i.name).join('、'):'创建任务后，可在构型页添加首个舱船。')
+      preview(el('plan') as HTMLCanvasElement,chosen,frames)
     }catch(e){report(e)}
     model()
   }
@@ -99,21 +112,40 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
       if(Math.round(config.epoch*1000)===Math.trunc(sourceEpoch*1000))config.epoch=sourceEpoch
     }
     validateConfig(config,frames)
+    el('start').setAttribute('aria-busy','true')
+    button('remove').disabled=true
     button('create').disabled=button('resume').disabled=button('import').disabled=button('dismiss').disabled=true
     set('error','正在装入构型和轨道数据…')
     try{
       await start(config,restored);set('error','');dialog.close()
     }finally{
+      el('start').removeAttribute('aria-busy')
+      button('remove').disabled=!saved.length
       button('create').disabled=button('import').disabled=button('dismiss').disabled=false
       button('resume').disabled=!saved.length
     }
   }
+  function checkpointDetails(){
+    const file=saved[Number(value('files'))]
+    set('file-info',file&&Number.isFinite(file.state?.elapsed)?'模拟用时 '+span(file.state.elapsed)+' · '+new Date(file.updatedAt).toLocaleString('zh-CN'):'')
+  }
+  function focusFiles(){
+    const target=saved.length?menu('files'):button('import')
+    target.focus({preventScroll:true})
+    el('checkpoints').scrollIntoView({block:'nearest'})
+  }
+  menu('files').onchange=checkpointDetails
+  button('to-files').onclick=focusFiles
   async function list(){
     saved=[]
     try{saved=await files.list();set('storage','')}
     catch(e){set('storage',(e as Error).message)}
     choices('files',saved.length?saved.map((f,i)=>[String(i),f.name+' · '+new Date(f.updatedAt).toLocaleString('zh-CN')]):[['','暂无检查点']],'0')
-    button('resume').disabled=button('remove').disabled=menu('files').disabled=!saved.length
+    const loading=button('create').disabled
+    button('resume').disabled=button('remove').disabled=menu('files').disabled=loading||!saved.length
+    el('file-actions').hidden=!saved.length
+    button('to-files').disabled=false
+    checkpointDetails()
   }
   numbers('elements',['半长轴 m','偏心率','倾角 °','升交点赤经 °','近地点幅角 °','真近点角 °'],[6768137,.0005,41.5,37,0,0])
   numbers('state',['X m','Y m','Z m','Vx m/s','Vy m/s','Vz m/s'],[6768137,0,0,0,5748,5100])
@@ -140,12 +172,20 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
     const file=saved[num('files')]
     if(confirm('从本机删除检查点“'+file.name+'”？')){await files.remove(file.id);await list()}
   })
-  return async(direct?:SaveFile)=>{
+  return async(direct?:SaveFile,focusRestore=false)=>{
     if(dialog.open)return
     source=direct;options=await plans()
     choices('origin',[...(direct?[['direct','当前方案 · '+direct.name]]:[]),['standard','标准空间站 · T 字构型'],
       ['history','历史节点'],['blank','空白工程场景'],...options.map((f,i)=>[String(i),'方案 · '+f.name])],direct?'direct':'standard')
-    menu('task').value='0';set('error','');layout();dialog.showModal()
+    menu('task').value='0';set('error','')
+    menu('files').disabled=button('resume').disabled=button('remove').disabled=button('to-files').disabled=true
+    set('file-info','')
+    choices('files',[['','正在读取检查点…']])
+    el('file-actions').hidden=true
+    el('advanced').removeAttribute('open')
+    layout(true);dialog.showModal()
+    el('setup-body').scrollTop=0
     await list()
+    if(focusRestore&&dialog.open)focusFiles()
   }
 }

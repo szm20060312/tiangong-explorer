@@ -15,6 +15,7 @@ import type {armControls} from './arms/controller'
 import {assemblyStats,properties} from './physics/properties'
 import type {exteriorCamera} from './exterior-camera'
 import type {interiorViewer} from './interior'
+import {buildIcons} from './build-icons'
 
 const rad=Math.PI/180
 function fields(id:string){
@@ -58,6 +59,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   interior:ReturnType<typeof interiorViewer>,onEnter:()=>void,renderer:T.WebGLRenderer,
   getArm:()=>Promise<ReturnType<typeof armControls>>){
   document.querySelector('#viewport')!.insertAdjacentHTML('beforeend',panelHTML)
+  buildIcons()
   const el=(id:string)=>document.getElementById('build-'+id)!
   const btn=(id:string)=>el(id) as HTMLButtonElement
   const menu=(id:string)=>el(id) as HTMLSelectElement
@@ -67,7 +69,11 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   const name=el('name') as HTMLInputElement
   document.querySelector('footer')!.append(bar)
   const xyz=fields('build-pose'),local=fields('build-local')
-  const repo=plans(frames,text=>{el('save-status').textContent=text})
+  const repo=plans(frames,text=>{
+    const status=el('save-status')
+    status.textContent=text
+    status.dataset.warning=String(/未写入|导出|不可用|损坏|无法/.test(text))
+  })
   const view:View=instanceView(scene,groups,frames,load,invalidate)
   const state=()=>repo.current!.layout
   const selected=()=>instance(state(),item.value)
@@ -85,6 +91,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   },id=>run(()=>{menu('kind').value=id;expand(true);return add(id)}))
   let chosenPort='',measuring=false,free=false
   let draft:Draft|undefined
+  let previewShot:{eye:T.Vector3;aim:T.Vector3}|undefined
   type Stroke=ReturnType<View['stroke']>
   let motion:{draft:Draft;elapsed:number;travel:Travel;nodes:{id:string;end:T.Vector3}[];axis:T.Vector3;
     host:Stroke;guest:Stroke;distance:number}|undefined
@@ -92,11 +99,15 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   scene.add(handle,gizmo.getHelper())
   gizmo.setSize(.75)
   gizmo.addEventListener('change',invalidate)
+  let reminder=0
   function report(text=''){
+    clearTimeout(reminder)
     msg.textContent=text
     notice.hidden=!text
+    notice.dataset.kind=motion?'flight':draft?'preview':'info'
     el('actions').hidden=!draft
     btn('skip').hidden=!motion
+    btn('close-note').hidden=!!draft||!!motion
   }
   function expand(show:boolean){
     if(show&&narrow.matches)browse(false)
@@ -111,7 +122,27 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     if(show)catalog.draw()
     invalidate()
   }
+  narrow.addEventListener('change',()=>{
+    if(active&&narrow.matches&&!panel.hidden&&!assets.hidden)browse(false)
+  })
+  function showLibrary(tab:string){
+    for(const name of ['models','structure','interfaces']){
+      const button=btn(name)
+      toggle(button,tab===name)
+      document.getElementById(button.getAttribute('aria-controls')!)!.hidden=tab!==name
+    }
+    assets.scrollTop=0
+    if(tab==='models')catalog.draw()
+  }
   function clear(){
+    if(previewShot){
+      nav.use(view.objects,item)
+      camera.position.copy(previewShot.eye)
+      controls.target.copy(previewShot.aim)
+      camera.lookAt(controls.target)
+      nav.cut()
+      previewShot=undefined
+    }
     draft=undefined
     placing=false
     btn('place').setAttribute('aria-pressed','false')
@@ -133,6 +164,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
       overlay.refresh(state(),own.value,target.value,undefined,[own.value,target.value,...error.regions.map(p=>p.port??'')])
     }
     report(error instanceof Error?error.message:'无法完成操作，请重试')
+    notice.dataset.kind='error'
   }
   function on(id:string,fn:()=>unknown){btn(id).onclick=()=>run(fn)}
   function ports(){
@@ -144,11 +176,19 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     local.set(portFrame(state(),p.key,frames))
     el('port-note').textContent=p.name+' · '+(p.walkable?'原有通道':'舱外接口')
     btn('reset').textContent=p.change?.kind==='added'?'删除接口':'恢复默认'
-    const linked=!!peer(state(),p.key)
+    const connected=peer(state(),p.key)
+    const linked=!!connected
     btn('reset').disabled=linked||!p.change
     btn('apply').disabled=linked
     btn('split').disabled=!linked
-    btn('join').disabled=!target.value
+    btn('join').disabled=linked||!target.value
+    menu('roll').disabled=linked||!target.value
+    el('mating').hidden=linked||!target.value
+    el('link-actions').hidden=!linked&&!target.value
+    btn('split').hidden=!linked
+    btn('join').hidden=linked
+    el('link-info').textContent=connected?'已连接 '+instance(state(),parentId(connected)).name+'，先分离再换口。':
+      target.value?'':'请先添加或分离一艘舱船，再选择目标口。'
   }
   function focus(){
     clear()
@@ -162,6 +202,11 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     const model=chosen?selected().model:null
     const shape=model&&isExtra(model)?newModels[model]:undefined
     el('description').textContent=shape?.description??''
+    const total=selectedIds().size
+    el('selection').textContent=total>1?'已选 '+total+' 个舱船':chosen?selected().name:''
+    btn('batch').hidden=total<=1
+    btn('delete').hidden=total>1
+    btn('clone').disabled=total>1
     btn('mechanism').hidden=!shape
     if(shape)btn('mechanism').textContent=selected().deployed===false?'展开太阳翼':'收拢太阳翼'
     ;(el('edit') as HTMLFieldSetElement).disabled=!chosen
@@ -171,15 +216,21 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     xyz.set(resolveLayout(state(),frames).get(item.value)!)
     const prev=own.value,prevTarget=target.value
     own.replaceChildren();target.replaceChildren()
+    const currentGroup=members(state(),item.value)
     for(const part of state().instances)for(const p of portList(part)){
       const occupied=peer(state(),p.key)
       const isOwn=part.id===item.value
       const label=(isOwn?'':part.name+' · ')+p.name+
         (occupied?'（'+instance(state(),parentId(occupied)).name+'占用）':'')
-      ;(isOwn?own:target).add(new Option(label,p.key))
+      const option=new Option(label,p.key)
+      option.disabled=!isOwn&&(!!occupied||currentGroup.has(part.id))
+      ;(isOwn?own:target).add(option)
     }
     if(Array.from(own.options).some(o=>o.value===prev))own.value=prev
-    if(Array.from(target.options).some(o=>o.value===prevTarget))target.value=prevTarget
+    const available=Array.from(target.options).filter(o=>!o.disabled)
+    target.disabled=!available.length
+    if(!available.length)target.prepend(new Option('暂无独立舱船的空闲接口',''))
+    target.value=(available.find(o=>o.value===prevTarget)??available[0])?.value??''
     ports()
   }
   function pickItem(id:string,multi=false){
@@ -196,9 +247,29 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     if(!chosenPort||parentId(chosenPort)===id||other){
       item.value=id;extras.clear();focus()
       own.value=key;ports();chosenPort=other?'':key
+      if(other){
+        expand(true)
+        ;(el('docking') as HTMLDetailsElement).open=true
+        el('docking').scrollIntoView({block:'nearest'})
+      }
       report(other?own.selectedOptions[0].textContent!:'已选 '+selected().name+' · '+own.selectedOptions[0].textContent+'，请点目标口')
     }else{
+      if(members(state(),item.value).has(id))throw Error('两个接口在同一连接组合中，请先分离舱段。')
       target.value=key;chosenPort='';ports();joinParts()
+    }
+  }
+  function frameWorkspace(previewing=false){
+    const h=canvas.clientHeight
+    if(!h)return
+    // The drawer may have resized the canvas before ResizeObserver runs.
+    // Small views also need room for the camera controls and confirmation.
+    camera.aspect=canvas.clientWidth/h
+    camera.updateProjectionMatrix()
+    nav.frame(null)
+    if(h<415){
+      const padding=previewing?Math.min(96,h*.35):Math.min(45,h*.16)
+      camera.position.sub(controls.target).multiplyScalar(h/(h-padding)).add(controls.target)
+      nav.cut()
     }
   }
   function refresh(id=item.value,reset=false){
@@ -209,6 +280,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     files.value=file.id;name.value=file.name
     item.replaceChildren(...state().instances.map(i=>new Option(i.name,i.id)))
     item.disabled=!state().instances.length
+    if(item.disabled)item.add(new Option('未添加舱段',''))
     if(state().instances.some(i=>i.id===id))item.value=id
     btn('undo').disabled=!repo.undoable;btn('redo').disabled=!repo.redoable
     interior.context('build/'+file.id,{
@@ -223,7 +295,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     interior.workspace(state(),reset)
     renderStats()
     focus()
-    if(reset&&item.value)requestAnimationFrame(()=>{if(active)nav.frame(null)})
+    if(reset&&item.value)requestAnimationFrame(()=>{if(active&&!previewShot)frameWorkspace()})
   }
   function renderStats(){
     const layout=state(),stats=assemblyStats(layout,resolveLayout(layout,frames))
@@ -273,7 +345,8 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
       refresh('',true)
       expand(true)
       browse(!narrow.matches)
-      if(!readPreference('guide-seen',false))guide(0)
+      panel.scrollTop=0
+      if(!readPreference('guide-seen',false)&&el('tutorial').hidden)guide(0)
     }finally{
       if(request===epoch)freeze(false)
     }
@@ -317,7 +390,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     const added=next.layout.instances.length>state().instances.length
     repo.commit(next.layout)
     refresh(next.select)
-    if(added){catalog.used(selected().model);nav.frame(null)}
+    if(added){catalog.used(selected().model);frameWorkspace()}
   }
   function finish(){
     if(!motion)return
@@ -332,7 +405,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   function tick(dt:number){
     if(active&&!interior.active()){
       gizmo.camera=cameraTools.sceneCamera()
-      overlay.visible(!motion)
+      overlay.visible(!motion&&!previewShot&&!placing&&!measuring)
     }
     if(!motion||document.hidden)return
     // As in the history player, show even the shortest (150 ms) contact
@@ -395,6 +468,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     el('port-note').textContent='新接口 · 调整局部坐标与朝向后预览'
     ;(el('ports') as HTMLDetailsElement).open=true
     expand(true)
+    el('ports').scrollIntoView({block:'nearest'})
   }
   function applyPort(){
     const part=selected()
@@ -421,7 +495,10 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
         return
       }
     }
-    preview(next,ids,'青色轮廓为移动后的组合')
+    const turning=gizmo.object&&gizmo.getMode()==='rotate'
+    const values=turning?new T.Euler().setFromRotationMatrix(m):new T.Vector3().setFromMatrixPosition(m)
+    const axes=[values.x,values.y,values.z].map(n=>Number((turning?n/rad:n).toFixed(2)))
+    preview(next,ids,(turning?'旋转 °':'位置 m')+' · '+axes.join(' / '))
     overlay.refresh(next,own.value,target.value)
   }
   async function add(model:ModuleId,copy?:ModuleInstance){
@@ -433,10 +510,21 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     const next=addPart(state(),model,pose(new T.Matrix4().setPosition(pos)),copy)
     freeze(true)
     try{
+      clear()
+      report('正在载入 '+templates[model].name)
+      btn('close-note').hidden=true
       await view.prepare(next)
       if(!active||request!==epoch)return
       const part=next.instances.at(-1)!
       preview(next,new Set([part.id]),'添加 '+part.name,part.id)
+      // A new instance starts outside the assembled station. Frame both
+      // objects while previewing, without inserting it into the saved layout.
+      const candidate=view.preview.children[0]
+      if(candidate){
+        previewShot={eye:camera.position.clone(),aim:controls.target.clone()}
+        nav.use({...view.objects,[part.id]:candidate},item)
+        frameWorkspace(true)
+      }
     }finally{if(request===epoch)freeze(false)}
   }
   function joinParts(){
@@ -463,26 +551,46 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
 
   let page=0
   const lessons=[
-    ['从构型开始','建造工具可新建空白方案。也可以从主页或历史事件复制一份构型练习。'],
-    ['挑选舱段','打开模型库，点缩略图并确认添加。点场景或结构树选舱，按住 Shift 可多选。'],
-    ['移动独立组合','分离要移动的舱段。拖动轴或旋转环，青色轮廓表示新姿态。编辑错误可以撤销。'],
-    ['对接','打开接口标记。先点移动舱的空口，再点固定舱的目标口。靠近时也可自动吸附。'],
-    ['保存与探索','确认后自动保存到本机。打开方案管理可以导出文件，选舱后可进入已有内景。']
+    ['开始建造','点选舱段开始编辑，也可以新建空白方案。'],
+    ['添加舱段','打开「模型库」，点选缩略图预览新舱段，再按「确认」。'],
+    ['移动与旋转','选择「直接拖动」移动整个组合。想单独移动舱段，先在「对接与分离」断开连接。'],
+    ['连接舱船','打开「接口标记」，先点移动舱的空闲口，再点接收舱的空闲口。'],
+    ['保存与探索','每次确认后会自动保存到本机。用「方案管理」导出文件或从工具栏启动模拟。']
   ]
+  el('progress').replaceChildren(...lessons.map(()=>document.createElement('i')))
   function guide(i:number){
     page=i
     el('tutorial').hidden=i>=lessons.length
+    btn('guide').setAttribute('aria-expanded',String(!el('tutorial').hidden))
     if(el('tutorial').hidden){remember('guide-seen',true);return}
-    el('step').textContent=(i+1)+' / '+lessons.length+'　'+lessons[i][0]
+    panel.scrollTop=0
+    btn('prev').hidden=i===0
+    el('step').textContent=lessons[i][0]
+    el('step').setAttribute('aria-label','第 '+(i+1)+' 步，共 '+lessons.length+' 步。'+lessons[i][0])
+    el('progress').querySelectorAll('i').forEach((dot,k)=>dot.classList.toggle('filled',k<=i))
     el('hint').textContent=lessons[i][1]
     btn('next').textContent=i===lessons.length-1?'完成':'下一步'
   }
-  on('guide',()=>guide(0))
+  on('guide',()=>guide(el('tutorial').hidden?0:lessons.length))
+  on('prev',()=>guide(Math.max(0,page-1)))
   on('next',()=>guide(page+1))
   on('dismiss',()=>guide(lessons.length))
+  on('close-note',()=>{
+    if(placing||measuring){measuring=false;toggle(btn('ruler'),false);overlay.clearMeasure();focus()}
+    else {report();overlay.conflict();overlay.refresh(state(),own.value,target.value)}
+  })
+  for(const name of ['models','structure','interfaces'])on(name,()=>showLibrary(name))
   on('browse',()=>browse(!!assets.hidden))
   on('close-assets',()=>browse(false))
-  on('marks',()=>{toggle(btn('marks'));invalidate()})
+  on('marks',()=>{
+    const shown=toggle(btn('marks'))
+    if(!shown)chosenPort=''
+    if(!draft&&!placing&&!measuring){
+      report(shown?'依次点两个空闲接口预览对接。':'')
+      if(shown)reminder=window.setTimeout(()=>{report();invalidate()},3300)
+    }
+    invalidate()
+  })
   on('multi',()=>{
     if(!toggle(btn('multi'))){extras.clear();focus()}
     else report('点选其他舱段加入或移出所选集合')
@@ -566,7 +674,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   on('accept',confirm)
   on('cancel',()=>focus())
   btn('skip').onclick=finish
-  on('enter',()=>{clear();gizmo.detach();el('tutorial').hidden=true;return interior.enter(item.value)})
+  on('enter',()=>{clear();gizmo.detach();el('tutorial').hidden=true;btn('guide').setAttribute('aria-expanded','false');return interior.enter(item.value)})
   on('simulate',()=>{
     if(draft)throw Error('请先确认或取消预览')
     const scenario=structuredClone(repo.current!)
@@ -589,11 +697,16 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   menu('roll').onchange=()=>clear()
   panel.addEventListener('input',()=>{if(draft)clear()})
   window.addEventListener('keydown',e=>{
-    if(!active||busy||interior.active())return
+    if(!active||busy||interior.active()||e.isComposing||document.querySelector('dialog[open]'))return
     if(e.key==='Escape'){
       if(drag){const id=drag.pointer;drag=undefined;controls.enabled=true;if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}
       if(gizmo.dragging)gizmo.reset()
+      if(measuring){measuring=false;toggle(btn('ruler'),false);overlay.clearMeasure()}
+      chosenPort=''
       focus()
+    }
+    if(e.key==='Enter'&&draft&&(e.target===document.body||e.target===canvas)){
+      e.preventDefault();btn('accept').click()
     }
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!(e.target instanceof HTMLInputElement)){
       e.preventDefault()

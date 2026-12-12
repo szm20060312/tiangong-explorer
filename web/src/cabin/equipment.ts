@@ -85,8 +85,12 @@ export function cabinEquipment(camera:T.Camera,ambient:T.HemisphereLight,key:T.D
     btn('toggle').textContent=s[k]?'关闭 / 收回':'开启 / 展开'
     btn('toggle').setAttribute('aria-pressed',String(!!s[k]))
     el('tip').textContent=devices[k][1]+' · '+(s[k]?'已开':'已关')
-    el<HTMLInputElement>('brightness').value=String(Number(s.brightness)*100)
-    el<HTMLInputElement>('resistance').value=String(Number(s.resistance)*100)
+    for(const prop of ['brightness','resistance']){
+      const field=el<HTMLInputElement>(prop)
+      if(!field.matches(':active'))field.value=String(Number(s[prop])*100)
+      el(prop+'-value').textContent=field.value+'%'
+      field.setAttribute('aria-valuetext',field.value+'%')
+    }
     el('training').hidden=currentModel!=='Tianhe'
     btn('sound').setAttribute('aria-pressed',String(sound))
     btn('sound').textContent=sound?'关闭音效':'启用音效'
@@ -114,7 +118,12 @@ export function cabinEquipment(camera:T.Camera,ambient:T.HemisphereLight,key:T.D
     speaker.click(k==='airlock');updatePanel()
   }
   for(const prop of ['brightness','resistance']){
-    el<HTMLInputElement>(prop).onchange=e=>write(prop,(e.target as HTMLInputElement).valueAsNumber/100)
+    const input=el<HTMLInputElement>(prop)
+    input.oninput=()=>{
+      el(prop+'-value').textContent=input.value+'%'
+      input.setAttribute('aria-valuetext',input.value+'%')
+    }
+    input.onchange=()=>write(prop,input.valueAsNumber/100)
   }
   btn('sound').onclick=()=>{
     sound=!sound

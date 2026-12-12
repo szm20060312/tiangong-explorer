@@ -1,5 +1,6 @@
 import {Matrix4,Raycaster,Vector2,type Object3D,type PerspectiveCamera} from 'three'
 import panel from './timeline-panel.html?raw'
+import {drawIcon} from './interface'
 import {events,describe,shipName,timeline,eventSteps} from './missions'
 import {portNames,type Port} from './layout'
 import type {ModelId} from './catalog'
@@ -42,7 +43,14 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
   const state=()=>chapters[current].layout
   year.add(new Option('全部年份',''))
   mission.add(new Option('全部任务',''))
-  for(const y of new Set(events.map(e=>e.time.slice(0,4))))year.add(new Option(y+' 年',y))
+  for(const y of new Set(events.map(e=>e.time.slice(0,4)))){
+    year.add(new Option(y+' 年',y))
+    const mark=document.createElement('button')
+    mark.type='button';mark.textContent=y;mark.dataset.year=y
+    mark.title='跳到 '+y+' 年首个事件'
+    mark.onclick=()=>{year.value=mission.value='';options();jump(events.findIndex(e=>e.time.startsWith(y)))}
+    el('years').append(mark)
+  }
   for(const id of new Set(events.map(e=>e.id)))mission.add(new Option(shipName(id),id))
   function options(){
     eventMenu.replaceChildren()
@@ -60,21 +68,33 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
     btn('prev').disabled=target===0
     btn('next').disabled=target===last
     btn('skip').disabled=!busy()
-    btn('play').textContent=paused?'继续':playing||busy()?'暂停':current===last?'重新播放':'连续播放'
+    const action=paused?'继续':playing||busy()?'暂停':current===last?'重新播放':'连续播放'
+    if(btn('play').textContent!==action||!btn('play').querySelector('i')){
+      const icon=document.createElement('i')
+      icon.setAttribute('aria-hidden','true')
+      drawIcon(icon,action==='暂停'?'pause':action==='重新播放'?'reset':'play')
+      btn('play').replaceChildren(icon,action)
+    }
     btn('enter').disabled=busy()||!state().instances.some(i=>i.id===item.value&&templates[i.model].interior)
     item.disabled=busy()
+    for(const node of el('list').querySelectorAll('button')){
+      node.setAttribute('aria-pressed',String(node.value===item.value));node.disabled=busy()
+    }
     nav.sync()
   }
   function info(index:number){
     const e=events[index]
     range.value=String(index)
+    range.style.setProperty('--elapsed',(index/last*100)+'%')
+    el('step').textContent=(index+1)+' / '+events.length
+    for(const marker of el('years').querySelectorAll('button'))marker.setAttribute('aria-current',String(e.time.startsWith(marker.dataset.year!)))
     range.setAttribute('aria-valuetext',e.time.slice(0,10)+' '+describe(e))
     if(!Array.from(eventMenu.options).some(o=>o.value===String(index))){
       year.value=mission.value=''
       options()
     }
     eventMenu.value=String(index)
-    el('date').textContent=e.time.slice(0,10)+'  '+e.time.slice(11,16)+' · '+(index+1)+' / '+events.length
+    el('date').textContent=e.time.slice(0,10)+'  '+e.time.slice(11,16)+' · 北京时间'
     el('title').textContent=describe(e)
     el('note').textContent=e.note??(e.kind==='depart'?'飞船撤离后，原接口恢复空闲。':'完成接合后，飞船与空间站组合飞行。')
     ;(el('source') as HTMLAnchorElement).href=e.src
@@ -85,11 +105,16 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
   function list(){
     const old=item.value
     item.replaceChildren();el('list').replaceChildren()
+    el('count').textContent=state().instances.length+' 个在站舱船'
     for(const part of state().instances){
       const row=document.createElement('li'),slot=document.createElement('span')
       const link=state().links.find(l=>l.guest===part.id+'/dock')
       slot.textContent=link?portNames[link.host as Port]:'中心舱段'
-      row.append(part.name,slot)
+      const pick=document.createElement('button')
+      pick.type='button';pick.value=part.id
+      pick.append(part.name,slot)
+      pick.onclick=()=>{item.value=part.id;item.dispatchEvent(new Event('change'))}
+      row.append(pick)
       el('list').append(row)
       item.add(new Option(part.name,part.id))
     }

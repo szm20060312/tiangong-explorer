@@ -10,7 +10,8 @@ import {modes,type AttitudeMode} from '../physics/attitude.ts'
 import {missions} from '../physics/tasks.ts'
 import {parameter,units,type ParameterKey} from '../physics/properties.ts'
 import {download,checkpoint,csv} from '../physics/records.ts'
-import {curve,instrument} from './plots.ts'
+import {decorate,icon,type Icon} from './icons.ts'
+import {curve,instrument,resetPlots} from './plots.ts'
 import {el,button,menu,set,fmt,field,choices,num,numbers,value,span,utc} from './controls.ts'
 import panel from './panel.html?raw'
 import bar from './bar.html?raw'
@@ -38,6 +39,21 @@ function dl(id:string,rows:Record<string,string>){
     if(node.children[2*i+1].textContent!==v)node.children[2*i+1].textContent=v
   })
 }
+function quickReadings(data:Record<string,string>){
+  const node=el('quick'),entries=Object.entries(data)
+  if(node.childElementCount!==entries.length){
+    node.replaceChildren(...entries.map(([label])=>{
+      const pair=document.createElement('div'),term=document.createElement('dt')
+      term.textContent=label
+      pair.append(term,document.createElement('dd'))
+      return pair
+    }))
+  }
+  entries.forEach(([,val],i)=>{
+    const field=node.children[i].lastElementChild!
+    if(field.textContent!==val)field.textContent=val
+  })
+}
 function list(id:string,rows:string[]){
   const target=el(id),signature=rows.join('\n')
   if(target.dataset.items===signature)return
@@ -52,14 +68,36 @@ export function sourceTable(s:SimulationState){
     return [k,p]
   }))}))
 }
+const pages:Record<string,Icon>={总览:'overview',轨道:'orbit',交会:'dock',能源:'power',物资:'stores',设备:'devices',构型:'layout',记录:'records'}
+type Shortcut=[string,string,string?]
+function nextStep(s:SimulationState):Shortcut|undefined{
+  if(!s.reference)return ['添加首个舱船','构型']
+  const goal=s.mission
+  if(goal.result!=='进行中')return
+  const stage=goal.steps.length
+  const depart:Shortcut=['选择撤离舱船','交会','depart-heading']
+  switch(goal.index){
+    case 1:return [stage?'选择梦天接口':'选择问天接口','交会']
+    case 2:return ['选择交会接口','交会']
+    case 3:return stage?depart:['选择新飞船接口','交会']
+    case 4:return ['转移补给物资','物资','stock-heading']
+    case 5:return ['查看供电情况','能源']
+    case 6:return ['计算轨道机动','轨道','maneuver']
+    case 8:return !stage?['选择巡天接口','交会']:stage===1?['转入维护备件','物资','stock-heading']:depart
+    case 9:return ['处理设备故障','设备']
+    case 10:return ['查看驻留物资','物资']
+  }
+}
 type Context={
-  control:(command:Command)=>void;newRun:()=>void;exit:()=>void;save:(name:string)=>void
+  control:(command:Command)=>void;newRun:(restore?:boolean)=>void;exit:()=>void;save:(name:string)=>void
   select:(id:string)=>void;showMap:()=>void;arm:()=>void;enter:(id:string)=>void
   diagnostic:(id:string,key:ParameterKey,factor:number)=>void;exportRun:()=>ReturnType<typeof checkpoint>
 }
 export function dashboard(ctx:Context){
   document.getElementById('viewport')!.insertAdjacentHTML('beforeend',panel)
   document.querySelector('footer')!.insertAdjacentHTML('beforeend',bar)
+  decorate({hide:'hide',room:'suit','open-arm':'arm','open-map':'map',ground:'map',checkpoint:'save',
+    new:'newRun',show:'panel',back:'home',next:'forward',recover:'resume',save:'save'})
   const sections=[...document.querySelectorAll<HTMLElement>('[data-sim-page]')]
   const module=menu('module'),id=()=>module.value
   let s:SimulationState,rows:Telemetry[]=[],page='总览',last='',timeout=0,lastRender=0
@@ -78,6 +116,7 @@ export function dashboard(ctx:Context){
   function expand(open:boolean){
     el('panel').hidden=!open
     button('show').setAttribute('aria-expanded',String(open))
+    button('show').title=open?'收起仪表':'展开仪表'
     if(open)render()
   }
   function view(name:string){
@@ -85,11 +124,25 @@ export function dashboard(ctx:Context){
     sections.forEach(section=>section.hidden=section.dataset.simPage!==name)
     for(const t of el('sections').querySelectorAll('button'))t.setAttribute('aria-pressed',String(t.textContent===name))
     el('scroll').scrollTop=0
+    el('panel').scrollTop=0
     expand(true)
   }
   for(const section of sections){
-    const b=document.createElement('button');b.textContent=section.dataset.simPage!
-    b.onclick=()=>view(b.textContent!)
+    const b=document.createElement('button'),name=section.dataset.simPage!
+    section.id='sim-page-'+pages[name]
+    section.setAttribute('aria-label',name)
+    b.setAttribute('aria-controls',section.id)
+    b.append(icon(pages[name]),name)
+    b.onclick=()=>view(name)
+    b.onkeydown=e=>{
+      if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return
+      const enabled=Array.from(el('sections').querySelectorAll<HTMLButtonElement>('button:enabled'))
+      const current=enabled.indexOf(b)
+      const target=e.key==='Home'?0:e.key==='End'?enabled.length-1:(current+(e.key==='ArrowLeft'?-1:1)+enabled.length)%enabled.length
+      e.preventDefault()
+      enabled[target].focus()
+      enabled[target].click()
+    }
     el('sections').append(b)
   }
   choices('rate',rates.map(r=>[String(r),r+'×']),'1')
@@ -124,15 +177,21 @@ export function dashboard(ctx:Context){
     const slot=s.mission.index===1?(arrival?.model==='Mengtian'?'mengtianSide':'wentianSide'):'forward'
     choices('host',host.length?host:ports,s.guidance?.host??('Tianhe/'+slot))
     const candidate=s.layout.instances.filter(i=>i.model==='Shenzhou14'||i.model==='Xuntian').map(i=>i.id)
-    const links=s.layout.links.map(l=>[l.host,l.host+' ↔ '+l.guest])
-    choices('separate',links,s.layout.links.find(l=>candidate.includes(parentId(l.guest)))?.host)
+    const links=s.layout.links.map(l=>{
+      const host=instance(s.layout,parentId(l.host)),guest=instance(s.layout,parentId(l.guest))
+      const port=portList(host).find(p=>p.key===l.host)?.name
+      return [l.host,host.name+' · '+(port??l.host)+' ↔ '+guest.name]
+    })
+    choices('separate',links.length?links:[['','暂无连接']],s.layout.links.find(l=>candidate.includes(parentId(l.guest)))?.host)
     guests()
   }
   function guests(){
     const h=value('host')
     const others=s.layout.instances.filter(p=>h&&rootOf(s.layout,p.id)!==rootOf(s.layout,parentId(h)))
       .flatMap(p=>portList(p).filter(k=>!peer(s.layout,k.key)).map(k=>[k.key,p.name+' · '+k.name]))
-    choices('guest',others,s.guidance?.guest??others[0]?.[0])
+    choices('guest',others.length?others:[['','暂无独立舱船']],s.guidance?.guest??others[0]?.[0])
+    menu('guest').disabled=!others.length
+    menu('separate').disabled=!value('separate')
     for(const k of ['approach','capture','monitor'])button(k).disabled=!others.length
     button('depart').disabled=!value('separate')
   }
@@ -152,11 +211,18 @@ export function dashboard(ctx:Context){
     const truck=s.layout.instances.find(i=>['Tianzhou5','Logistics'].includes(i.model))
     const telescope=s.layout.instances.find(i=>i.model==='Xuntian')
     choices('from',opts,truck?.id??s.reference);choices('to',opts,telescope?.id??(truck?s.reference:opts[1]?.[0]))
-    if(s.mission.index===8){menu('cargo').value='spares';field('kg').value='1'}
-    if(s.mission.index===9)menu('fault').value='oxygen'
+    if(reset){
+      menu('cargo').value=s.mission.index===8?'spares':'water'
+      field('kg').value=s.mission.index===8?'1':'50'
+      menu('fault').value=s.mission.index===9?'oxygen':'wing'
+      field('delay').value=field('duration').value='0'
+    }
     if(!s.config.mission)field('at0').value=s.reference?String(45*Object.keys(s.bodies).length):'0'
     ports()
     el('add-box').hidden=!!s.config.mission
+    el('page-layout').classList.toggle('sim-blank',!s.reference)
+    button('open-arm').disabled=button('arm').disabled=!s.layout.instances.some(p=>p.model==='Tianhe'||p.model==='Wentian')
+    button('open-map').disabled=!s.reference
     for(const k of ['key','custom','apply','minus','plus'])field(k).disabled=!id()
     for(const b of el('sections').querySelectorAll('button'))b.disabled=!id()&&!['构型','总览','记录'].includes(b.textContent!)
     selectedModule()
@@ -164,9 +230,25 @@ export function dashboard(ctx:Context){
   function overview(){
     const mission=missions[s.mission.index],r=telemetry(s)
     set('mission',mission.name)
-    set('result',s.mission.result)
-    set('intro',mission.intro)
-    list('steps',mission.required.map((step,i)=>(s.mission.steps.includes(step)?'✓ ':i===s.mission.steps.length?'当前 · ':'待办 · ')+step))
+    set('result',s.mission.index?s.mission.result:s.playing?'运行中':s.elapsed?'已暂停':'待运行')
+    el('result').dataset.state=s.mission.result
+    const help=!s.reference?'先到“构型”页添加舱船，再启动模拟。':
+      s.playing?'点选舱船后，切换仪表查看设备和物资。':'点击下方“运行”开始计时，或用“单步”推进一秒。'
+    set('intro',s.mission.index?mission.intro:help)
+    const next=nextStep(s)
+    button('next').hidden=!next
+    if(next)set('next-label',next[0])
+    button('open-arm').classList.toggle('primary',s.mission.index===7&&s.mission.result==='进行中')
+    list('steps',mission.required)
+    for(const [i,li] of Array.from(el('steps').children).entries()){
+      const status=i<s.mission.steps.length?'已完成':i===s.mission.steps.length?'当前':'待办'
+      if(li.getAttribute('data-stage')!==status){
+        li.setAttribute('data-stage',status)
+        li.setAttribute('aria-label',status+' · '+mission.required[i])
+        li.querySelector('svg')?.remove()
+        if(status==='已完成')li.prepend(icon('normal'))
+      }
+    }
     set('conclusion',s.mission.summary)
     const limit=mission.timeLimit
     const constraint=s.mission.index===5?'，供电中断会失败':s.mission.index===10?'，停电累计 1 s 或水、食物、氧气耗尽会失败':''
@@ -174,18 +256,23 @@ export function dashboard(ctx:Context){
       (s.mission.target?' · 目标 '+fmt(s.mission.target)+(s.mission.index===6?' m':' s'):'')+
       (s.mission.index?' · 剩余 '+span(Math.max(0,limit-s.elapsed))+'。超时或离开有效轨道会失败'+constraint+'。':' · 自由运行不限时。'))
     set('tip',mission.hint)
-    list('alerts',s.alarms.length?s.alarms:['暂无告警'])
+    const warning=!!s.alarms.length
+    if(el('alarm-box').dataset.warning!==String(warning)){
+      el('alarm-box').dataset.warning=String(warning)
+      el('alarm-title').replaceChildren(icon(warning?'alert':'normal'),'告警中心')
+    }
+    list('alerts',warning?s.alarms:['暂无告警'])
     if(!s.reference){el('quick').replaceChildren();return}
-    dl('quick',{'参考站高度':fmt(r.altitude/1000,2)+' km','太阳可见度':pct(r.light),'全场发电':kw(r.generation),
-      '总电量':pct(r.charge/r.capacity),'总推进剂':fmt(r.fuel)+' kg','总质量':fmt(r.mass/1000,2)+' t'})
+    quickReadings({'参考站高度':fmt(r.altitude/1000,2)+' km','太阳可见度':pct(r.light),'全场发电':kw(r.generation),
+      '总质量':fmt(r.mass/1000,2)+' t','总推进剂':fmt(r.fuel)+' kg','总电量':pct(r.charge/r.capacity)})
   }
   function orbit(){
     const b=body(),p=vector(b.position),v=vector(b.velocity),a=elements(p,v),g=geodetic(p,s.utc)
     instrument(basis(b).invert().multiply(orientation(b)))
-    set('orbit-name',b.id+' · '+modes[b.mode])
+    set('orbit-name',instance(s.layout,b.id).name+' · '+modes[b.mode])
     dl('orbit',{'高度':fmt(g.height/1000,3)+' km','速度':fmt(v.length(),3)+' m/s','半长轴':fmt(a.a,2)+' m',
-      '近 / 远地点':fmt(a.perigee/1000,2)+' / '+fmt(a.apogee/1000,2)+' km','周期':fmt(period(p,v)/60,3)+' min',
-      '倾角':fmt(a.i,5)+'°','偏心率':fmt(a.e,7),'升交点赤经':fmt(a.node,3)+'°','近地点幅角':fmt(a.peri,3)+'°',
+      '近 / 远地点':fmt(a.perigee/1000,2)+' / '+fmt(a.apogee/1000,2)+' km','周期':fmt(period(p,v)/60,3)+' min'})
+    dl('elements-current',{'倾角':fmt(a.i,5)+'°','偏心率':fmt(a.e,7),'升交点赤经':fmt(a.node,3)+'°','近地点幅角':fmt(a.peri,3)+'°',
       '真近点角':fmt(a.anomaly,3)+'°','纬度 / 经度':fmt(g.lat,3)+'° / '+fmt(g.lon,3)+'°'})
     dl('spin',{'四元数 xyzw':tuple(b.q,5),'ω · °/s':tuple(b.angularVelocity.map(w=>w/DEG),5),
       'CMG · N·m·s':tuple(b.gyro),'控制力矩 N·m':tuple(b.torque),'总角动量':tuple(b.momentum)})
@@ -206,6 +293,7 @@ export function dashboard(ctx:Context){
   }
   function rendezvous(){
     const d=s.approach
+    el('phase').dataset.ready=String(!!d&&readyToLock(d))
     set('phase',d?s.guidance!.phase+' · '+(readyToLock(d)?'可以接合':'未满足捕获条件'):value('guest')?'选择两端接口并开始监视':'当前没有可接近的独立舱船')
     dl('relative',d?{'距离':fmt(d.distance,3)+' m','相对速度':fmt(d.speed,4)+' m/s','姿态偏差':fmt(d.angle,3)+'°',
       '相对角速度':fmt(d.spin,4)+'°/s','位置 m':tuple(d.relative,3),'速度 m/s':tuple(d.velocity,4)}:{})
@@ -237,6 +325,7 @@ export function dashboard(ctx:Context){
     set('master',r.settings.power?'关闭舱段电源':'接通舱段电源')
     set('joints',arm?arm.base+' · '+arm.angles.map((a,i)=>'J'+(i+1)+' '+fmt(a/DEG)+'°').join('  '):'尚未启用机械臂')
     const scheduled=s.faults.filter(f=>f.id===id()&&(f.end===null||f.end>s.elapsed))
+    button('repair').classList.toggle('primary',scheduled.some(f=>!f.repaired&&f.start<=s.elapsed&&f.key===value('fault')))
     list('scheduled',scheduled.map(f=>faultNames[f.key]+' · '+(f.repaired?'维修中':f.start>s.elapsed?'T+'+span(f.start):'已触发')+(f.end?' 至 '+span(f.end):'')))
     const node=el('devices')
     for(const [k,d] of Object.entries(r.devices)){
@@ -252,6 +341,7 @@ export function dashboard(ctx:Context){
       const b=row.children[2] as HTMLButtonElement
       b.textContent=typeof r.settings[k]==='boolean'?(r.settings[k]?'关闭':'开启'):'自动'
       b.disabled=typeof r.settings[k]!=='boolean'||['故障','维修中'].includes(d.state)
+      b.setAttribute('aria-label',b.textContent+' '+d.name)
       row.dataset.status=d.state
     }
   }
@@ -271,10 +361,12 @@ export function dashboard(ctx:Context){
     node.dataset.structure=sig;node.replaceChildren()
     for(const l of s.layout.links){
       const row=document.createElement('div'),title=document.createElement('strong'),flow=document.createElement('p')
-      const line=document.createElement('div');line.className='panel-row'
+      const line=document.createElement('div');line.className='sim-row'
       const a=instance(s.layout,parentId(l.host)),b=instance(s.layout,parentId(l.guest))
       title.textContent=a.name+' ↔ '+b.name
-      flow.textContent=l.host+' ↔ '+l.guest
+      const name=(k:string,p:typeof a)=>portList(p).find(port=>port.key===k)?.name??k
+      flow.textContent=name(l.host,a)+' ↔ '+name(l.guest,b)
+      flow.title=l.host+' ↔ '+l.guest
       const walk=portList(a).some(k=>k.key===l.host&&k.walkable)&&portList(b).some(k=>k.key===l.guest&&k.walkable)
       for(const route of ['power','materials','air'] as const){
         const item=document.createElement('button')
@@ -294,19 +386,36 @@ export function dashboard(ctx:Context){
     connections()
     if(!id()){dl('mass',{});set('tensor','—');set('source','请先加入舱船');return}
     const b=body()
-    dl('mass',{'组合体根':b.id,'总质量':fmt(b.mass,2)+' kg','质心 XYZ · m':tuple(b.center,3),'当前舱干质量':fmt(s.params[id()].dryMass)+' kg'})
+    dl('mass',{'组合体根':instance(s.layout,b.id).name,'总质量':fmt(b.mass,2)+' kg','质心 XYZ · m':tuple(b.center,3),'当前舱干质量':fmt(s.params[id()].dryMass)+' kg'})
     set('tensor',[0,1,2].map(i=>[0,3,6].map(k=>compact(b.inertia[i+k]).padStart(9)).join(' ')).join('\n'))
   }
   function records(){
     set('rows',rows.length+' 个采样点 · CSV 采用国际单位制。JSON 含初始条件、指令与当前快照。')
-    list('events',s.log.slice(-100).reverse().map(e=>span(e.time)+'  '+e.message))
+    const history=s.log.slice(-100).reverse()
+    const signature=JSON.stringify(history)
+    if(el('events').dataset.items===signature)return
+    el('events').dataset.items=signature
+    el('events').replaceChildren(...history.map(e=>{
+      const li=document.createElement('li'),time=document.createElement('time'),message=document.createElement('span')
+      time.textContent=span(e.time)
+      time.dateTime='PT'+e.time+'S'
+      message.textContent=e.message
+      li.dataset.level=e.level
+      li.append(time,message)
+      return li
+    }))
   }
   function render(){
     if(!s)return
     lastRender=performance.now()
-    set('title',s.config.name);set('elapsed','T+'+span(s.elapsed));set('utc',utc(s.utc).slice(0,19).replace('T',' ')+' UTC')
-    set('play',s.playing?'暂停':'运行')
+    set('title',s.config.name===missions[s.mission.index].name?'运行仪表':s.config.name)
+    set('elapsed','T+'+span(s.elapsed));set('utc',utc(s.utc).slice(0,19).replace('T',' ')+' UTC')
+    set('play-label',s.playing?'暂停':'运行')
+    el('bar').dataset.running=String(s.playing)
+    el('bar').dataset.warning=String(!!s.alarms.length||s.mission.result==='失败')
+    button('play').title=s.playing?'暂停运行':'开始或继续运行'
     set('status',s.playing?(s.guidance?.phase??(s.alarms.length?s.alarms[0]:'运行中')):s.pausedBy||'已暂停')
+    el('status').title=el('status').textContent??''
     menu('rate').value=String(s.rate)
     button('step').disabled=s.playing||!s.reference;button('play').disabled=!s.reference
     if(el('panel').hidden)return
@@ -321,12 +430,28 @@ export function dashboard(ctx:Context){
       if(page==='设备')devices()
     }
   }
+  new ResizeObserver(()=>{
+    if(s&&!s.playing&&!el('panel').hidden&&['能源','物资'].includes(page))render()
+  }).observe(el('scroll'))
   module.onchange=selectedModule;menu('host').onchange=guests;menu('key').onchange=source
+  menu('fault').onchange=devices
+  on('next',()=>{
+    const next=nextStep(s)
+    if(!next)return
+    const [,target,anchor]=next
+    view(target)
+    const section=!s.reference?'add-box':'page-'+pages[target]
+    const destination=anchor?el(anchor):el(section).querySelector('h3')!
+    destination.tabIndex=-1
+    destination.focus({preventScroll:true})
+    if(anchor)destination.scrollIntoView({block:'start'})
+  })
   menu('rate').onchange=()=>send({type:'warp',rate:num('rate')})
-  on('show',()=>expand(!!el('panel').hidden));on('hide',()=>expand(false))
+  on('show',()=>expand(!!el('panel').hidden))
+  on('hide',()=>{expand(false);button('show').focus()})
   on('play',()=>send({type:s.playing?'pause':'play'}));on('step',()=>send({type:'step'}))
   on('reset',()=>{if(confirm('从起点重新运行？初始舱船的故障计划和已保存的检查点都会保留。'))send({type:'reset'})})
-  on('back',ctx.exit);on('new',ctx.newRun);on('recover',ctx.newRun)
+  on('back',ctx.exit);on('new',()=>ctx.newRun());on('recover',()=>ctx.newRun(true))
   on('room',()=>ctx.enter(id()));on('arm',ctx.arm);on('open-arm',ctx.arm)
   on('ground',ctx.showMap);on('open-map',ctx.showMap)
   on('save',()=>ctx.save(value('save-name')));on('checkpoint',()=>ctx.save(s.config.name+' · '+span(s.elapsed)))
@@ -357,15 +482,19 @@ export function dashboard(ctx:Context){
   on('minus',()=>ctx.diagnostic(id(),which(),.8));on('plus',()=>ctx.diagnostic(id(),which(),1.2))
   let initialAxis=0
   return {module,notice,select(key:string){module.value=key;selectedModule()},
-    active(flag:boolean){el('bar').hidden=!flag;el('panel').hidden=!flag;el('toast').hidden=true},
+    active(flag:boolean){
+      el('bar').hidden=!flag;el('panel').hidden=!flag;el('toast').hidden=true
+      if(!flag)resetPlots()
+    },
     show(state:SimulationState,samples:Telemetry[],reset:boolean,command?:Command){
       s=state;rows=samples
       const sig=JSON.stringify([s.layout.instances.map(i=>i.id),s.layout.links])
       if(reset){
+        resetPlots()
         const initial=initialState(s.config.initial,s.config.epoch)
         initialAxis=elements(vector(initial.position),vector(initial.velocity)).a
         field('save-name').value=s.config.name+' · 检查点'
-        set('local','自动检查点将保存在此浏览器。');field('twist').value='0'
+        set('local','自动检查点将保存在此浏览器。');field('twist').value=String(s.guidance?.twist??0)
         page=s.reference?'总览':'构型'
       }
       if(reset||last!==sig){last=sig;structure(reset)}

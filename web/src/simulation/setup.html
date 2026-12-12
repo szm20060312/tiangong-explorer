@@ -1,48 +1,79 @@
-<dialog id="sim-setup" aria-labelledby="sim-heading">
+<dialog id="sim-setup" aria-labelledby="sim-heading" aria-describedby="sim-advice">
   <form id="sim-start">
-    <div class="panel-title"><h2 id="sim-heading">运行模拟</h2><button type="button" id="sim-dismiss">取消</button></div>
-    <div class="sim-setup-grid">
-      <section>
-        <label>任务<select id="sim-task"></select></label>
+    <div class="sim-titlebar">
+      <h2 id="sim-heading">运行模拟</h2>
+      <button type="button" id="sim-to-files" aria-label="定位本机检查点">检查点</button>
+      <button type="button" id="sim-dismiss">取消</button>
+    </div>
+    <div class="sim-setup-grid" id="sim-setup-body">
+      <section aria-labelledby="sim-config-heading">
+        <h3 id="sim-config-heading">任务设置</h3>
+        <label>任务<select id="sim-task" aria-describedby="sim-brief" autofocus></select></label>
         <p id="sim-brief"></p>
         <label id="sim-origin-row">初始构型<select id="sim-origin"></select></label>
         <label id="sim-history-row" hidden>历史节点<select id="sim-history"></select></label>
-        <p id="sim-summary"></p>
+        <figure id="sim-preview">
+          <canvas id="sim-plan" width="300" height="208" aria-label="所选起始构型示意图"></canvas>
+          <figcaption>
+            <strong id="sim-structure"></strong>
+            <span id="sim-summary"></span>
+          </figcaption>
+        </figure>
         <div class="sim-duo">
-          <label>任务名称<input id="sim-name" maxlength="68" value="自由运行"></label>
-          <label>驻留人数<input type="number" id="sim-crew" min="0" max="20" step="1" value="3"></label>
+          <label>任务名称<input id="sim-name" maxlength="68" value="自由运行" required></label>
+          <label>驻留人数<input type="number" id="sim-crew" min="0" max="20" step="1" value="3" required></label>
         </div>
-        <h3>继续已有任务</h3>
-        <label>本机检查点<select id="sim-files"></select></label>
-        <div class="panel-row"><button type="button" id="sim-resume">恢复</button><button type="button" id="sim-import">导入 JSON</button><button type="button" id="sim-remove">删除</button></div>
-        <input id="sim-import-file" type="file" accept=".json,application/json" hidden>
-        <p id="sim-storage"></p>
       </section>
-      <section>
-        <label>起始时间 · UTC<input type="datetime-local" step=".001" id="sim-epoch"></label>
-        <label>轨道初始值<select id="sim-kind">
-          <option value="sample">天和 · 内置 OMM 样例</option><option value="gp">导入 TLE / OMM JSON</option>
-          <option value="elements">经典六根数</option><option value="state">GCRF 位置和速度</option>
-        </select></label>
-        <div id="sim-gp-box" hidden>
-          <input id="sim-orbit-file" type="file" accept=".tle,.txt,.json" aria-label="读取根数文件">
-          <textarea id="sim-gp" rows="4" aria-label="轨道根数" placeholder="粘贴两行 TLE 或一组 OMM JSON"></textarea>
-          <button type="button" id="sim-adopt">使用文件历元</button>
-        </div>
-        <div class="sim-three" id="sim-elements" hidden></div>
-        <div class="sim-three" id="sim-state" hidden></div>
-        <p id="sim-epoch-note"></p>
-        <label>传播模型<select id="sim-propagator"><option value="numerical">数值积分 · DOPRI 5(4)</option><option value="sgp4">SGP4 · 公开轨道根数</option><option value="kepler">二体解析模型</option></select></label>
-        <div class="sim-checks" id="sim-forces">
-          <label><input type="checkbox" id="sim-j2" checked> J₂ 摄动</label>
-          <label><input type="checkbox" id="sim-drag" checked> 大气阻力</label>
-          <label><input type="checkbox" id="sim-thirdBody" checked> 日月引力</label>
-          <label><input type="checkbox" id="sim-radiation" checked> 太阳辐射压</label>
-        </div>
-        <p id="sim-validity"></p>
-      </section>
+      <div>
+        <section aria-labelledby="sim-flight-heading">
+          <h3 id="sim-flight-heading">轨道设置</h3>
+          <label>轨道初始值<select id="sim-kind">
+            <option value="sample">天和 · 内置 OMM 样例</option><option value="gp">导入 TLE / OMM JSON</option>
+            <option value="elements">经典六根数</option><option value="state">GCRF 位置和速度</option>
+          </select></label>
+          <div id="sim-gp-box" hidden>
+            <input id="sim-orbit-file" type="file" accept=".tle,.txt,.json" aria-label="读取根数文件">
+            <textarea id="sim-gp" rows="4" aria-label="轨道根数" placeholder="粘贴两行 TLE 或一组 OMM JSON"></textarea>
+            <button type="button" id="sim-adopt">使用文件历元</button>
+          </div>
+          <div class="sim-three" id="sim-elements" hidden></div>
+          <div class="sim-three" id="sim-state" hidden></div>
+          <label>起始时间 · UTC<input type="datetime-local" step=".001" id="sim-epoch" required></label>
+          <label>传播模型<select id="sim-propagator"><option value="numerical">数值积分 · DOPRI 5(4)</option><option value="sgp4">SGP4 · 公开轨道根数</option><option value="kepler">二体解析模型</option></select></label>
+          <details id="sim-advanced">
+            <summary id="sim-more"><span id="sim-more-label">摄动设置与数据说明</span></summary>
+            <div class="sim-checks" id="sim-forces">
+              <label><input type="checkbox" id="sim-j2" checked> J₂ 摄动</label>
+              <label><input type="checkbox" id="sim-drag" checked> 大气阻力</label>
+              <label><input type="checkbox" id="sim-thirdBody" checked> 日月引力</label>
+              <label><input type="checkbox" id="sim-radiation" checked> 太阳辐射压</label>
+            </div>
+            <p id="sim-validity"></p>
+            <p id="sim-epoch-note"></p>
+          </details>
+        </section>
+        <section id="sim-checkpoints" aria-labelledby="sim-continue">
+          <div class="sim-check-head">
+            <h3 id="sim-continue">继续已有任务</h3>
+            <button type="button" id="sim-import">导入 JSON</button>
+          </div>
+          <input id="sim-import-file" type="file" accept=".json,application/json" hidden>
+          <label>本机检查点<select id="sim-files" aria-describedby="sim-file-info"></select></label>
+          <p id="sim-file-info"></p>
+          <div id="sim-file-actions" class="sim-row">
+            <button type="button" id="sim-resume">恢复</button>
+            <button type="button" id="sim-remove">删除</button>
+          </div>
+          <p id="sim-storage"></p>
+        </section>
+      </div>
     </div>
-    <div class="sim-confirm"><div>仅用于研究与科普，含工程估算。模拟使用构型副本。<output id="sim-error" role="alert"></output></div>
-      <button type="submit" class="sim-main" id="sim-create">创建任务</button></div>
+    <div class="sim-confirm">
+      <div>
+        <p id="sim-advice">使用构型副本，不影响原方案。含工程估算，仅供研究与科普。</p>
+        <output id="sim-error" role="alert"></output>
+      </div>
+      <button type="submit" class="sim-main" id="sim-create">创建任务</button>
+    </div>
   </form>
 </dialog>

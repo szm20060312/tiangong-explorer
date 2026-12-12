@@ -1,83 +1,126 @@
-<div id="build-bar" class="toolbar" hidden>
-  <button id="build-browse" aria-controls="build-assets" aria-expanded="false">模型库</button>
-  <button id="build-expand" aria-controls="build-panel" aria-expanded="true">建造工具</button>
-  <label for="build-item">已选</label><select id="build-item"></select>
-  <button id="build-undo">撤销</button><button id="build-redo">重做</button>
-  <button id="build-enter">进入舱内</button>
-  <button id="build-robot">机械臂</button>
-  <button id="build-simulate">送入运行模拟</button>
-  <button id="build-marks" aria-pressed="false">接口标记</button>
-  <button id="build-guide">引导</button>
-  <span id="build-save-status" role="status"></span>
+<div id="build-bar" class="toolbar" role="group" aria-label="建造工具栏" hidden>
+  <div class="build-tools">
+    <button id="build-browse" aria-controls="build-assets" aria-expanded="false" data-build-icon="library">模型库</button>
+    <button id="build-expand" aria-controls="build-panel" aria-expanded="true" aria-label="建造工具" data-build-icon="tools"><span><span class="build-long">建造</span>工具</span></button>
+    <button id="build-marks" aria-pressed="false" data-build-icon="port" title="显示或隐藏三维接口" aria-label="接口标记"><span>接口<span class="build-long">标记</span></span></button>
+  </div>
+  <div class="build-choice">
+    <label for="build-item">已选舱船</label><select id="build-item" aria-label="已选舱船"></select>
+    <button id="build-undo" aria-label="撤销" title="撤销 (Ctrl + Z)" data-build-icon="undo"></button>
+    <button id="build-redo" aria-label="重做" title="重做 (Ctrl + Shift + Z)" data-build-icon="redo"></button>
+  </div>
+  <div class="build-tools">
+    <button id="build-enter" data-build-icon="enter" aria-label="进入舱内"><span><span class="build-long">进入</span>舱内</span></button>
+    <button id="build-robot" data-build-icon="arm">机械臂</button>
+    <button id="build-simulate" data-build-icon="run" aria-label="送入运行模拟" title="用本方案创建独立模拟任务"><span><span class="build-long">送入运行</span>模拟</span></button>
+  </div>
 </div>
 <aside class="station-panel" id="build-assets" aria-label="模型与结构" hidden>
-  <div class="panel-title"><h2>模型与结构</h2><button id="build-close-assets">收起</button></div>
-  <div class="panel-row"><input type="search" id="build-search" placeholder="搜索舱段或型号" aria-label="搜索模型"></div>
-  <div class="panel-row"><select id="build-category" aria-label="模型分类">
-    <option value="">全部型号</option><option value="cabin">舱段</option><option value="craft">飞行器</option>
-    <option value="favorites">我的收藏</option><option value="recent">最近使用</option>
-  </select></div>
-  <div id="build-catalog"></div>
-  <details open><summary>连接关系</summary>
+  <div class="panel-title">
+    <h2 data-build-icon="library">模型与结构</h2>
+    <button id="build-close-assets" aria-label="收起模型与结构" title="收起模型与结构" data-build-icon="close"></button>
+  </div>
+  <div class="build-switch" role="group" aria-label="浏览内容">
+    <button id="build-models" aria-pressed="true" aria-controls="build-library-list">模型库</button>
+    <button id="build-structure" aria-pressed="false" aria-controls="build-tree-list">构型</button>
+    <button id="build-interfaces" aria-pressed="false" aria-controls="build-index-list">接口</button>
+  </div>
+  <section id="build-library-list">
+    <div class="build-search-row">
+      <label data-build-icon="search"><input type="search" id="build-search" placeholder="搜索型号" aria-label="搜索舱段或型号" autocomplete="off"></label>
+      <select id="build-category" aria-label="模型分类">
+        <option value="">全部</option><option value="cabin">舱段</option><option value="craft">飞行器</option>
+        <option value="favorites">收藏</option><option value="recent">最近</option>
+      </select>
+    </div>
+    <div id="build-catalog"></div>
+  </section>
+  <section id="build-tree-list" hidden>
     <p id="build-summary"></p><ul id="build-tree"></ul>
-  </details>
-  <details><summary>构型统计</summary>
-    <div id="build-stats"></div>
-    <p>估算质量含初始推进剂，不含任务消耗品。按圆柱近似推算质心，单位为米。</p>
-    <button id="build-stats-file">导出构型表</button>
-  </details>
-  <details open><summary>所有接口</summary><div id="build-port-index"></div></details>
+    <details open><summary>构型统计</summary>
+      <div id="build-stats"></div>
+      <p>质量含初始推进剂，不含任务消耗品。按圆柱近似推算质心，单位为米。</p>
+      <button id="build-stats-file" data-build-icon="download">导出构型表</button>
+    </details>
+  </section>
+  <section id="build-index-list" hidden>
+    <p>先选移动舱的接口，再选接收舱的空闲接口。已占用的接口可先分离。</p>
+    <div id="build-port-index"></div>
+  </section>
 </aside>
 <div id="build-markers" hidden></div>
-<aside id="build-tutorial" hidden>
-  <strong id="build-step"></strong>
-  <p id="build-hint"></p>
-  <div class="panel-row"><button id="build-dismiss">跳过引导</button><button id="build-next" class="primary">下一步</button></div>
-</aside>
 <aside id="build-panel" class="station-panel" aria-label="自由建造与拼装" hidden>
-  <div class="panel-title"><h2>自由建造与拼装</h2><button id="build-fold">收起</button></div>
-  <div class="panel-row"><select aria-label="本机方案" id="build-files"></select><button id="build-new">新建空白</button></div>
-  <details id="build-library"><summary>方案管理</summary>
-    <div class="panel-row"><input id="build-name" aria-label="方案名称" maxlength="100"><button id="build-rename">重命名</button></div>
-    <div class="panel-row"><button id="build-copy">复制方案</button><button id="build-export">导出</button><button id="build-import">导入</button><button id="build-remove">删除方案</button></div>
-    <input id="build-file" type="file" accept=".json,application/json" hidden>
-  </details>
-  <div class="panel-row">
+  <div class="panel-title">
+    <h2 data-build-icon="tools">建造工具</h2>
+    <button id="build-guide" data-build-icon="help" aria-controls="build-tutorial" aria-expanded="false">引导</button>
+    <button id="build-fold" aria-label="收起建造工具" title="收起建造工具" data-build-icon="close"></button>
+  </div>
+  <section id="build-tutorial" hidden aria-label="建造引导">
+    <strong id="build-step"></strong>
+    <button id="build-dismiss">跳过引导</button>
+    <button id="build-prev">上一步</button>
+    <button id="build-next">下一步</button>
+    <p id="build-hint" aria-live="polite"></p>
+    <div id="build-progress" aria-hidden="true"></div>
+  </section>
+  <div class="build-doc">
+    <div class="panel-row"><select aria-label="本机方案" id="build-files"></select><button id="build-new" data-build-icon="new">新建空白</button></div>
+    <details id="build-library"><summary>方案管理</summary>
+      <div class="panel-row"><input id="build-name" aria-label="方案名称" maxlength="100"><button id="build-rename">重命名</button></div>
+      <div class="panel-row"><button id="build-copy" data-build-icon="copy">复制方案</button><button id="build-remove" data-build-icon="trash">删除方案</button></div>
+      <div class="panel-row"><button id="build-import" data-build-icon="upload">导入</button><button id="build-export" data-build-icon="download">导出</button></div>
+      <input id="build-file" type="file" accept=".json,application/json" hidden>
+    </details>
+    <span id="build-save-status" role="status"></span>
+  </div>
+  <div class="panel-row build-quick-add">
     <select aria-label="舱段库" id="build-kind"><option value="Tianhe">天和核心舱</option><option value="Wentian">问天实验舱</option><option value="Mengtian">梦天实验舱</option><option value="Shenzhou15">神舟载人飞船</option><option value="Tianzhou5">天舟货运飞船</option></select>
-    <button id="build-add" class="primary">添加舱段</button>
+    <button id="build-add" class="primary" data-build-icon="plus">添加舱段</button>
   </div>
   <fieldset id="build-edit">
+    <div class="build-current">
+      <h3 id="build-selection"></h3>
+      <button id="build-multi" aria-pressed="false" data-build-icon="select">多选</button>
+      <button id="build-clone" aria-label="复制舱段" title="复制舱段" data-build-icon="copy"></button>
+      <button id="build-delete" aria-label="移除舱段" title="移除舱段" data-build-icon="trash"></button>
+      <button id="build-batch" aria-label="移除所选" title="移除所选" data-build-icon="trash" hidden></button>
+    </div>
     <p id="build-description"></p>
     <button id="build-mechanism" aria-pressed="false" hidden>展开机构</button>
-    <div class="panel-row"><button id="build-multi" aria-pressed="false">多选</button><button id="build-batch">移除所选</button></div>
-    <div class="panel-row"><button id="build-clone">复制舱段</button><button id="build-delete">移除舱段</button></div>
-    <details open><summary>位置与旋转</summary>
-      <div id="build-pose"></div>
-      <div class="panel-row"><button id="build-move">预览移动</button><button id="build-drag" aria-pressed="false">轴拖动</button></div>
-      <div class="panel-row"><button id="build-free" aria-pressed="false">直接拖动</button><button id="build-rotate" aria-pressed="false">旋转环</button></div>
+    <div class="build-transforms" role="group" aria-label="移动和旋转工具">
+      <button id="build-free" aria-pressed="false" data-build-icon="move">直接拖动</button>
+      <button id="build-drag" aria-pressed="false" data-build-icon="axis">轴拖动</button>
+      <button id="build-rotate" aria-pressed="false" data-build-icon="rotate">旋转环</button>
+    </div>
+    <label class="build-check"><input type="checkbox" id="build-snap" checked> 自动吸附 <small>2 m / 30°</small></label>
+    <details id="build-precision"><summary data-build-icon="axis">位置与旋转</summary>
       <div class="panel-row">
         <select id="build-space" aria-label="操作坐标"><option value="world">世界坐标</option><option value="local">局部坐标</option></select>
         <select id="build-snap-angle" aria-label="旋转步进"><option value="0">连续旋转</option><option>1°</option><option>5°</option><option>15°</option><option>30°</option><option>45°</option><option>90°</option></select>
       </div>
-      <div class="panel-row"><label><input type="checkbox" id="build-snap" checked> 自动吸附 · 2 m / 30°</label></div>
+      <div id="build-pose"></div>
+      <button id="build-move" data-build-icon="move">预览移动</button>
     </details>
-    <details open><summary>对接与分离</summary>
+    <details id="build-docking" open><summary data-build-icon="dock">对接与分离</summary>
       <label class="panel-row">本舱口<select id="build-own"></select></label>
-      <label class="panel-row">目标口<select id="build-target"></select></label>
-      <label class="panel-row">滚转角<select id="build-roll"><option value="auto">自动对齐</option><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="-90">−90°</option></select></label>
-      <div class="panel-row"><button id="build-join">预览对接</button><button id="build-split">分离</button></div>
+      <div id="build-mating">
+        <label class="panel-row">目标口<select id="build-target"></select></label>
+        <label class="panel-row">滚转角<select id="build-roll"><option value="auto">自动对齐</option><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="-90">−90°</option></select></label>
+      </div>
       <output id="build-offset"></output>
       <p id="build-angles"></p>
+      <p id="build-link-info"></p>
+      <div class="panel-row" id="build-link-actions"><button id="build-join" data-build-icon="dock">预览对接</button><button id="build-split" data-build-icon="split">分离</button></div>
     </details>
-    <details id="build-ports"><summary>编辑对接口</summary>
-      <div class="panel-row"><button id="build-place" aria-pressed="false">点舱壁增设</button><button id="build-custom">新增侧口</button></div>
+    <details id="build-ports"><summary data-build-icon="port">编辑对接口</summary>
+      <div class="panel-row"><button id="build-place">点舱壁增设</button><button id="build-custom">新增侧口</button></div>
       <p id="build-port-note"></p>
       <div id="build-local"></div>
       <div class="panel-row"><button id="build-apply">预览接口</button><button id="build-reset">恢复默认</button></div>
       <p>新增和移位的接口仅供舱外装配。恢复原位后，原有通道可重新启用。</p>
     </details>
   </fieldset>
-  <details id="build-camera"><summary>测量与视角</summary>
+  <details id="build-camera"><summary data-build-icon="ruler">测量与视角</summary>
     <div class="panel-row"><button id="build-ruler" aria-pressed="false">两点距离</button><button id="build-size">查看尺寸</button><button id="build-clean">清除</button></div>
     <output id="build-readout"></output>
     <div class="panel-row"><button id="build-front">正视</button><button id="build-top">顶视</button><button id="build-side">侧视</button><button id="build-ortho" aria-pressed="false">正交</button></div>
@@ -88,8 +131,9 @@
 <div id="build-notice" hidden>
   <output id="build-status" role="status"></output>
   <div id="build-actions" class="panel-row" hidden>
-    <button class="primary" id="build-accept">确认</button>
-    <button id="build-cancel">取消</button>
+    <button class="primary" id="build-accept" data-build-icon="check">确认</button>
+    <button id="build-cancel" title="取消预览 (Esc)">取消</button>
   </div>
   <button id="build-skip" hidden>跳过对接</button>
+  <button id="build-close-note" aria-label="关闭提示" title="关闭提示" data-build-icon="close"></button>
 </div>

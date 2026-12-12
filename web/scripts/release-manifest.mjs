@@ -21,7 +21,7 @@ const hash=sha(Buffer.from(manifest.files.map(f=>f.sha256+'  ./'+f.name+'\n').jo
 manifest.treeSha256=hash
 const html=await readFile(path.join(root,'index.html'),'utf8')
 for(const [,file] of html.matchAll(/(?:src|href)="\.\/([^"]+)"/g))assert.ok(names.includes(file),file)
-for(const required of ['orbit/hyg.json','orbit/HYG-LICENSE.txt','orbit/SATELLITE-LICENSE.txt','orbit/TSOFA-LICENSE.txt',
+for(const required of ['orbit/hyg.json','orbit/overview.webp','orbit/HYG-LICENSE.txt','orbit/SATELLITE-LICENSE.txt','orbit/TSOFA-LICENSE.txt',
   'tiangong/LICENSES/CC-BY-4.0.txt','tiangong/LICENSES/MIT.txt','tiangong/README.txt','tiangong/extensions/README.txt'])
   assert.ok(names.includes(required),required)
 assert.equal(names.filter(x=>x.endsWith('.jpg')).length,5)
@@ -38,7 +38,7 @@ if(process.env.TEST_SITE_URL){
   const live={url:base.href,date:new Date().toISOString(),commit,checked:[]}
   try{
     const sample=manifest.files.filter(f=>/^assets\//.test(f.name)||f.name.endsWith('.txt')||
-      ['index.html','tiangong/lite/tiangong-t.glb','tiangong/history.html','orbit/hyg.json','tiangong/extensions/Xuntian-lite.glb'].includes(f.name))
+      ['index.html','tiangong/lite/tiangong-t.glb','tiangong/history.html','orbit/hyg.json','orbit/overview.webp','tiangong/extensions/Xuntian-lite.glb'].includes(f.name))
     for(const file of sample){
       const res=await http.get((file.name==='index.html'?'./':file.name)+'?release='+commit.slice(0,12),{timeout:120000,maxRetries:2})
       assert.ok(res.ok(),file.name+' HTTP '+res.status())

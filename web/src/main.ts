@@ -1,5 +1,8 @@
 import * as THREE from 'three'
 import './station-panel.css'
+import './interface.css'
+import './timeline.css'
+import {annotations,drawIcons,overviewStatus,workspaceUI} from './interface'
 import {builder} from './builder'
 import {historyViewer} from './history'
 import {events} from './missions'
@@ -27,12 +30,13 @@ const craftButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('bu
 const historyMenu = document.querySelector<HTMLSelectElement>('#history-layout')!
 
 async function start() {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, reversedDepthBuffer: true })
+  workspaceUI()
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha:true, reversedDepthBuffer: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.78
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color(0x101721)
+  scene.background = null
   const ambient=new THREE.HemisphereLight(0xe6f1ff, 0x666870, 1.1)
   scene.add(ambient)
   const sun = new THREE.DirectionalLight(0xfff4dc, 1.6)
@@ -50,12 +54,20 @@ async function start() {
     const width = Math.max(canvas.clientWidth, 1)
     const height = Math.max(canvas.clientHeight, 1)
     renderer.setSize(width, height, false)
+    const previousAspect=camera.aspect
     camera.aspect = width / height
+    if(camera.position.distanceTo(controls.target)>45&&!document.querySelector('main')!.classList.contains('playing')){
+      const scale=Math.min(1,previousAspect)/Math.min(1,camera.aspect)
+      camera.position.sub(controls.target).multiplyScalar(scale).add(controls.target)
+    }
+    canvas.parentElement!.style.setProperty('--viewer-right',Math.max(0,canvas.parentElement!.clientWidth-canvas.offsetLeft-width)+'px')
+    canvas.parentElement!.style.setProperty('--viewer-bottom',Math.max(0,canvas.parentElement!.clientHeight-canvas.offsetTop-height)+'px')
     camera.updateProjectionMatrix()
     invalidateExterior()
   }
   resize()
-  new ResizeObserver(resize).observe(canvas)
+  const observer=new ResizeObserver(resize)
+  observer.observe(canvas);observer.observe(canvas.parentElement!)
   function resetExteriorView() {
     controls.target.set(0, 14, 0)
     camera.position.copy(controls.target).addScaledVector(
@@ -187,7 +199,7 @@ async function start() {
     syncHistoryMenu()
     syncCraftButtons()
     for(const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.preset===layout.presetId))
-    status.textContent=layoutStatus()
+    overviewStatus(layoutStatus())
     interior.layout(layout)
     selection.updateConnections(layout.links)
     moduleMenu.disabled=locked
@@ -217,11 +229,20 @@ async function start() {
     else navigation.cut()
   },resetExteriorView)
   const station=findGroup('Station')
+  const labels=annotations(camera,canvas,groups,invalidateExterior)
   const selection=bindModuleSelection(canvas,camera,groups,editor.select,()=>station.visible && !locked && !interior.active() && editor.pickingEnabled(),cancelAutoSelection)
   const moduleMenu=document.querySelector<HTMLSelectElement>('#module-select')!
+  document.getElementById('enter-selected')!.onclick=()=>{
+    const id=moduleMenu.value
+    if(!locked&&(id==='Wentian'||id==='Mengtian')){
+      cancelAutoSelection();navigation.release();sky?.follow()
+      void interior.enter(id)
+    }
+  }
   const tools=document.querySelector<HTMLButtonElement>('#tools')!
   const historyMode=document.querySelector<HTMLButtonElement>('#history-mode')!
   const buildMode=document.querySelector<HTMLButtonElement>('#build-mode')!
+  const panorama=document.querySelector<HTMLButtonElement>('#panorama-mode')!
   const simMode=document.querySelector<HTMLButtonElement>('#sim-mode-open')!
   let simulation:ReturnType<typeof import('./simulation/controller').simulation>|undefined
   const copyLayout=document.querySelector<HTMLButtonElement>('#copy-layout')!
@@ -253,11 +274,11 @@ async function start() {
         editor.suspend()
       }else{
         selection.select(savedSelection)
-        status.textContent=layoutStatus()
+        overviewStatus(layoutStatus())
       }
       syncHistoryMenu()
       editor.inside(active)
-      for(const button of [tools,enterButton,moduleMenu,historyMode,buildMode,simMode,copyLayout])button.disabled=active
+      for(const button of [tools,enterButton,moduleMenu,panorama,historyMode,buildMode,simMode,copyLayout])button.disabled=active
       syncCraftButtons()
       document.querySelector('main')!.classList.toggle('playing',active)
       navigation.cut()
@@ -277,7 +298,7 @@ async function start() {
     if(pendingCrafts.delete(craft)) {
       if(latestCraft===craft)latestCraft=null
       syncCraftButtons()
-      status.textContent=layoutStatus()
+      overviewStatus(layoutStatus())
       return
     }
     const visible=!displayedLayout.present.includes(craft)
@@ -286,14 +307,14 @@ async function start() {
       pendingCrafts.set(craft,request)
       latestCraft=interior.showing()?null:craft
       syncCraftButtons()
-      status.textContent=layoutStatus()
+      overviewStatus(layoutStatus())
       try { await loadCraft(craft) }
       catch {
         if(pendingCrafts.get(craft)!==request)return
         pendingCrafts.delete(craft)
         craftError=names[craft]+'加载失败，可再点船名重试'
         syncCraftButtons()
-        status.textContent=layoutStatus()
+        overviewStatus(layoutStatus())
         return
       }
       if(pendingCrafts.get(craft)!==request)return
@@ -309,7 +330,7 @@ async function start() {
       craftError=names[craft]+(visible?'未接入。':'未撤离。')+(error instanceof Error?error.message:'请再点船名重试')
     }
     syncCraftButtons()
-    status.textContent=layoutStatus()
+    overviewStatus(layoutStatus())
   }
   function requestPreset(id:PresetId,source:HTMLElement){
     pendingCrafts.clear()
@@ -328,15 +349,18 @@ async function start() {
   }
   historyMenu.disabled=false
   historyMenu.onchange=()=>{
-    const id=historyMenu.value as PresetId
+    const id=historyMenu.value.replace('stamp-','') as PresetId
     syncHistoryMenu()
     requestPreset(id,historyMenu)
   }
   const qualityTools=document.querySelector('#quality-tools')!
   const qualityHome=qualityTools.parentElement!
   function setMode(mode:'home'|'build'|'history'|'simulation'){
+    document.querySelector('main')!.dataset.mode=mode
+    panorama.setAttribute('aria-pressed',String(mode==='home'))
+    sky?.close()
     interior.context(mode)
-    const row=mode==='home'?qualityHome:document.querySelector(mode==='history'?'#time-bar':mode==='simulation'?'#sim-bar':'#build-bar')!
+    const row=mode==='home'?qualityHome:document.querySelector(mode==='history'?'#time-bar .time-options':mode==='simulation'?'#sim-bar':'#build-bar')!
     row.append(qualityTools)
     buildMode.setAttribute('aria-pressed',String(mode==='build'))
     historyMode.setAttribute('aria-pressed',String(mode==='history'))
@@ -391,6 +415,23 @@ async function start() {
   }
   const history=historyViewer(scene,groups,frames,loadCraft,invalidateExterior,navigation,interior,camera,back,
     layout=>void openBuild(true,layout))
+  drawIcons(document.getElementById('time-panel')!)
+  drawIcons(document.getElementById('time-bar')!)
+  panorama.disabled=false
+  panorama.onclick=()=>{if(station.visible&&!interior.active()){sky?.follow();navigation.frame(null)}else back()}
+  for(const key of ['in','out'])document.getElementById('zoom-'+key)!.onclick=()=>{
+    if(arm?.camera())return
+    player.takeCamera()
+    const active=build.active()?build.displayCamera():camera
+    if(active instanceof THREE.OrthographicCamera){
+      active.zoom=THREE.MathUtils.clamp(active.zoom*(key==='in'?1.2:1/1.2),.08,80)
+      active.updateProjectionMatrix()
+    }else{
+      if(key==='in')controls.dollyIn(.83);else controls.dollyOut(.83)
+      controls.update()
+    }
+    invalidateExterior()
+  }
   let lastHistory=false
   historyMode.onclick=()=>{
     opening++
@@ -421,6 +462,9 @@ async function start() {
     if(!sky){
       const {environment}=await import('./orbit/environment')
       sky??=environment(renderer,scene,sun,ambient,invalidateExterior)
+      const panel=document.getElementById('orbit-panel')!
+      drawIcons(panel)
+      new MutationObserver(()=>skyButton.setAttribute('aria-expanded',String(!panel.hidden))).observe(panel,{attributes:true,attributeFilter:['hidden']})
       interior.setWindow(sky.throughWindow)
     }
     return sky
@@ -457,7 +501,10 @@ async function start() {
       const first=!sky
       const env=await loadEnvironment()
       env.toggle()
-      if(first)await env.activate()
+      if(first){
+        await env.activate()
+        if(station.visible&&!interior.active()&&env.active())env.showGlobe()
+      }
     }catch{skyButton.textContent='重试环境'}
     finally{skyButton.disabled=false}
   }
@@ -480,6 +527,7 @@ async function start() {
       exteriorDirty = false
       const view=arm?.camera()??(build.active()?build.displayCamera():camera)
       if(!sky?.draw(view))renderer.render(scene,view)
+      labels(station.visible&&!locked&&!sky?.far()&&tools.getAttribute('aria-expanded')!=='true')
       quality.sample(now)
     }
   })

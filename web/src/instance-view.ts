@@ -185,5 +185,5 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
     const ref=portList(part).find(p=>p.key===key)!
     return instanceStroke(objects[part.id],ref.change?key:ref.source)
   }
-  return {root,prepare,objects,show,ghost,clearPreview,clear,updateGeometry,stroke}
+  return {root,preview,prepare,objects,show,ghost,clearPreview,clear,updateGeometry,stroke}
 }

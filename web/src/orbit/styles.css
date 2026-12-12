@@ -1,4 +1,20 @@
-#orbit-panel {left:1rem;right:auto;z-index:7;max-width:calc(100% - 2rem)}
+#orbit-panel {left:var(--gutter);right:auto;z-index:7;max-width:calc(100% - 2rem);width:350px;background:var(--panel);border-color:#2d4157;border-radius:14px;padding:0 18px 17px}
+#orbit-panel .panel-title{position:sticky;top:0;background:var(--panel);padding-block:8px 4px;z-index:1}
+#sky-close{display:grid;place-items:center;width:40px;color:var(--muted)}
+#orbit-panel .panel-row label{display:flex;align-items:center;gap:8px}
+#orbit-panel select{padding-right:25px;background-color:#142339}
+#orbit-panel input[type=checkbox]{margin:0;flex:0 0 17px}
+#orbit-panel .sky-filters{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;border-block:1px solid var(--stroke);margin-block:10px}
+.sky-filters label,#sky-flat{display:flex;align-items:center;gap:8px;font-size:.88rem;min-height:36px}
+#sky-clock{padding-bottom:6px}
+#sky-clock input{min-width:0;max-width:100%}
+#sky-time{display:block;margin:.6rem 0;font-weight:600}
+#orbit-panel #sky-data{margin:.5rem 0;gap:6px 16px;font-size:.85rem}
+#sky-map{margin-top:8px}
+#sky-accuracy,#orbit-panel a{font-size:.8rem;line-height:1.65}
+#orbit-panel .panel-row:has(#sky-past){justify-content:space-between;margin:12px 0 3px}
+#orbit-panel .panel-row:has(#sky-past) label:first-child{color:#f9cb80}
+#orbit-panel .panel-row:has(#sky-past) label:last-child{color:#5cecff}
 #orbit-panel input[type=checkbox]{width:17px;min-height:17px;vertical-align:middle;accent-color:var(--active)}
 #orbit-panel label{cursor:pointer}
 #sky-settings[hidden],#sky-clock[hidden],#sky-retry[hidden]{display:none}
@@ -12,7 +28,7 @@
 #viewport.orbital-view #build-markers{display:none}
 #viewport.orbital-view #view {pointer-events:none}
 @media(max-width:840px),(max-height:500px){
- main #orbit-panel{left:0;right:auto;width:100%;max-width:none;height:55%}
+ main #orbit-panel{left:0;right:auto;width:100%;max-width:none;height:55%;border-radius:14px 14px 0 0}
  main:has(#orbit-panel:not([hidden])) #viewport #view{margin:0;width:100%;height:45%}
 }
 @media(max-height:500px) and (min-width:620px){

@@ -10,6 +10,9 @@ export function bindModuleSelection(
 ) {
   const menu = document.querySelector<HTMLSelectElement>('#module-select')!
   const info = document.querySelector<HTMLOutputElement>('#selection-status')!
+  const selectedEntrance=document.querySelector<HTMLButtonElement>('#enter-selected')!
+  const source=document.querySelector<HTMLSelectElement>('#assembly-item')!
+  source.onchange=()=>userSelect(ids.find(id=>id===source.value)??null)
   const ids = Object.keys(moduleNames) as ModuleId[]
   const originals = new WeakMap<THREE.Mesh, THREE.Material | THREE.Material[]>()
   const accents = new WeakMap<THREE.Material, THREE.Material>()
@@ -51,6 +54,14 @@ export function bindModuleSelection(
       selected = next
     }
     menu.value = selected ?? ''
+    const current=[...menu.options].map(o=>[o.value,o.text,o.disabled])
+    if(source.dataset.list!==JSON.stringify(current)){
+      source.replaceChildren(...[...menu.options].filter(o=>!o.disabled).map(o=>new Option(o.text,o.value)))
+      source.dataset.list=JSON.stringify(current)
+    }
+    source.value=menu.value
+    selectedEntrance.hidden=selected!=='Wentian'&&selected!=='Mengtian'
+    if(!selectedEntrance.hidden)selectedEntrance.textContent=selected==='Wentian'?'进入问天':'进入梦天'
     if (!selected) {
       info.value = '点选舱体或太阳翼'
     } else {

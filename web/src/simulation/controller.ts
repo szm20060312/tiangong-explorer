@@ -87,11 +87,11 @@ export function simulation(options:Options){
       paint(1)
       arm.open({current:()=>s.layout,objects:view.objects,commit(layout,event){
         control({type:'arm',layout,action:event?.type,key:event?.key})
-      },exit(){if(active){select(ui.module.value);invalidate()}},notify:ui.notice})
+      },exit(){if(active){select(ui.module.value);invalidate()}}})
     }catch(e){ui.notice((e as Error).message)}
   }
   const ui=dashboard({control,exit:options.exit,save:name=>void save(name),select,arm:()=>void openArm(),
-    newRun(){control({type:'pause'});void choose()},
+    newRun(restore){control({type:'pause'});void choose(undefined,restore)},
     showMap(){sky?.open();void sky?.activate()},
     enter(id){
       if(!active||!id)return

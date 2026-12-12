@@ -47,6 +47,8 @@ export function environment(renderer:T.WebGLRenderer,scene:T.Scene,sun:T.Directi
   function stop(){playing=false;el('play').textContent='运行'}
   function reset(){
     stop()
+    document.querySelector('main')!.classList.remove('space-view')
+    el('flat').hidden=false
     renderer.shadowMap.enabled=false
     sun.castShadow=false
     sun.target.position.setScalar(0)
@@ -70,6 +72,8 @@ export function environment(renderer:T.WebGLRenderer,scene:T.Scene,sun:T.Directi
     }
     el('settings').hidden=!active()
     if(!active())return
+    document.querySelector('main')!.classList.add('space-view')
+    el('flat').hidden=true
     scene.background=null
     sun.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches?1024:2048)
     Object.assign(sun.shadow.camera,{left:-54,right:54,top:54,bottom:-54,near:.5,far:245})
@@ -157,10 +161,21 @@ export function environment(renderer:T.WebGLRenderer,scene:T.Scene,sun:T.Directi
     const high=(document.getElementById('quality') as HTMLSelectElement).value
     world.level(!globe&&(high==='high'||high==='auto'&&!matchMedia('(pointer:coarse)').matches))
     if(globe){
-      const direction=camera.value==='plane'?frame.r.clone().cross(frame.v).normalize():frame.r.clone().normalize().add(new T.Vector3(.2,.4,.3)).normalize()
-      const eye=direction.multiplyScalar(3.6*earthRadius/Math.min(1,aspect))
+      const sunward=ephemeris(frame.utc).sun.normalize()
+      const zenith=frame.r.clone().normalize()
+      const dot=zenith.dot(sunward)
+      const along=T.MathUtils.clamp(.48+.55*dot,-.09,.64)
+      const side=zenith.addScaledVector(sunward,-dot)
+      if(side.lengthSq()<1e-8)side.copy(frame.v)
+      const direction=camera.value==='plane'?frame.r.clone().cross(frame.v).normalize():
+        side.setLength(Math.sqrt(1-along*along)).addScaledVector(sunward,along)
+      const canvas=renderer.domElement
+      const panelEdge=ui.getBoundingClientRect(),area=canvas.getBoundingClientRect()
+      const offset=!ui.hidden&&panelEdge.left<area.left+60&&panelEdge.top<area.top+60&&panelEdge.right<area.right-150?
+        Math.max(0,(panelEdge.right-area.left)/area.width):0
+      const eye=direction.multiplyScalar(3.6*earthRadius/Math.min(1,aspect*(1-offset)))
       const matrix=new T.Matrix4().lookAt(eye,new T.Vector3(),new T.Vector3(0,0,1))
-      world.draw(eye,new T.Quaternion().setFromRotationMatrix(matrix),aspect,42)
+      world.draw(eye,new T.Quaternion().setFromRotationMatrix(matrix),aspect,42,offset)
     }else{
       const eye=view.position.clone().applyQuaternion(frame.orientation).add(frame.r)
       world.draw(eye,frame.orientation.clone().multiply(view.quaternion),aspect,view instanceof T.PerspectiveCamera?view.fov:42)
@@ -196,9 +211,13 @@ export function environment(renderer:T.WebGLRenderer,scene:T.Scene,sun:T.Directi
     finally{renderer.setRenderTarget(old);renderer.toneMapping=tone}
   }
   function follow(){camera.value='station';refresh()}
-  el('close').onclick=()=>{ui.hidden=true}
+  el('close').onclick=()=>{ui.hidden=true;refresh()}
   el('retry').onclick=()=>{message('');world?.retry();void enable()}
   check('enabled').onchange=()=>void enable()
+  check('backdrop').onchange=()=>{
+    document.querySelector('main')!.classList.toggle('plain-view',!check('backdrop').checked)
+    refresh()
+  }
   for(const id of ['earth','air','stars','shadow','past','future','camera'])el(id).onchange=refresh
   check('epoch').value=new Date(utc*1000).toISOString().slice(0,19)
   check('epoch').onchange=()=>{
@@ -212,6 +231,7 @@ export function environment(renderer:T.WebGLRenderer,scene:T.Scene,sun:T.Directi
   document.getElementById('camera-home')!.addEventListener('click',follow)
   return {draw,far,throughWindow,advance,follow,active,
     toggle(){ui.hidden=!ui.hidden;refresh()},
+    showGlobe(){camera.value='globe';refresh()},
     open(){ui.hidden=false;refresh()},
     close(){ui.hidden=true;follow()},
     disable(){check('enabled').checked=false;void enable()},

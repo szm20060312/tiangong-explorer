@@ -17,7 +17,7 @@ if(!/^[A-Za-z0-9_-]{16}$/.test(key))throw Error('无效预览路径')
 const prefix='/'+key+'/'
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.txt':'text/plain; charset=utf-8','.glb':'model/gltf-binary',
-  '.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'}
+  '.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'}
 const files=new Map()
 async function snapshot(dir,route){
   for(const file of await readdir(dir,{recursive:true,withFileTypes:true})){

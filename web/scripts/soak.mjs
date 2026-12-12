@@ -1,18 +1,23 @@
 // Real elapsed time. Run after building. This check never mocks time or frame callbacks.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdir,writeFile} from 'node:fs/promises'
+import {cp,mkdir,mkdtemp,writeFile} from 'node:fs/promises'
+import {resolve} from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
 import {chromium} from 'playwright'
 import {preview} from 'vite'
 const revision=execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim()
 const folder='../docs/qa/v3.0'
 const edge=/msedge\.exe$/i.test(process.env.CHROME_PATH??'')
-const port=edge?5196:5193
+const port=Number(process.env.SOAK_PORT??(edge?5196:5193))
 await mkdir(folder,{recursive:true})
 const report={revision,started:new Date().toISOString(),targetMs:7200000,engine:edge?'Edge':'Chrome',state:'running',errors:[],samples:[]}
 const save=()=>writeFile(folder+'/soak-'+(edge?'edge-':'')+revision+'.json',JSON.stringify(report,null,2)+'\n')
-const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}})
+const builds=resolve('../演示版本/稳定性验收')
+await mkdir(builds,{recursive:true})
+const outDir=await mkdtemp(resolve(builds,revision+'-'))
+await cp(resolve('dist'),outDir,{recursive:true})
+const server=await preview({configFile:false,build:{outDir},preview:{host:'127.0.0.1',port,strictPort:true}})
 let browser
 try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,

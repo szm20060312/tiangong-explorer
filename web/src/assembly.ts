@@ -44,6 +44,7 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
   }
   function refresh() {
     invalidate()
+    el('assembly-title').textContent=selected?names[selected]+' · 选择接口后调整连接':'请从画面或舱段列表中选择要操作的舱段'
     const current=own.value, dest=target.value
     own.replaceChildren(); target.replaceChildren()
     for (const p of ports.filter(p=>state.present.includes(owner(p)))) {

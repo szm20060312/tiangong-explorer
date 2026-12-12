@@ -1,9 +1,13 @@
 <div class="toolbar" id="sim-bar" hidden>
-  <button id="sim-play" class="sim-main">运行</button>
-  <button id="sim-step">单步 +1 s</button>
-  <select id="sim-rate" aria-label="时间倍率"></select>
+  <div class="sim-transport" role="group" aria-label="模拟时钟">
+    <button id="sim-play" class="sim-main"><svg class="sim-symbol" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3 17 10 5 17Z"/><path d="M5 3h3v14H5ZM12 3h3v14h-3Z"/></svg><span id="sim-play-label">运行</span></button>
+    <button id="sim-step"><svg class="sim-symbol" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4 12 10 3 16ZM16 4v12"/></svg>单步 +1 s</button>
+    <select id="sim-rate" aria-label="时间倍率"></select>
+  </div>
   <div id="sim-clocks"><strong id="sim-elapsed"></strong><span id="sim-utc"></span></div>
   <output id="sim-status"></output>
-  <button id="sim-show" aria-expanded="true" aria-controls="sim-panel">仪表</button>
-  <button id="sim-back">返回全景</button>
+  <div class="sim-view-tools">
+    <button id="sim-show" aria-expanded="true" aria-controls="sim-panel">仪表</button>
+    <button id="sim-back">返回全景</button>
+  </div>
 </div>
