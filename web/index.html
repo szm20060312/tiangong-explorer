@@ -34,6 +34,11 @@
     select,button { font:inherit; color:#eef7ff; background:var(--surface); border:1px solid var(--stroke); border-radius:6px; }
     select { min-height:44px; padding-inline:.45rem; }
     #selection-status { color: #b9ddff; }
+    #benchmark {font-size:.86rem;font-variant-numeric:tabular-nums}
+    #benchmark input {color:inherit;background:#101721;border:1px solid var(--stroke);border-radius:5px;padding:.55rem;width:10rem;max-width:100%}
+    #benchmark input::placeholder {color:var(--muted)}
+    #benchmark summary {color:var(--active);cursor:pointer;padding:.5rem 0}
+    #benchmark details[open] {display:flex;gap:.4rem;flex-wrap:wrap}
     button { min-height:44px; padding-inline:.75rem; cursor:pointer; }
     button:hover:not(:disabled),select:hover:not(:disabled) { border-color:#72bcff; }
     button:disabled,select:disabled { opacity:.5; cursor:default; }
