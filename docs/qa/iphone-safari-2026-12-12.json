@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-12-12T11:00:14.698Z",
+  "device": null,
+  "browser": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+  "conditions": {
+    "refreshHz": null,
+    "power": null,
+    "network": null,
+    "cache": null,
+    "revision": null
+  },
+  "assets": [
+    {
+      "path": "/assets/index-BqhcKtrE.css",
+      "transferBytes": 5480,
+      "decodedBytes": 5180,
+      "durationMs": 13,
+      "startMs": 17
+    },
+    {
+      "path": "/assets/index-DeCRWyAu.js",
+      "transferBytes": 904040,
+      "decodedBytes": 903740,
+      "durationMs": 50,
+      "startMs": 17
+    },
+    {
+      "path": "/tiangong/lite/tiangong-t.glb",
+      "transferBytes": 3342080,
+      "decodedBytes": 3341780,
+      "durationMs": 85,
+      "startMs": 109
+    },
+    {
+      "path": "/tiangong/presets.json",
+      "transferBytes": 1824,
+      "decodedBytes": 1524,
+      "durationMs": 8,
+      "startMs": 110
+    },
+    {
+      "path": "/favicon.ico",
+      "transferBytes": 300,
+      "decodedBytes": 0,
+      "durationMs": 11,
+      "startMs": 137
+    }
+  ],
+  "startupBytes": 4269422,
+  "orientation": "portrait",
+  "quality": "auto",
+  "gpu": "Apple GPU",
+  "width": 440,
+  "height": 350,
+  "pixelRatio": 1.5,
+  "firstFrameMs": 3479,
+  "runs": [
+    {
+      "frames": 1802,
+      "p95Ms": 17,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 1801,
+      "p95Ms": 17,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 1801,
+      "p95Ms": 17,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    }
+  ],
+  "source": "User-supplied iPhone Safari measurement, local preview. Temporary URL prefix removed.",
+  "originalSha256": "182195804F9E3FDA75DDE53A7A70F5B785BE8E93620FEA2AEEF2881CA09B04A2"
+}

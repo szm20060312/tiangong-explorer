@@ -439,11 +439,11 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
       if(normal.dot(ray.ray.direction)>0)normal.negate()
       normal.transformDirection(group.matrixWorld.clone().invert())
       const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),normal)
-      const localPoint=group.worldToLocal(hit.point.clone()).addScaledVector(normal,.46)
+      const localPoint=group.worldToLocal(hit.point.clone()).addScaledVector(normal,.53)
       newPort(new T.Matrix4().makeRotationFromQuaternion(q).setPosition(localPoint))
     }else if(group.userData.id){item.value=group.userData.id;focus()}
   })
-  return {enter,leave,tick,active:()=>active,updateGeometry:view.updateGeometry,
+  return {enter,leave,tick,active:()=>active,objects:view.objects,updateGeometry:view.updateGeometry,animating:()=>!!motion,
     source:()=>active&&item.value?selected().model:null,
     visible:(id:ModuleId)=>active&&state().instances.some(i=>i.model===id)}
 }

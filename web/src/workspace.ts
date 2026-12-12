@@ -121,9 +121,15 @@ export function checkClearance(state:LayoutV2,poses:Map<string,Matrix4>){
     const boxes=placedBoxes(item.model,world,item.wingTilt?new Matrix4().makeRotationX(item.wingTilt*Math.PI/180):undefined)
     const ports=item.ports.map(p=>{
       const transform=world.clone().multiply(matrix(p.local))
-      const box=new OBB(new Vector3(),new Vector3(.85,.85,.20),new Matrix3())
+      const box=new OBB(new Vector3(),new Vector3(.87,.87,.33),new Matrix3())
       box.applyMatrix4(transform)
-      box.center.set(0,0,-.205).applyMatrix4(transform)
+      box.center.set(0,0,-.335).applyMatrix4(transform)
+      const wings=item.model==='Tianhe'?boxes.slice(12,14):boxes.slice(-2)
+      if(wings.some(wing=>box.intersectsOBB(wing,1e-9)))throw Error(item.name+'的接口与本舱太阳翼相交')
+      const seat=new Vector3(0,0,-.54).applyMatrix4(transform)
+      const closest=new Vector3()
+      if(!boxes.some(volume=>!wings.includes(volume)&&volume.clampPoint(seat,closest).distanceTo(seat)<.42))
+        throw Error(item.name+'的接口未贴合舱体，请在舱壁重新选点')
       return box
     })
     if(ports.some((p,i)=>ports.slice(0,i).some(q=>p.intersectsOBB(q))))throw Error(item.name+'的接口相交')
@@ -137,6 +143,12 @@ export function checkClearance(state:LayoutV2,poses:Map<string,Matrix4>){
 }
 export function verified(state:LayoutV2,frames:Frames){
   checkClearance(state,resolveLayout(state,frames))
+  for(const item of state.instances)for(const p of item.ports){
+    const position=new Vector3().fromArray(p.local.translation)
+    for(const other of portList(item))if(other.key!==item.id+'/'+p.id&&
+        position.distanceTo(new Vector3().setFromMatrixPosition(portFrame(state,other.key,frames)))<1.7)
+      throw Error('接口过近，请远离'+other.name)
+  }
   return state
 }
 export function readSave(raw:unknown,frames:Frames){
@@ -197,10 +209,6 @@ export function editPort(state:LayoutV2,id:string,key:string,change:PortInstance
   if(change){
     if(key!==change.id)throw Error('接口编号不匹配')
     item.ports.push(change)
-    const position=new Vector3().fromArray(change.local.translation)
-    for(const other of portList(item))if(other.key!==id+'/'+key&&
-        position.distanceTo(new Vector3().setFromMatrixPosition(portFrame(next,other.key,frames)))<1.7)
-      throw Error('接口过近，请远离'+other.name)
   }
   return verified(next,frames)
 }

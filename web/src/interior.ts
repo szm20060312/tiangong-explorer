@@ -34,6 +34,13 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   const el=<E extends HTMLElement>(id:string)=>document.getElementById(id) as E
   const button=(id:string)=>el<HTMLButtonElement>(id)
   const panel=el('room-panel'), note=el<HTMLOutputElement>('room-status')
+  el('viewport').append(panel)
+  function expand(show:boolean){
+    panel.classList.toggle('collapsed',!show)
+    button('room-toggle').setAttribute('aria-expanded',String(show))
+    button('room-toggle').textContent=show?'收起':'展开'
+  }
+  button('room-toggle').onclick=()=>expand(panel.classList.contains('collapsed'))
   const portSelect=el<HTMLSelectElement>('room-port')
   const observe=el<HTMLSelectElement>('observation')
   const stage=new T.Scene(), camera=new T.PerspectiveCamera(68,1,.035,100)
@@ -197,6 +204,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   }
   async function enter(id='Tianhe') {
     if(entering || current)return
+    expand(true)
     entering=true;panel.hidden=false;button('enter').disabled=true
     const epoch=generation
     el('room-name').textContent=label(id)+' · 载入中'

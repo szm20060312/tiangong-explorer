@@ -27,6 +27,7 @@ export function setupBenchmark(renderer:WebGLRenderer, controls:OrbitControls) {
     field.placeholder=title
     field.setAttribute('aria-label',title)
     field.name=key
+    if(key==='revision')field.value=new URL(import.meta.url).pathname.split('/').pop()??''
     conditions.append(field)
     return field
   })
@@ -80,7 +81,7 @@ export function setupBenchmark(renderer:WebGLRenderer, controls:OrbitControls) {
       const navigation=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming
       const assets=(performance.getEntriesByType('resource') as PerformanceResourceTiming[])
         .filter(entry=>entry.name.startsWith(location.origin+'/'))
-        .map(entry=>({path:new URL(entry.name).pathname,transferBytes:entry.transferSize,
+        .map(entry=>({path:new URL(entry.name).pathname.replace(new URL('.',location.href).pathname,'/'),transferBytes:entry.transferSize,
           decodedBytes:entry.decodedBodySize,durationMs:entry.duration,startMs:entry.startTime}))
       const startupBytes=navigation.transferSize+assets.filter(entry=>entry.startMs<=firstFrameMs)
         .reduce((sum,entry)=>sum+entry.transferBytes,0)
@@ -90,7 +91,8 @@ export function setupBenchmark(renderer:WebGLRenderer, controls:OrbitControls) {
         quality:document.querySelector<HTMLSelectElement>('#quality')?.value??'high',
         gpu:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):null,
         width:renderer.domElement.clientWidth,height:renderer.domElement.clientHeight,
-        pixelRatio:renderer.getPixelRatio(),firstFrameMs,runs}
+        pixelRatio:renderer.getPixelRatio(),firstFrameMs,
+        detailReadyMs:performance.getEntriesByName('station-detail-ready')[0]?.startTime??null,runs}
       download.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}))
       download.hidden=false
       result.value='P95 帧时 '+runs.map(r=>r.p95Ms.toFixed(1)).join(' / ')+' ms'

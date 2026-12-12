@@ -17,6 +17,8 @@ export const observations:Record<ModuleId,Observation[]>={
     {evidence:'公开资料还原',name:'节点舱与侧向通道',position:[0,0,-12.7],target:[1.45,0,-14.4],note:'根据公开构型安排舱段通路，门框和端口尺寸为教学近似。',source:structural},
     {evidence:'模拟舱参考',name:'独立睡眠区',position:[.25,0,-3.1],target:[-1.46,0,-3.6],note:'参考中国国家博物馆展出的模拟舱睡眠区，自建舱位与隔帘。',source:'https://commons.wikimedia.org/wiki/File:Tianhe_core_module_mockup_interior_at_NMC_04.jpg'},
     {evidence:'模拟舱参考',name:'太空厨房',position:[.3,.05,-8.7],target:[-1.45,0,-9.6],note:'参考展馆模拟舱的厨房功能，台面、收纳和把手为示意。',source:'https://commons.wikimedia.org/wiki/File:Tianhe_core_module_interior_at_NMC_03.jpg'},
+    {evidence:'推测设计',name:'工作台近看',position:[.53,.27,-3.57],target:[1.26,.28,-3.77],note:'键盘、支架、指示灯和屏幕内容均为教学建模，屏幕不显示真实遥测数据。',source:living},
+    {evidence:'推测设计',name:'节点舱门近看',position:[-.55,.09,-14.66],target:[-1.67,0,-14.62],note:'观察门框、手轮和双侧门联动。门盖的尺寸与开合轨迹为示意。',source:structural},
   ],
   Wentian:[
     {evidence:'推测设计',name:'科学手套箱',position:[-.1,.16,-3.7],target:[1.24,.32,-4.2],note:'依据公开机柜种类设计双手套操作口。窗口、尺寸与控制布局为示意。',source:labNotes},
@@ -25,6 +27,8 @@ export const observations:Record<ModuleId,Observation[]>={
     {evidence:'推测设计',name:'气闸过渡区',position:[0,.03,-11.9],target:[0,.05,-13.6],note:'由工作区望向气闸端。舱盖与扶手为示意，可见区域以外的设备位置未核实。',source:airlock},
     {evidence:'公开资料还原',name:'工作区',position:[0,.02,-.95],target:[0,0,-8],note:'参考 2022 年第三次太空授课公开展示的工作区。机柜外形和间距为教学还原。',source:wentian},
     {evidence:'推测设计',name:'生命科学实验柜',position:[.30,0,-1.8],target:[-1.45,.4,-2.15],note:'观察窗内的托盘用来说明生物实验功能，内部结构为示意。',source:wentian},
+    {evidence:'推测设计',name:'手套操作口近看',position:[.52,.35,-4.12],target:[1.23,.32,-4.2],note:'双操作口、连接环及波纹袖套表示隔离操作方式，材料与尺度未经测量。',source:labNotes},
+    {evidence:'推测设计',name:'样品架近看',position:[-.53,.46,-2.04],target:[-1.31,.43,-2.1],note:'彩色小格表示样品位置，分格方式由本项目设计。',source:wentian},
   ],
   Mengtian:[
     {evidence:'推测设计',name:'流体与燃烧科学柜',position:[-.16,.12,-3.55],target:[1.28,.34,-4.2],note:'参照公开学科方向制作观察窗与状态面板。内部器件、管路和尺寸为资料缺口。',source:labNotes},
@@ -32,5 +36,7 @@ export const observations:Record<ModuleId,Observation[]>={
     {evidence:'推测设计',name:'货物气闸与载荷转移',position:[0,.22,-10.15],target:[0,-.5,-13.6],note:'从工作区观察货物转移平台、约束座和气闸端面，平台行程和外部载荷位置未核实。',source:'https://www.cmse.gov.cn/xwzx/202211/t20221107_51364.html'},
     {evidence:'公开资料还原',name:'实验工作区',position:[0,.05,-1.0],target:[.7,0,-7],note:'功能参考 2023 年第四次太空授课。柜体和面板按教学场景制作。',source:mengtian},
     {evidence:'公开资料还原',name:'货物转移方向',position:[0,.35,-9.2],target:[0,-1.1,-11.3],note:'平行导轨示意从工作区向货物气闸方向转移载荷。',source:'https://www.cmse.gov.cn/xwzx/202211/t20221107_51364.html'},
+    {evidence:'推测设计',name:'材料样品筒近看',position:[-.5,.42,-6.09],target:[-1.28,.41,-6.3],note:'样品筒和固定环用于辨识柜体用途，内部结构与样品颜色为示意。',source:labNotes},
+    {evidence:'推测设计',name:'承载平台近看',position:[.16,-.05,-10.54],target:[.09,-1.1,-11.1],note:'观察平台、导轨和两侧固定件，约束机构按教学场景设计。',source:'https://www.cmse.gov.cn/xwzx/202211/t20221107_51364.html'},
   ],
 }

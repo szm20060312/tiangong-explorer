@@ -220,8 +220,11 @@
       <output id="operation" aria-live="polite">在下方选择要操作的舱段</output>
     </section>
     <section id="room-panel" hidden aria-label="舱内探索">
-      <strong id="room-name">载入舱室</strong>
-      <button id="exit">返回舱外</button>
+      <div class="room-head">
+        <strong id="room-name">载入舱室</strong>
+        <button id="room-toggle" aria-controls="room-walk" aria-expanded="true">收起</button>
+        <button id="exit">返回舱外</button>
+      </div>
       <div id="room-walk" hidden>
         <div class="toolbar"><label for="observation">参观</label><select id="observation"></select><a id="room-source" target="_blank" rel="noreferrer" hidden>查看参考</a></div>
         <div class="toolbar"><label for="room-port">舱门</label><select id="room-port"></select><button id="approach">到门前</button></div>

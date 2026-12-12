@@ -409,7 +409,7 @@ async function start() {
     history.tick(dt)
     controls.update()
     navigation.update(dt,exteriorDirty)
-    quality.update(now,player.busy()||history.busy(),history.active()?history:build)
+    quality.update(now,player.busy()||history.busy()||build.animating(),history.active()?history:build)
     if (exteriorDirty) {
       exteriorDirty = false
       renderer.render(scene, camera)

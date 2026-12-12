@@ -111,6 +111,7 @@ export function displayQuality(assets:string,groups:Record<ModuleId,Object3D>,fr
   }
   function update(now:number,locked:boolean,workspace:{
     active():boolean;visible(id:ModuleId):boolean;source():ModuleId|null;updateGeometry():void
+    objects:Record<string,Object3D>
   }){
     if(locked||now-lastRefresh<180)return
     lastRefresh=now
@@ -124,12 +125,16 @@ export function displayQuality(assets:string,groups:Record<ModuleId,Object3D>,fr
         entry={meshes,lite:meshes.map(m=>m.geometry),active:false,pending:false,failed:false,lastUsed:now}
         records.set(id,entry)
       }
-      const distance=camera.position.distanceTo(group.getWorldPosition(point))
       const building=workspace.active()
+      let distance=Infinity
+      if(building){
+        for(const obj of Object.values(workspace.objects))if(obj.userData.model===id)
+          distance=Math.min(distance,camera.position.distanceTo(obj.getWorldPosition(point)))
+      }else distance=camera.position.distanceTo(group.getWorldPosition(point))
       const selected=building?workspace.source()===id:select.value===id
       const near=distance<(selected?65:28)+(entry.active?6:0)
       const visible=building?workspace.visible(id):group.visible
-      const wanted=visible&&(menu.value==='high'||(menu.value==='auto'&&!throttled&&(building?selected:near)))
+      const wanted=visible&&(menu.value==='high'||(menu.value==='auto'&&!throttled&&near))
       if(wanted){
         entry.lastUsed=now
         if(!entry.pending&&!entry.failed&&!entry.high)void fetchDetail(id,entry)
