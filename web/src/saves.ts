@@ -21,6 +21,9 @@ export async function transaction<T>(db:IDBDatabase,action:(s:IDBObjectStore)=>I
     const req=action(tx.objectStore('plans'))
     tx.oncomplete=()=>resolve(req.result)
     tx.onabort=()=>reject(tx.error)
+    // Every transaction here issues one request. Commit the complete batch
+    // immediately, including in a pagehide handler about to lose its event loop.
+    if(mode==='readwrite')tx.commit?.()
   })
 }
 

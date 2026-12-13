@@ -115,9 +115,12 @@ export function restore(raw:unknown,frames:Frames){
   return {state:s,rows:file.telemetry,commands:file.commands}
 }
 export function archive(){
-  const db=database('tiangong-runs-v3').catch(()=>undefined)
+  // Once open, enqueue writes in the event handler itself. Waiting even for
+  // a resolved promise can move the final pagehide write past document exit.
+  let opened:IDBDatabase|undefined
+  const db=database('tiangong-runs-v3').then(base=>opened=base).catch(()=>undefined)
   async function use<T>(action:(store:IDBObjectStore)=>IDBRequest<T>,mode:IDBTransactionMode='readwrite'){
-    const base=await db
+    const base=opened??await db
     if(!base)throw Error('本机存储不可用，请导出 JSON')
     return transaction(base,action,mode)
   }
