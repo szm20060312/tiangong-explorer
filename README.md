@@ -1,6 +1,6 @@
 # 天宫 · 中国空间站交互模拟系统
 
-[在线体验](https://szm20060312.github.io/tiangong-explorer/) · [建造与舱内操作](docs/v3.0建造与操作.md) · [模拟任务指南](docs/v3.0任务与设备操作指南.md) · [开发与发布进度](docs/v3.0开发进度.md)
+[在线体验 v3.0.0](https://szm20060312.github.io/tiangong-explorer/) · [建造与舱内操作](docs/v3.0建造与操作.md) · [模拟任务指南](docs/v3.0任务与设备操作指南.md) · [开发与发布进度](docs/v3.0开发进度.md) · [正式版本](https://github.com/szm20060312/tiangong-explorer/tree/v3.0.0) · [发布验证](https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811)
 
 首页保留 T 字全景。点舱体或标注选舱，拖动画面环绕，滚轮或双指缩放。可直接进入天和，也可以选中问天或梦天后进入实验舱。点击右上角问号查看操作提示和资料。
 

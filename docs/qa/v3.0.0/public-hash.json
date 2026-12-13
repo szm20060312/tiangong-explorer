@@ -1,0 +1,33 @@
+{
+  "url": "https://szm20060312.github.io/tiangong-explorer/",
+  "date": "2026-12-13T14:56:37.620Z",
+  "commit": "8e8fa9d22cb88edb69599741b095661ff8aa0673",
+  "checked": [
+    "assets/controller-CCwh5iH1.css",
+    "assets/controller-DGzpvu2T.css",
+    "assets/controller-DNy48H0-.js",
+    "assets/controller-XLfV7K9Z.js",
+    "assets/devices-CGEAg6Ll.js",
+    "assets/earth-CPDZ1Z-U.js",
+    "assets/environment-D52Cs0BP.js",
+    "assets/environment-DO5ZFIdF.css",
+    "assets/equipment-raG4EKvd.js",
+    "assets/index-COwE31Z5.js",
+    "assets/index-DK8dLwEA.css",
+    "assets/worker-D6LRLjFF.js",
+    "index.html",
+    "orbit/HYG-LICENSE.txt",
+    "orbit/README.txt",
+    "orbit/SATELLITE-LICENSE.txt",
+    "orbit/TSOFA-LICENSE.txt",
+    "orbit/hyg.json",
+    "orbit/overview.webp",
+    "tiangong/LICENSES/CC-BY-4.0.txt",
+    "tiangong/LICENSES/MIT.txt",
+    "tiangong/README.txt",
+    "tiangong/extensions/README.txt",
+    "tiangong/extensions/Xuntian-lite.glb",
+    "tiangong/history.html",
+    "tiangong/lite/tiangong-t.glb"
+  ]
+}

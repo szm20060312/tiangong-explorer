@@ -1,0 +1,240 @@
+{
+  "release": "v3.0.0",
+  "commit": "8e8fa9d22cb88edb69599741b095661ff8aa0673",
+  "website": "https://szm20060312.github.io/tiangong-explorer/",
+  "run": "https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811",
+  "conclusion": "success",
+  "build": {
+    "url": "https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811/job/151093093982",
+    "nodePassed": 80,
+    "ciSha256": "5b2fe9b34f5ee5da169f6696b09715da8c2ed8ec8812c27aff9e5a706e78081d",
+    "digestPaths": "dist/"
+  },
+  "deployment": {
+    "url": "https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811/job/151103771452",
+    "publishedAt": "2026-12-13T14:27:59.6311678Z"
+  },
+  "before": [
+    {
+      "job": "verify-local (1)",
+      "url": "https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811/job/151093607018",
+      "passed": 16,
+      "completedAt": "2026-12-13T14:03:09.9399943Z",
+      "cases": [
+        "assets.spec.ts:6:1 › 全套静态资产与署名逐文件一致",
+        "build.spec.ts:133:1 › 多次重开自由构型后几何与纹理计数稳定",
+        "build.spec.ts:18:1 › 历史与自由方案隔离，换口后刷新、导出及跨上下文导入保留构型",
+        "build.spec.ts:51:1 › 空白方案复制问天，编辑侧口、预览、取消、接合、分离和撤销重做",
+        "build.spec.ts:79:1 › 可从自由方案原有通道往返，重复使用同一存档不新增实例",
+        "build.spec.ts:98:32 › 低帧率下对接机构依次演示接触至锁紧，切回历史时自由方案保持可恢复",
+        "build.spec.ts:98:32 › 对接机构依次演示接触至锁紧，切回历史时自由方案保持可恢复",
+        "camera.spec.ts:120:1 › 聚焦径向飞船时避开节点舱，撤下飞船后回到整站",
+        "camera.spec.ts:132:1 › 快速滚轮与双指缩放、平移都保住目标和安全距离",
+        "camera.spec.ts:177:1 › 手机横竖屏可多指组合移动，滑出或取消停止，跳过按钮始终可用",
+        "camera.spec.ts:48:1 › 六键按相机方向移动，表单和失焦停止移动，空闲不重绘",
+        "camera.spec.ts:72:1 › 点选只高亮，主动聚焦跟随分离舱段；移除目标和回整站都安全恢复",
+        "camera.spec.ts:95:1 › 键盘接管动画，回整站不跳过，可恢复分镜，进舱时外部操作停止",
+        "construction-ui.spec.ts:10:1 › 键盘添加先预览，Esc 取消后归还焦点，确认后自动保存并可重新打开",
+        "construction-ui.spec.ts:51:1 › 移除预览默认聚焦取消，确认后可以从提示条撤销和重做",
+        "construction-ui.spec.ts:76:1 › 移动预览和方案名输入不会误触历史，画布快捷键可撤销并重做"
+      ]
+    },
+    {
+      "job": "verify-local (2)",
+      "url": "https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811/job/151093607096",
+      "passed": 12,
+      "completedAt": "2026-12-13T14:27:45.9100692Z",
+      "cases": [
+        "device-workflow.spec.ts:3:1 › 触屏横竖屏打开历史、复制方案、探索内景，面板不挡住视图",
+        "device-workflow.spec.ts:45:1 › 本机存储失效后允许导出内存中的方案",
+        "device-workflow.spec.ts:65:1 › 同型号实例穿舱时两侧舱门独立，退出并删除原舱后通道关闭",
+        "exploration.spec.ts:20:1 › 舱内推离保留惯性，扶手固定和主动制动可用，设备和水瓶能操作",
+        "exploration.spec.ts:57:1 › 大小臂级联完成真实场景中的梦天载荷转移，退出后保存安装位置",
+        "history-sources.spec.ts:35:1 › 历史资料可定位事件，年份和搜索可组合，清空后恢复全部，不发出外部请求",
+        "history-sources.spec.ts:6:1 › 无脚本的历史资料保留逐站时间、原文、端口依据、构型和回放入口",
+        "history.spec.ts:30:1 › 连续回放经过换口、两舱转位和来访船轮换，支持暂停、倍率、跳过和时间轴",
+        "history.spec.ts:5:1 › 逐站跳转全部历史节点，对照在站舱船及来源，末站可以复制到建造模式",
+        "instruments.spec.ts:13:1 › 工程参数按字段、中文和单位过滤，错误不入账，默认值与自定义数据独立",
+        "instruments.spec.ts:53:1 › 日志可以按类型和文本筛选，点调整记录定位对应实例和参数",
+        "instruments.spec.ts:78:1 › 键盘读取功率曲线的首个、中间和最新采样"
+      ]
+    },
+    {
+      "job": "verify-local (3)",
+      "url": "https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811/job/151093607052",
+      "passed": 14,
+      "completedAt": "2026-12-13T14:01:15.1013408Z",
+      "cases": [
+        "interface.spec.ts:10:1 › 舱段标注可开关、选择和直接入舱，装配面板内也能更换操作对象",
+        "interface.spec.ts:27:1 › 键盘打开帮助和退出，历史年份与舱船列表控制同一个选择状态",
+        "interface.spec.ts:41:1 › 环境入口显示地球和站点轨迹，收起后可以直接返回近景",
+        "interface.spec.ts:54:1 › 历史资料中的事件链接可直达对应构型并以当前节点开始模拟",
+        "interface.spec.ts:70:1 › 放大字号和不同视口下的主导航、底部工具和镜头按钮仍可点击",
+        "interior.spec.ts:38:1 › 内景失败后可重试并返回",
+        "interior.spec.ts:3:1 › 双门控制、连续穿舱、分离跟随与预设移除",
+        "model-load.spec.ts:3:1 › 三舱模型首次下载失败后重新加载，恢复 T 字构型",
+        "playback.spec.ts:127:1 › 自由拼装路径受阻时说明原因并淡切，结束后可继续装配",
+        "playback.spec.ts:141:1 › 下载中跳过只等最后目标；过期的神舟十五号不能覆盖三舱两船",
+        "playback.spec.ts:158:1 › 跳过后资源失败，保留上次完成的构型并支持直接重试",
+        "playback.spec.ts:171:1 › 开启减少动态效果可结束播放，保留日期、模拟标注及步骤摘要",
+        "playback.spec.ts:44:1 › 完整播放两个目标，最终画面、选舱、舱门与跳过相同",
+        "playback.spec.ts:8:1 › 手机上按序排队、去重、清空、暂停、接管和一键跳到最后构型"
+      ]
+    },
+    {
+      "job": "verify-local (4)",
+      "url": "https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811/job/151093607026",
+      "passed": 16,
+      "completedAt": "2026-12-13T14:00:56.2082890Z",
+      "cases": [
+        "quality.spec.ts:33:1 › 近看时自动载入高清，切回流畅后迟到的资源不改变画质或状态",
+        "quality.spec.ts:3:1 › 轻量首屏不请求高清，网络中断后可重试，切换保留选舱和已修改的构型",
+        "release.spec.ts:30:1 › 迟到的飞船资源不会覆盖后来选择的一字构型",
+        "release.spec.ts:3:1 › 新访客在同一会话完成换口、复位、穿舱和资料观察",
+        "simulation.spec.ts:123:1 › 空白工程可加入五种新型号、切换两档画质和舱内外，门和仪表可操作",
+        "simulation.spec.ts:146:1 › 模拟时钟独立驱动地面轨迹、运行仪表和舱内门，切回首页不改原构型",
+        "simulation.spec.ts:25:1 › 轨道维持只覆盖本项任务的传播模型，长期驻留恢复上次用户选择",
+        "simulation.spec.ts:46:1 › v2 本机方案首次读取生成 v3 副本，模拟分离与建造编辑均保留原库和历史",
+        "simulation.spec.ts:90:1 › 检查点跨浏览器上下文恢复，损坏输入保持原任务，曲线、配置和指令可以导出",
+        "stability.spec.ts:3:1 › 20 轮预设切换及 5 轮进出舱后的资源计数稳定",
+        "viewer.spec.ts:118:1 › 拖动平移手柄，太阳翼随问天移动",
+        "viewer.spec.ts:16:1 › 翼片点选、环绕、历史切换和隐藏舱选择",
+        "viewer.spec.ts:51:33 › 分离、换口、取消预览、确认与复位 1080",
+        "viewer.spec.ts:51:33 › 分离、换口、取消预览、确认与复位 390",
+        "viewer.spec.ts:75:1 › 触控点选、取出缺席舱及键盘取消待接姿态",
+        "viewer.spec.ts:96:1 › 近看原作对接环并返回整站视野"
+      ]
+    },
+    {
+      "job": "verify-local (5)",
+      "url": "https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811/job/151093607089",
+      "passed": 11,
+      "completedAt": "2026-12-13T14:05:27.9223349Z",
+      "cases": [
+        "visitor-playback.spec.ts:109:32 › 并行载入后接续播放，保留两艘船和最后点选的船",
+        "visitor-playback.spec.ts:109:32 › 并行载入后跳过队列，保留两艘船和最后点选的船",
+        "visitor-playback.spec.ts:152:1 › 播放一艘时仍可取消另一艘的下载，过期回调不会再次排队",
+        "visitor-playback.spec.ts:170:1 › 飞船下载失败可重试，随后改选的舱段和舱内视角都得以保留",
+        "visitor-playback.spec.ts:32:1 › 三艘飞船的六段按钮动画逐段播放，完整、跳过和减少动态效果的构型一致",
+        "visitors.spec.ts:3:1 › 船名独立开关，三艘可并存，预设恢复占用与按钮状态",
+        "visitors.spec.ts:74:1 › 并行加载时各自可撤销，端口冲突不替换问天",
+        "workbench.spec.ts:12:1 › 搜索、收藏和最近使用保留三维模型缩略图，重开后仍能找到型号",
+        "workbench.spec.ts:33:1 › 画布和索引混合选口，五种状态的标记不同，禁止提交冲突姿态",
+        "workbench.spec.ts:67:1 › 两点量距、尺寸和正交视角可以独立操作并恢复",
+        "workbench.spec.ts:89:1 › 构型树多选、组合移动及批量删除支持一次撤销，导出保留连接"
+      ]
+    }
+  ],
+  "after": [
+    {
+      "job": "verify-public (1)",
+      "url": "https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811/job/151103839681",
+      "passed": 16,
+      "completedAt": "2026-12-13T14:34:01.0407329Z",
+      "cases": [
+        "assets.spec.ts:6:1 › 全套静态资产与署名逐文件一致",
+        "build.spec.ts:133:1 › 多次重开自由构型后几何与纹理计数稳定",
+        "build.spec.ts:18:1 › 历史与自由方案隔离，换口后刷新、导出及跨上下文导入保留构型",
+        "build.spec.ts:51:1 › 空白方案复制问天，编辑侧口、预览、取消、接合、分离和撤销重做",
+        "build.spec.ts:79:1 › 可从自由方案原有通道往返，重复使用同一存档不新增实例",
+        "build.spec.ts:98:32 › 低帧率下对接机构依次演示接触至锁紧，切回历史时自由方案保持可恢复",
+        "build.spec.ts:98:32 › 对接机构依次演示接触至锁紧，切回历史时自由方案保持可恢复",
+        "camera.spec.ts:120:1 › 聚焦径向飞船时避开节点舱，撤下飞船后回到整站",
+        "camera.spec.ts:132:1 › 快速滚轮与双指缩放、平移都保住目标和安全距离",
+        "camera.spec.ts:177:1 › 手机横竖屏可多指组合移动，滑出或取消停止，跳过按钮始终可用",
+        "camera.spec.ts:48:1 › 六键按相机方向移动，表单和失焦停止移动，空闲不重绘",
+        "camera.spec.ts:72:1 › 点选只高亮，主动聚焦跟随分离舱段；移除目标和回整站都安全恢复",
+        "camera.spec.ts:95:1 › 键盘接管动画，回整站不跳过，可恢复分镜，进舱时外部操作停止",
+        "construction-ui.spec.ts:10:1 › 键盘添加先预览，Esc 取消后归还焦点，确认后自动保存并可重新打开",
+        "construction-ui.spec.ts:51:1 › 移除预览默认聚焦取消，确认后可以从提示条撤销和重做",
+        "construction-ui.spec.ts:76:1 › 移动预览和方案名输入不会误触历史，画布快捷键可撤销并重做"
+      ]
+    },
+    {
+      "job": "verify-public (2)",
+      "url": "https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811/job/151103839645",
+      "passed": 12,
+      "completedAt": "2026-12-13T14:54:03.6884356Z",
+      "cases": [
+        "device-workflow.spec.ts:3:1 › 触屏横竖屏打开历史、复制方案、探索内景，面板不挡住视图",
+        "device-workflow.spec.ts:45:1 › 本机存储失效后允许导出内存中的方案",
+        "device-workflow.spec.ts:65:1 › 同型号实例穿舱时两侧舱门独立，退出并删除原舱后通道关闭",
+        "exploration.spec.ts:20:1 › 舱内推离保留惯性，扶手固定和主动制动可用，设备和水瓶能操作",
+        "exploration.spec.ts:57:1 › 大小臂级联完成真实场景中的梦天载荷转移，退出后保存安装位置",
+        "history-sources.spec.ts:35:1 › 历史资料可定位事件，年份和搜索可组合，清空后恢复全部，不发出外部请求",
+        "history-sources.spec.ts:6:1 › 无脚本的历史资料保留逐站时间、原文、端口依据、构型和回放入口",
+        "history.spec.ts:30:1 › 连续回放经过换口、两舱转位和来访船轮换，支持暂停、倍率、跳过和时间轴",
+        "history.spec.ts:5:1 › 逐站跳转全部历史节点，对照在站舱船及来源，末站可以复制到建造模式",
+        "instruments.spec.ts:13:1 › 工程参数按字段、中文和单位过滤，错误不入账，默认值与自定义数据独立",
+        "instruments.spec.ts:53:1 › 日志可以按类型和文本筛选，点调整记录定位对应实例和参数",
+        "instruments.spec.ts:78:1 › 键盘读取功率曲线的首个、中间和最新采样"
+      ]
+    },
+    {
+      "job": "verify-public (3)",
+      "url": "https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811/job/151103839635",
+      "passed": 14,
+      "completedAt": "2026-12-13T14:33:50.9176732Z",
+      "cases": [
+        "interface.spec.ts:10:1 › 舱段标注可开关、选择和直接入舱，装配面板内也能更换操作对象",
+        "interface.spec.ts:27:1 › 键盘打开帮助和退出，历史年份与舱船列表控制同一个选择状态",
+        "interface.spec.ts:41:1 › 环境入口显示地球和站点轨迹，收起后可以直接返回近景",
+        "interface.spec.ts:54:1 › 历史资料中的事件链接可直达对应构型并以当前节点开始模拟",
+        "interface.spec.ts:70:1 › 放大字号和不同视口下的主导航、底部工具和镜头按钮仍可点击",
+        "interior.spec.ts:38:1 › 内景失败后可重试并返回",
+        "interior.spec.ts:3:1 › 双门控制、连续穿舱、分离跟随与预设移除",
+        "model-load.spec.ts:3:1 › 三舱模型首次下载失败后重新加载，恢复 T 字构型",
+        "playback.spec.ts:127:1 › 自由拼装路径受阻时说明原因并淡切，结束后可继续装配",
+        "playback.spec.ts:141:1 › 下载中跳过只等最后目标；过期的神舟十五号不能覆盖三舱两船",
+        "playback.spec.ts:158:1 › 跳过后资源失败，保留上次完成的构型并支持直接重试",
+        "playback.spec.ts:171:1 › 开启减少动态效果可结束播放，保留日期、模拟标注及步骤摘要",
+        "playback.spec.ts:44:1 › 完整播放两个目标，最终画面、选舱、舱门与跳过相同",
+        "playback.spec.ts:8:1 › 手机上按序排队、去重、清空、暂停、接管和一键跳到最后构型"
+      ]
+    },
+    {
+      "job": "verify-public (4)",
+      "url": "https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811/job/151103839782",
+      "passed": 16,
+      "completedAt": "2026-12-13T14:33:34.5681493Z",
+      "cases": [
+        "quality.spec.ts:33:1 › 近看时自动载入高清，切回流畅后迟到的资源不改变画质或状态",
+        "quality.spec.ts:3:1 › 轻量首屏不请求高清，网络中断后可重试，切换保留选舱和已修改的构型",
+        "release.spec.ts:30:1 › 迟到的飞船资源不会覆盖后来选择的一字构型",
+        "release.spec.ts:3:1 › 新访客在同一会话完成换口、复位、穿舱和资料观察",
+        "simulation.spec.ts:123:1 › 空白工程可加入五种新型号、切换两档画质和舱内外，门和仪表可操作",
+        "simulation.spec.ts:146:1 › 模拟时钟独立驱动地面轨迹、运行仪表和舱内门，切回首页不改原构型",
+        "simulation.spec.ts:25:1 › 轨道维持只覆盖本项任务的传播模型，长期驻留恢复上次用户选择",
+        "simulation.spec.ts:46:1 › v2 本机方案首次读取生成 v3 副本，模拟分离与建造编辑均保留原库和历史",
+        "simulation.spec.ts:90:1 › 检查点跨浏览器上下文恢复，损坏输入保持原任务，曲线、配置和指令可以导出",
+        "stability.spec.ts:3:1 › 20 轮预设切换及 5 轮进出舱后的资源计数稳定",
+        "viewer.spec.ts:118:1 › 拖动平移手柄，太阳翼随问天移动",
+        "viewer.spec.ts:16:1 › 翼片点选、环绕、历史切换和隐藏舱选择",
+        "viewer.spec.ts:51:33 › 分离、换口、取消预览、确认与复位 1080",
+        "viewer.spec.ts:51:33 › 分离、换口、取消预览、确认与复位 390",
+        "viewer.spec.ts:75:1 › 触控点选、取出缺席舱及键盘取消待接姿态",
+        "viewer.spec.ts:96:1 › 近看原作对接环并返回整站视野"
+      ]
+    },
+    {
+      "job": "verify-public (5)",
+      "url": "https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811/job/151103839647",
+      "passed": 11,
+      "completedAt": "2026-12-13T14:34:34.8020148Z",
+      "cases": [
+        "visitor-playback.spec.ts:109:32 › 并行载入后接续播放，保留两艘船和最后点选的船",
+        "visitor-playback.spec.ts:109:32 › 并行载入后跳过队列，保留两艘船和最后点选的船",
+        "visitor-playback.spec.ts:152:1 › 播放一艘时仍可取消另一艘的下载，过期回调不会再次排队",
+        "visitor-playback.spec.ts:170:1 › 飞船下载失败可重试，随后改选的舱段和舱内视角都得以保留",
+        "visitor-playback.spec.ts:32:1 › 三艘飞船的六段按钮动画逐段播放，完整、跳过和减少动态效果的构型一致",
+        "visitors.spec.ts:3:1 › 船名独立开关，三艘可并存，预设恢复占用与按钮状态",
+        "visitors.spec.ts:74:1 › 并行加载时各自可撤销，端口冲突不替换问天",
+        "workbench.spec.ts:12:1 › 搜索、收藏和最近使用保留三维模型缩略图，重开后仍能找到型号",
+        "workbench.spec.ts:33:1 › 画布和索引混合选口，五种状态的标记不同，禁止提交冲突姿态",
+        "workbench.spec.ts:67:1 › 两点量距、尺寸和正交视角可以独立操作并恢复",
+        "workbench.spec.ts:89:1 › 构型树多选、组合移动及批量删除支持一次撤销，导出保留连接"
+      ]
+    }
+  ],
+  "publicCompletedAt": "2026-12-13T14:54:03.6884356Z"
+}
