@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-12-13T13:37:27.002Z",
+  "device": "13th Gen Intel(R) Core(TM) i9-13980HX",
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "conditions": {
+    "refreshHz": "160",
+    "power": "381b4222-f694-41f0-9685-ff5bb260df2e",
+    "network": "10 Mbps, 100 ms",
+    "cache": "cold",
+    "revision": "842fc59"
+  },
+  "assets": [
+    {
+      "path": "/assets/index-COwE31Z5.js",
+      "transferBytes": 281466,
+      "decodedBytes": 983144,
+      "durationMs": 449.5,
+      "startMs": 133
+    },
+    {
+      "path": "/assets/index-DK8dLwEA.css",
+      "transferBytes": 16629,
+      "decodedBytes": 79538,
+      "durationMs": 143,
+      "startMs": 133.2000000011176
+    },
+    {
+      "path": "/orbit/overview.webp",
+      "transferBytes": 108686,
+      "decodedBytes": 108386,
+      "durationMs": 288.59999999962747,
+      "startMs": 278.5
+    },
+    {
+      "path": "/tiangong/lite/tiangong-t.glb",
+      "transferBytes": 3342080,
+      "decodedBytes": 3341780,
+      "durationMs": 2814.4000000003725,
+      "startMs": 600
+    },
+    {
+      "path": "/tiangong/presets.json",
+      "transferBytes": 620,
+      "decodedBytes": 1441,
+      "durationMs": 119.09999999962747,
+      "startMs": 600.2000000011176
+    }
+  ],
+  "startupBytes": 3757369,
+  "orientation": "landscape",
+  "quality": "auto",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "width": 1280,
+  "height": 603,
+  "pixelRatio": 1,
+  "firstFrameMs": 3562.5999999996275,
+  "detailReadyMs": null,
+  "runs": [
+    {
+      "frames": 4801,
+      "p95Ms": 6.400000000001455,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 4797,
+      "p95Ms": 6.400000000001455,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    },
+    {
+      "frames": 4801,
+      "p95Ms": 6.400000000008731,
+      "draws": 116,
+      "triangles": 361110,
+      "geometries": 116,
+      "textures": 13
+    }
+  ],
+  "browserVersion": "158.0.8127.108",
+  "selectAndOrbitMs": 4038.60000000149,
+  "platform": "Windows_NT 10.0.26300",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13980HX",
+  "profile": "Built static site, desktop headless Chrome, 10 Mbps, 100 ms, cold cache"
+}
