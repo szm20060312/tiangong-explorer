@@ -96,20 +96,29 @@ test('完整播放两个目标，最终画面、选舱、舱门与跳过相同',
     ['对接环接触','对接环捕获','缓冲','收拢','锁紧'].map(stage=>lab+'实验舱 · '+stage)))
   await phases.dispose()
   const view=page.locator('#view')
-  const result=await view.screenshot()
-  // A finished transition must stop redrawing the 3M-triangle exterior.
-  const idle=await view.evaluate(async c=>{
-    const before=c.dataset.draws
-    for(let i=0;i<12;i++)await new Promise(requestAnimationFrame)
-    return Number(before)>0 && before===c.dataset.draws
-  })
-  expect(idle).toBe(true)
+  const settledView=async()=>{
+    await expect(page.locator('#playback')).toBeHidden()
+    await expect(page.locator('[data-preset="tee"]')).toHaveAttribute('aria-pressed','true')
+    await expect(page.locator('#selection-status')).toContainText('问天侧')
+    await page.mouse.move(1,1)
+    // Skip commits the selection in a click handler. The next frame and
+    // ResizeObserver can both redraw the canvas after the controls reflow.
+    const idle=await view.evaluate(async c=>{
+      await document.fonts.ready
+      for(let i=0;i<3;i++)await new Promise(requestAnimationFrame)
+      const before=c.dataset.draws
+      for(let i=0;i<12;i++)await new Promise(requestAnimationFrame)
+      return Number(before)>0 && before===c.dataset.draws
+    })
+    expect(idle).toBe(true)
+    return view.screenshot({animations:'disabled'})
+  }
+  const result=await settledView()
   await choose(page,'inline')
   await skip(page)
   await play()
   await skip(page)
-  await expect(page.locator('#selection-status')).toContainText('问天侧')
-  expect((await view.screenshot()).equals(result)).toBe(true)
+  expect((await settledView()).equals(result)).toBe(true)
   await page.locator('#enter').click()
   await expect(page.locator('#door-own')).toHaveAttribute('aria-pressed','false')
   expect(errors).toEqual([])

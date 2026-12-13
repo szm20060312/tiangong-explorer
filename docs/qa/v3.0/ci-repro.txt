@@ -1,0 +1,6 @@
+Running 4 tests using 1 worker
+  ok 1 tests\browser\construction-ui.spec.ts:10:1 › 键盘添加先预览，Esc 取消后归还焦点，确认后自动保存并可重新打开 (4.4s)
+  ok 2 tests\browser\playback.spec.ts:44:1 › 完整播放两个目标，最终画面、选舱、舱门与跳过相同 (54.4s)
+  ok 3 tests\browser\construction-ui.spec.ts:10:1 › 键盘添加先预览，Esc 取消后归还焦点，确认后自动保存并可重新打开 (4.3s)
+  ok 4 tests\browser\playback.spec.ts:44:1 › 完整播放两个目标，最终画面、选舱、舱门与跳过相同 (52.7s)
+  4 passed (2.0m)

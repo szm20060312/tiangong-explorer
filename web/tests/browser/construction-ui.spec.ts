@@ -24,10 +24,23 @@ test('键盘添加先预览，Esc 取消后归还焦点，确认后自动保存�
   await expect(parts).toHaveCount(3)
   await page.keyboard.press('Enter')
   await expect(confirm).toBeFocused()
+  // The receipt expires after five seconds. Capture its visible text in the
+  // page before confirming, even if software rendering stalls the test runner.
+  const feedback=await page.locator('#build-feedback').evaluateHandle(node=>{
+    const shown:string[]=[]
+    const notice=node.closest('#build-notice')!
+    new MutationObserver(()=>{
+      if(notice.getAttribute('data-kind')!=='receipt')return
+      const {width,height}=node.getBoundingClientRect()
+      if(width>0&&height>0&&node.checkVisibility({opacityProperty:true,visibilityProperty:true}))
+        shown.push(node.textContent??'')
+    }).observe(notice,{subtree:true,childList:true,characterData:true,attributes:true})
+    return shown
+  })
   await page.keyboard.press('Enter')
   await expect(parts).toHaveCount(4)
   await expect(saved).toHaveText('已保存到本机')
-  await expect(page.locator('#build-feedback')).toHaveText('已保存到本机')
+  expect(await feedback.jsonValue()).toContain('已保存到本机')
   await expect(add).toBeFocused()
   await page.reload()
   await page.click('#build-mode')
