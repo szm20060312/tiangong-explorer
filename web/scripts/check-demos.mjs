@@ -41,13 +41,14 @@ for(const version of process.argv.length>2?process.argv.slice(2):names){
       await p.waitForFunction(()=>document.querySelector('#quality-status').value==='高清细节已就绪')
       await shot('高清加载')
     }
-    if(version.includes('alpha.1')||version.includes('rc.')){
+    const complete=version.includes('rc.')||version==='v3.0.0'
+    if(version.includes('alpha.1')||complete){
       await p.click('#copy-layout')
       await p.selectOption('#build-item','Wentian')
       await action('split')
       await p.selectOption('#build-target','Tianhe/forward')
       await action('join')
-      await p.getByText('已保存到本机',{exact:true}).waitFor()
+      await p.waitForFunction(()=>document.getElementById('build-save-status')?.textContent==='已保存到本机')
       await context.close()
       p=await session()
       await p.click('#build-mode')
@@ -56,7 +57,7 @@ for(const version of process.argv.length>2?process.argv.slice(2):names){
       assert.match(await p.locator('#build-own option:checked').innerText(),/问天/)
       await shot('关闭浏览器再打开方案')
     }
-    if(version.includes('alpha.2')||version.includes('rc.')){
+    if(version.includes('alpha.2')||complete){
       if(!await p.locator('#build-bar').isVisible())await p.click('#build-mode')
       await p.click('#build-new')
       await p.selectOption('#build-kind','Wentian')
@@ -69,7 +70,7 @@ for(const version of process.argv.length>2?process.argv.slice(2):names){
       await p.selectOption('#build-target','Wentian-2/custom1')
       await action('join')
       await shot('双问天自定义接口')
-      if(version.includes('rc.')){
+      if(complete){
         await p.locator('#build-library summary').click()
         const download=p.waitForEvent('download')
         await p.click('#build-export')
@@ -81,17 +82,18 @@ for(const version of process.argv.length>2?process.argv.slice(2):names){
         checks.push('导出双问天方案')
       }
     }
-    if(version.includes('beta.1')||version.includes('rc.')){
+    if(version.includes('beta.1')||complete){
       await p.click('#history-mode')
       await p.selectOption('#time-event','51')
       await p.waitForSelector('#time-list li:nth-child(6)')
       await shot('神舟二十四号到站')
     }
-    if(version.includes('beta.2')||version.includes('rc.')){
+    if(version.includes('beta.2')||complete){
       if(await p.locator('#time-panel').isVisible())await p.click('#time-home')
       await p.click('#enter')
       await p.selectOption('#observation',{label:'工作台'})
       await shot('天和工作区')
+      await p.click('#exit')
     }
     if(version.endsWith('-dev')){
       await p.click('#build-mode')

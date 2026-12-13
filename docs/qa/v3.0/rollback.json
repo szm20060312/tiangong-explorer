@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-12T18:43:34.830Z",
+  "tag": "v2.0.0",
+  "commit": "d356de46345f5ffff61fd6c854d8bfceb02ab03d",
+  "treeUnchangedThrough": "c5adf6d",
+  "hashMatches": [
+    "index.html",
+    "assets/index-Ja0oogBw.js",
+    "assets/index-BwLCn83_.css",
+    "tiangong/lite/tiangong-t.glb",
+    "tiangong/history.html",
+    "tiangong/README.txt"
+  ],
+  "browser": "158.0.8127.108",
+  "checks": [
+    "open",
+    "last history event",
+    "copy",
+    "enter cabin"
+  ],
+  "errors": []
+}

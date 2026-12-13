@@ -1,0 +1,338 @@
+{
+  "revision": "3f285b6",
+  "browser": "158.0.8127.108",
+  "stops": [
+    {
+      "id": "Tianhe",
+      "name": "工作台",
+      "position": [
+        -0.15,
+        0.15,
+        -3.5
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Tianhe",
+      "name": "运动锻炼区",
+      "position": [
+        0.17,
+        -0.05,
+        -7.3
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Tianhe",
+      "name": "卫生区入口",
+      "position": [
+        0.3,
+        0.06,
+        -2.3
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Tianhe",
+      "name": "医监医保区",
+      "position": [
+        -0.25,
+        0.07,
+        -2.35
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Tianhe",
+      "name": "节点舱与侧向通道",
+      "position": [
+        0,
+        0,
+        -12.7
+      ],
+      "evidence": "公开资料还原"
+    },
+    {
+      "id": "Tianhe",
+      "name": "独立睡眠区",
+      "position": [
+        0.25,
+        0,
+        -3.1
+      ],
+      "evidence": "模拟舱参考"
+    },
+    {
+      "id": "Tianhe",
+      "name": "太空厨房",
+      "position": [
+        0.3,
+        0.05,
+        -9.64
+      ],
+      "evidence": "模拟舱参考"
+    },
+    {
+      "id": "Tianhe",
+      "name": "工作台近看",
+      "position": [
+        0.53,
+        0.27,
+        -3.57
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Tianhe",
+      "name": "节点舱门近看",
+      "position": [
+        -0.55,
+        0.09,
+        -14.66
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Wentian",
+      "name": "科学手套箱",
+      "position": [
+        -0.1,
+        0.16,
+        -3.7
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Wentian",
+      "name": "生物技术与变重力机柜",
+      "position": [
+        0.1,
+        0.1,
+        -7.2
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Wentian",
+      "name": "生活与睡眠区",
+      "position": [
+        0.25,
+        0.15,
+        -9.3
+      ],
+      "evidence": "公开资料还原"
+    },
+    {
+      "id": "Wentian",
+      "name": "气闸过渡区",
+      "position": [
+        0,
+        0.03,
+        -11.9
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Wentian",
+      "name": "工作区",
+      "position": [
+        0,
+        0.02,
+        -0.95
+      ],
+      "evidence": "公开资料还原"
+    },
+    {
+      "id": "Wentian",
+      "name": "生命科学实验柜",
+      "position": [
+        0.3,
+        0,
+        -1.8
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Wentian",
+      "name": "手套操作口近看",
+      "position": [
+        0.52,
+        0.35,
+        -4.12
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Wentian",
+      "name": "样品架近看",
+      "position": [
+        -0.53,
+        0.46,
+        -2.04
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Mengtian",
+      "name": "流体与燃烧科学柜",
+      "position": [
+        -0.16,
+        0.12,
+        -3.55
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Mengtian",
+      "name": "材料科学柜",
+      "position": [
+        0.2,
+        0.05,
+        -5.7
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Mengtian",
+      "name": "货物气闸与载荷转移",
+      "position": [
+        0,
+        0.22,
+        -10.15
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Mengtian",
+      "name": "实验工作区",
+      "position": [
+        0,
+        0.05,
+        -1
+      ],
+      "evidence": "公开资料还原"
+    },
+    {
+      "id": "Mengtian",
+      "name": "货物转移方向",
+      "position": [
+        0,
+        0.35,
+        -9.2
+      ],
+      "evidence": "公开资料还原"
+    },
+    {
+      "id": "Mengtian",
+      "name": "材料样品筒近看",
+      "position": [
+        -0.5,
+        0.42,
+        -6.09
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Mengtian",
+      "name": "承载平台近看",
+      "position": [
+        0.16,
+        -0.05,
+        -10.54
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Mengzhou",
+      "name": "返回舱座椅",
+      "position": [
+        0,
+        0.03,
+        -1.03
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Mengzhou",
+      "name": "侧舷窗",
+      "position": [
+        -0.45,
+        0.2,
+        -1.75
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Expansion",
+      "name": "扩展节点",
+      "position": [
+        0,
+        0,
+        -1.4
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Expansion",
+      "name": "扩展舱设备区",
+      "position": [
+        0,
+        0,
+        -6.1
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "PowerLab",
+      "name": "储能阵列",
+      "position": [
+        0,
+        0,
+        -3.1
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Logistics",
+      "name": "物资架",
+      "position": [
+        0,
+        0,
+        -1.1
+      ],
+      "evidence": "推测设计"
+    },
+    {
+      "id": "Logistics",
+      "name": "补给通道",
+      "position": [
+        0,
+        0.12,
+        -4.2
+      ],
+      "evidence": "推测设计"
+    }
+  ],
+  "limits": {
+    "Tianhe": [
+      0.89,
+      0.29853490560167195,
+      -4.140698112033453
+    ],
+    "Wentian": [
+      1.04,
+      0.2593861372870525,
+      -4.3616369672345074
+    ],
+    "Mengtian": [
+      0.03316043258482413,
+      -0.7899999999999986,
+      -11.55471653932147
+    ]
+  },
+  "modeSwitches": [
+    "preview to history",
+    "construction to preview"
+  ],
+  "errors": []
+}

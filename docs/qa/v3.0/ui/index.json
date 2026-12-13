@@ -1,0 +1,57 @@
+{
+  "revision": "601f18e",
+  "shots": [
+    {
+      "name": "panorama",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "orbit",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "history",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "builder",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "robot",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "cabin",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "setup",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "flight",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "attitude",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "narrow",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "browser": "158.0.8127.108",
+  "date": "2026-12-13T11:37:52.580Z"
+}

@@ -1,0 +1,444 @@
+{
+  "revision": "601f18e",
+  "started": "2026-12-13T11:42:58.184Z",
+  "browser": "158.0.8127.108",
+  "origin": "http://127.0.0.1:5198/",
+  "runs": [
+    {
+      "mission": 1,
+      "steps": [
+        "问天就位",
+        "梦天就位"
+      ],
+      "result": "完成",
+      "seconds": 103.54999999999626,
+      "epoch": 1797069017.673795,
+      "propagator": "numerical",
+      "forces": {
+        "j2": true,
+        "drag": true,
+        "thirdBody": true,
+        "radiation": true
+      },
+      "summary": "已完成 2 个目标 · 模拟用时 103.5 s · 高度 382.9 km · 消耗推进剂 14.230 kg",
+      "measuredSeconds": 22.958574000000002,
+      "records": 102,
+      "last": {
+        "time": 103.54999999999626,
+        "altitude": 382939.21782411245,
+        "speed": 7684.158176267834,
+        "light": 1,
+        "generation": 104424.80101339013,
+        "demand": 19729.75,
+        "charge": 1098556659.125552,
+        "capacity": 1267200000,
+        "oxygen": 70.73756775462859,
+        "co2": 0.2526105324073812,
+        "water": 632.0037393056442,
+        "food": 454.9971955208257,
+        "fuel": 1775.7699640069159,
+        "pressure": 100254.92146835648,
+        "temperature": 295.15,
+        "mass": 68273.13176400699
+      },
+      "commands": [
+        "warp",
+        "approach",
+        "warp",
+        "approach"
+      ],
+      "alarms": []
+    },
+    {
+      "mission": 2,
+      "steps": [
+        "载人船接合"
+      ],
+      "result": "完成",
+      "seconds": 67.14999999999833,
+      "epoch": 1797069017.673795,
+      "propagator": "numerical",
+      "forces": {
+        "j2": true,
+        "drag": true,
+        "thirdBody": true,
+        "radiation": true
+      },
+      "summary": "已完成 1 个目标 · 模拟用时 67.1 s · 高度 383.2 km · 消耗推进剂 2.481 kg",
+      "measuredSeconds": 13.999338499999999,
+      "records": 67,
+      "last": {
+        "time": 67.14999999999833,
+        "altitude": 383228.8697313685,
+        "speed": 7683.781127858757,
+        "light": 1,
+        "generation": 115043.26525039993,
+        "demand": 20985,
+        "charge": 1123796660.832112,
+        "capacity": 1299600000,
+        "oxygen": 73.98725905092525,
+        "co2": 0.26755960648146426,
+        "water": 680.0024248611686,
+        "food": 469.9981813541617,
+        "fuel": 2647.5185116190655,
+        "pressure": 100257.84953845733,
+        "temperature": 295.15,
+        "mass": 76194.96591161912
+      },
+      "commands": [
+        "warp",
+        "approach"
+      ],
+      "alarms": []
+    },
+    {
+      "mission": 3,
+      "steps": [
+        "载人船接合",
+        "原船撤离"
+      ],
+      "result": "完成",
+      "seconds": 67.14999999999833,
+      "epoch": 1797069017.673795,
+      "propagator": "numerical",
+      "forces": {
+        "j2": true,
+        "drag": true,
+        "thirdBody": true,
+        "radiation": true
+      },
+      "summary": "已完成 2 个目标 · 模拟用时 67.1 s · 高度 383.2 km · 消耗推进剂 2.481 kg",
+      "measuredSeconds": 14.008745600000003,
+      "records": 67,
+      "last": {
+        "time": 67.14999999999833,
+        "altitude": 383229.4219286016,
+        "speed": 7683.782029793961,
+        "light": 1,
+        "generation": 130490.86768085978,
+        "demand": 23900.5,
+        "charge": 1220546867.8201485,
+        "capacity": 1411200000,
+        "oxygen": 82.93025905092524,
+        "co2": 0.3005596064814643,
+        "water": 2028.0024248611685,
+        "food": 1464.9981813541617,
+        "fuel": 5007.518508803492,
+        "pressure": 100257.84953845733,
+        "temperature": 295.15,
+        "mass": 96819.70130880356
+      },
+      "commands": [
+        "warp",
+        "approach",
+        "depart"
+      ],
+      "alarms": []
+    },
+    {
+      "mission": 4,
+      "steps": [
+        "补给完成"
+      ],
+      "result": "完成",
+      "seconds": 0,
+      "epoch": 1797069017.673795,
+      "propagator": "numerical",
+      "forces": {
+        "j2": true,
+        "drag": true,
+        "thirdBody": true,
+        "radiation": true
+      },
+      "summary": "已完成 1 个目标 · 模拟用时 0.0 s · 高度 383.8 km · 消耗推进剂 0.000 kg",
+      "measuredSeconds": 0.5446135999999969,
+      "records": 1,
+      "last": {
+        "time": 0,
+        "altitude": 383848.01522048574,
+        "speed": 7683.045077431951,
+        "light": 1,
+        "generation": 130358.60694452685,
+        "demand": 21390,
+        "charge": 1157904000,
+        "capacity": 1346400000,
+        "oxygen": 76.42200000000001,
+        "co2": 0.28200000000000003,
+        "water": 1932,
+        "food": 1435,
+        "fuel": 3290,
+        "pressure": 100265.15857399999,
+        "temperature": 295.15,
+        "mass": 81002.0116
+      },
+      "commands": [
+        "transfer"
+      ],
+      "alarms": []
+    },
+    {
+      "mission": 5,
+      "steps": [
+        "安全运行一圈"
+      ],
+      "result": "完成",
+      "seconds": 5550,
+      "epoch": 1797069017.673795,
+      "propagator": "numerical",
+      "forces": {
+        "j2": true,
+        "drag": true,
+        "thirdBody": true,
+        "radiation": true
+      },
+      "summary": "已完成 1 个目标 · 模拟用时 5550.0 s · 高度 383.7 km · 消耗推进剂 0.000 kg",
+      "measuredSeconds": 9.841632299999997,
+      "records": 48,
+      "last": {
+        "time": 5550,
+        "altitude": 383715.0245988253,
+        "speed": 7683.193328343107,
+        "light": 1,
+        "generation": 116981.78808798303,
+        "demand": 19729.75,
+        "charge": 1267200000,
+        "capacity": 1267200000,
+        "oxygen": 71.08301388888813,
+        "co2": 2.2565893676892137e-29,
+        "water": 631.2204800833495,
+        "food": 454.8496875000009,
+        "fuel": 1790,
+        "pressure": 100258.23773987929,
+        "temperature": 295.15,
+        "mass": 68287.36180000001
+      },
+      "commands": [
+        "warp",
+        "play"
+      ],
+      "alarms": []
+    },
+    {
+      "mission": 6,
+      "steps": [
+        "达到目标半长轴"
+      ],
+      "result": "完成",
+      "seconds": 0,
+      "epoch": 1797069017.673795,
+      "propagator": "kepler",
+      "forces": {
+        "j2": true,
+        "drag": true,
+        "thirdBody": true,
+        "radiation": true
+      },
+      "summary": "已完成 1 个目标 · 模拟用时 0.0 s · 高度 383.8 km · 消耗推进剂 6.676 kg",
+      "measuredSeconds": 0.6677842999999993,
+      "records": 1,
+      "last": {
+        "time": 0,
+        "altitude": 383848.01522048574,
+        "speed": 7683.327922190951,
+        "light": 1,
+        "generation": 119030.39138021633,
+        "demand": 19729.75,
+        "charge": 1089792000,
+        "capacity": 1267200000,
+        "oxygen": 70.73100000000001,
+        "co2": 0.261,
+        "water": 632,
+        "food": 455,
+        "fuel": 1783.3238679434148,
+        "pressure": 100265.15857399999,
+        "temperature": 295.15,
+        "mass": 68280.68566794341
+      },
+      "commands": [
+        "predict",
+        "burn"
+      ],
+      "alarms": []
+    },
+    {
+      "mission": 7,
+      "steps": [
+        "抓取载荷",
+        "安装载荷"
+      ],
+      "result": "完成",
+      "seconds": 0,
+      "epoch": 1797069017.673795,
+      "propagator": "numerical",
+      "forces": {
+        "j2": true,
+        "drag": true,
+        "thirdBody": true,
+        "radiation": true
+      },
+      "summary": "已完成 2 个目标 · 模拟用时 0.0 s · 高度 383.8 km · 消耗推进剂 0.000 kg",
+      "measuredSeconds": 27.213618000000004,
+      "records": 1,
+      "last": {
+        "time": 0,
+        "altitude": 383848.01522048574,
+        "speed": 7683.045077431951,
+        "light": 1,
+        "generation": 34499.5655822183,
+        "demand": 7288.25,
+        "charge": 315792000,
+        "capacity": 367200000,
+        "oxygen": 26.558000000000003,
+        "co2": 0.098,
+        "water": 292,
+        "food": 220,
+        "fuel": 1250,
+        "pressure": 100265.15857399999,
+        "temperature": 295.15,
+        "mass": 22695.032400000004
+      },
+      "commands": [
+        "pause",
+        "arm",
+        "arm",
+        "arm",
+        "arm"
+      ],
+      "alarms": []
+    },
+    {
+      "mission": 8,
+      "steps": [
+        "巡天接合",
+        "维护补给",
+        "巡天离站"
+      ],
+      "result": "完成",
+      "seconds": 84.54999999999734,
+      "epoch": 1797069017.673795,
+      "propagator": "numerical",
+      "forces": {
+        "j2": true,
+        "drag": true,
+        "thirdBody": true,
+        "radiation": true
+      },
+      "summary": "已完成 3 个目标 · 模拟用时 84.5 s · 高度 383.1 km · 消耗推进剂 4.787 kg",
+      "measuredSeconds": 17.562708199999992,
+      "records": 83,
+      "last": {
+        "time": 84.54999999999734,
+        "altitude": 383086.35224187025,
+        "speed": 7683.939971959013,
+        "light": 1,
+        "generation": 107095.30323188473,
+        "demand": 23104,
+        "charge": 1247150591.3402672,
+        "capacity": 1440000000,
+        "oxygen": 70.73636266203619,
+        "co2": 0.25414988425923757,
+        "water": 632.0030531945168,
+        "food": 454.99771010416043,
+        "fuel": 2235.2129259993335,
+        "pressure": 100255.87378836007,
+        "temperature": 295.15,
+        "mass": 83525.5747259994
+      },
+      "commands": [
+        "warp",
+        "approach",
+        "transfer",
+        "depart"
+      ],
+      "alarms": []
+    },
+    {
+      "mission": 9,
+      "steps": [
+        "恢复制氧"
+      ],
+      "result": "完成",
+      "seconds": 60,
+      "epoch": 1797069017.673795,
+      "propagator": "numerical",
+      "forces": {
+        "j2": true,
+        "drag": true,
+        "thirdBody": true,
+        "radiation": true
+      },
+      "summary": "已完成 1 个目标 · 模拟用时 60.0 s · 高度 383.3 km · 消耗推进剂 0.000 kg",
+      "measuredSeconds": 6.564030500000008,
+      "records": 30,
+      "last": {
+        "time": 60,
+        "altitude": 383289.58308744314,
+        "speed": 7683.70665695074,
+        "light": 1,
+        "generation": 110561.21218487903,
+        "demand": 19729.75,
+        "charge": 1095070001.8394637,
+        "capacity": 1267200000,
+        "oxygen": 70.73202777777757,
+        "co2": 0.25613888888888653,
+        "water": 632.0052916666675,
+        "food": 454.9983750000041,
+        "fuel": 1790,
+        "pressure": 100257.31288370749,
+        "temperature": 295.15,
+        "mass": 68287.3618
+      },
+      "commands": [
+        "repair",
+        "warp",
+        "play"
+      ],
+      "alarms": []
+    },
+    {
+      "mission": 10,
+      "steps": [
+        "驻留三十日"
+      ],
+      "result": "完成",
+      "seconds": 2592000,
+      "epoch": 1797069017.673795,
+      "propagator": "numerical",
+      "forces": {
+        "j2": true,
+        "drag": true,
+        "thirdBody": true,
+        "radiation": true
+      },
+      "summary": "已完成 1 个目标 · 模拟用时 2592000.0 s · 高度 376.4 km · 消耗推进剂 2.468 kg",
+      "measuredSeconds": 720.6443193,
+      "records": 3601,
+      "last": {
+        "time": 2592000,
+        "altitude": 376365.71248167503,
+        "speed": 7689.252765455232,
+        "light": 0,
+        "generation": 0,
+        "demand": 21390,
+        "charge": 1327550996.71767,
+        "capacity": 1346400000,
+        "oxygen": 77.466,
+        "co2": 0.021,
+        "water": 1709.3903280006818,
+        "food": 1364.8000000004322,
+        "fuel": 3287.5319410981015,
+        "pressure": 100461.68125,
+        "temperature": 295.15,
+        "mass": 80999.54354109857
+      },
+      "commands": [
+        "transfer",
+        "warp",
+        "play"
+      ],
+      "alarms": []
+    }
+  ],
+  "errors": [],
+  "finished": "2026-12-13T11:56:53.213Z"
+}

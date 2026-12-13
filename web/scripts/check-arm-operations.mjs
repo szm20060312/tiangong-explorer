@@ -140,8 +140,13 @@ try{
   await select('speed','.25')
   await joints.first().fill('36')
   const output=arm('joints').locator('label span').first()
-  await page.waitForFunction(()=>parseFloat(document.querySelector('#arm-joints label span').textContent)>6.2)
-  const moving=await output.textContent()
+  // Capture both readings on one rendered frame. A second DOM query can
+  // otherwise sample a different frame (including the just-updated input).
+  const moving=await (await page.waitForFunction(()=>{
+    const text=document.querySelector('#arm-joints label span').textContent
+    const angle=parseFloat(text),speed=Number(text.match(/· ([\d.]+)°\/s/)?.[1])
+    return angle>6.2&&angle<36&&speed>0&&text
+  })).jsonValue()
   assert.ok(Number(moving.match(/· ([\d.]+)°\/s/)?.[1])>0)
   await run('stop',/已停止/)
   const stopped=await angles()
