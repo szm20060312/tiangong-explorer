@@ -109,7 +109,8 @@ export function instruments(ctx:EditorContext){
     custom.value=String(s.params[id][k])
     set('change','');feedback('')
   }
-  function filter(preferred=key()){
+  function filter(preferred=key(),keepDraft=false){
+    const prior=key()
     const id=ctx.id()
     if(!id)return
     const s=ctx.state(),q=normalized(search.value),groups=new Map<string,HTMLOptGroupElement>()
@@ -136,7 +137,8 @@ export function instruments(ctx:EditorContext){
     el('key-row').hidden=keyMenu.hidden=el('editor').hidden=length===0
     el('key-empty').hidden=length!==0
     set('key-count',length+' 项')
-    editor()
+    // Filtering the list must not discard a pending edit to the same field.
+    if(!keepDraft||prior!==key())editor()
   }
   const submit=()=>{
     const id=ctx.id(),k=key()
@@ -153,7 +155,7 @@ export function instruments(ctx:EditorContext){
     }
   }
   button('find-parameter').onclick=()=>focusIn('parameters','param-search')
-  search.oninput=()=>filter()
+  search.oninput=()=>filter(key(),true)
   search.onkeydown=e=>{
     if(e.isComposing||keyMenu.hidden)return
     if(e.key==='Enter'||e.key==='ArrowDown'){
@@ -161,7 +163,7 @@ export function instruments(ctx:EditorContext){
       keyMenu.focus()
     }
   }
-  button('only-edited').onclick=()=>{onlyEdited=!onlyEdited;filter()}
+  button('only-edited').onclick=()=>{onlyEdited=!onlyEdited;filter(key(),true)}
   keyMenu.onchange=editor
   button('fill-default').onclick=()=>{
     const k=key(),model=instance(ctx.state().layout,ctx.id()).model

@@ -1,4 +1,4 @@
-import {Matrix4,Quaternion} from 'three'
+import {Matrix4,Quaternion,type Vector3} from 'three'
 import {pose,type Frames} from '../layout.ts'
 import {addPart,instance,join,verified,portList,resolveLayout,parentId,checkClearance} from '../workspace.ts'
 import {interlock,type DeviceId} from '../cabin/devices.ts'
@@ -8,7 +8,7 @@ import {initialState,readGP,fromGP,integrate,kepler,vector,elements} from './tra
 import {modes,quat,rotateBody} from './attitude.ts'
 import {basis,initializeGroup,structure,renderPoses,updateMass,orientation,transition,planBurn,slew,propulsion,
   guide,relative,capture,depart,readyToLock,projected,type Structure} from './mechanics.ts'
-import {faultNames,faulty,shadows,tickResources,stock,transfer,commodityNames,atmosphere} from './resources.ts'
+import {faultNames,faulty,maintenance,shadows,tickResources,stock,transfer,commodityNames,atmosphere} from './resources.ts'
 import {mark,missions,progress} from './tasks.ts'
 import {rates,type RunConfig,type SimulationState,type Command} from './contracts.ts'
 import {monitor,log,telemetry} from './monitor.ts'
@@ -86,13 +86,24 @@ export class Simulation{
     renderPoses(s)
     const poses=resolveLayout(s.layout,this.frames)
     if(Object.keys(s.bodies).length>1)checkClearance(s.layout,poses)
-    const r=vector(ref.position),sun=ephemeris(s.utc).sun
-    s.illumination=sunlight(r,sun)
-    const direction=sun.clone().sub(r).normalize().applyQuaternion(basis(ref).invert())
+    const sun=ephemeris(s.utc).sun,axes=basis(ref).invert()
+    const directions=new Map<string,Vector3>()
+    for(const body of Object.values(s.bodies)){
+      const p=vector(body.position),fraction=sunlight(p,sun)
+      const direction=sun.clone().sub(p).normalize().applyQuaternion(axes)
+      if(body===ref)s.illumination=fraction
+      for(const {id} of this.groups[body.id]){
+        directions.set(id,direction)
+        s.stores[id].illumination=fraction
+      }
+    }
     const settle=(interval:number)=>{
-      shadows(s,poses,direction)
-      const raw=Object.fromEntries(Object.entries(s.stores).map(([id,r])=>[id,r.generation]))
-      tickResources(s,interval,s.illumination,raw)
+      shadows(s,poses,directions)
+      const raw=Object.fromEntries(Object.entries(s.stores).map(([id,r])=>[id,r.generation*r.illumination!]))
+      tickResources(s,interval,1,raw)
+      // Count only the interval just served. The instantaneous display pass
+      // at an event boundary may use different devices and a different load.
+      if(interval>0&&Object.values(s.stores).some(r=>r.lost>.01))s.powerLoss+=interval
     }
     // A slice ending exactly at an event belongs to the previous state.
     // Post the new instrument readings only after closing that ledger.
@@ -322,7 +333,7 @@ export class Simulation{
         log(s,name+' · 维修 '+faultNames[c.key]+' · 60 s 后完成');return
       }
       case 'arm':{
-        if(s.playing||l.instances.some(i=>faulty(s,i.id,'joint')))throw Error('请暂停模拟并排除机械臂故障')
+        if(s.playing||l.instances.some(i=>faulty(s,i.id,'joint')||maintenance(s,i.id,'joint')))throw Error('请暂停模拟并排除机械臂故障或等待维修完成')
         if(JSON.stringify(l.links)!==JSON.stringify(c.layout.links)||JSON.stringify(l.instances)!==JSON.stringify(c.layout.instances))
           throw Error('机械臂作业期间构型已更新')
         s.layout=verified({...l,arm:c.layout.arm,roots:c.layout.roots},this.frames)

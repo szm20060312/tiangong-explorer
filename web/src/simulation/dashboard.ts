@@ -281,7 +281,7 @@ export function dashboard(ctx:Context){
     const served=Object.values(s.stores).reduce((n,v)=>n+v.served,0),net=t.demand-t.generation
     dl('totals',{'发电':kw(t.generation),'请求 / 供给':kw(t.demand)+' / '+kw(served),'储能':kwh(t.charge)+' / '+kwh(t.capacity),
       '电池余量':pct(t.charge/t.capacity),'当前负载估算':net>0?span(Object.entries(s.stores).reduce((n,[id,r])=>n+r.charge*s.params[id].dischargeEfficiency,0)/net):'净充电或平衡'})
-    dl('solar',{'日照 / 自遮挡':pct(s.illumination)+' / '+pct(r.shade),'跟踪角':fmt(r.tracking/DEG)+'°','面积':fmt(p.solarArea)+' m²',
+    dl('solar',{'日照 / 自遮挡':pct(r.illumination??s.illumination)+' / '+pct(r.shade),'跟踪角':fmt(r.tracking/DEG)+'°','面积':fmt(p.solarArea)+' m²',
       '有效发电面积':fmt(p.solarArea*p.activeFraction)+' m²','转换效率':pct(p.efficiency),'发电 / 负载':kw(r.generation)+' / '+kw(r.served),'电池':kwh(r.charge)+' / '+kwh(r.capacity)})
     set('tracker',r.settings.tracker?'关闭跟踪':'开启跟踪');set('wings',selected().deployed===false?'展开太阳翼':'收拢太阳翼')
     curve('power',rows,[r=>r.generation/1000,r=>r.demand/1000])

@@ -140,22 +140,23 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
   }
   function collision(q:number[]){
     const pose=fk(q)
-    const issue=armCollision(state.kind,pose,fixed)
-    if(issue)return issue
-    if(!state.grip)return
+    if(!state.grip)return armCollision(state.kind,pose,fixed)
+    // Only the payload's old world transform is excluded from fixed.
+    // It still has to clear the links, as well as the rest of the station.
+    const carried:Obstacle[]=[]
     const moved=nextPoses(pose)
     if(moved){
-      for(const [key,m] of moved){
-        for(const a of obstacles(instance(layout,key),m))for(const b of fixed)
-          if(a.box.intersectsOBB(b.box,1e-9))return a.name+' 与 '+b.name+' 相交'
-      }
+      for(const [key,m] of moved)carried.push(...obstacles(instance(layout,key),m))
     }else{
       const m=gripWorld(pose)
       const box=new OBB(new T.Vector3(),new T.Vector3(.31,.25,.26)).applyMatrix4(m)
       box.center.set(0,0,-.58).applyMatrix4(m)
-      const hit=fixed.find(b=>b.box.intersectsOBB(box))
-      if(hit)return '载荷与'+hit.name+'相交'
+      carried.push({box,id:state.grip.id,name:item(state.grip.id).name,part:'箱体'})
     }
+    const issue=armCollision(state.kind,pose,fixed.concat(carried))
+    if(issue)return issue
+    for(const a of carried)for(const b of fixed)
+      if(a.box.intersectsOBB(b.box,1e-9))return a.name+' 与 '+b.name+' 相交'
   }
   function refreshObstacles(){
     const selected=held(),skip=selected&&!loads.has(selected)?members(layout,selected):new Set<string>()
@@ -368,7 +369,7 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
       track=undefined
       if(!sequence.length){
         persist({type:'move',key:state.kind})
-        if(grasping)say('已抓取 · 可选择目标安装座')
+        if(grasping)say(loads.has(held()!)?'已抓取 · 可选择目标安装座':'已抓取舱段 · 调整末端位姿后释放')
         else if(!el('status').textContent?.includes('完成'))say('动作完成')
       }
       continueRoute()

@@ -20,7 +20,6 @@ export function telemetry(s:SimulationState):Telemetry{
 }
 export function monitor(s:SimulationState,dt:number){
   const alarms:string[]=[],critical:string[]=[]
-  let loss=false
   for(const item of s.layout.instances){
     const id=item.id,r=s.stores[id],p=s.params[id]
     const report=(label:string,urgent=false)=>{
@@ -30,7 +29,7 @@ export function monitor(s:SimulationState,dt:number){
     }
     for(const key of Object.keys(faultNames) as Fault[])if(faulty(s,id,key))report(faultNames[key],true)
     if(r.charge<.2*r.capacity)report('电池余量低于 20%',r.charge<.05*r.capacity)
-    if(r.lost>.01){loss=true;report('电力不足，已按优先级切除负载',true)}
+    if(r.lost>.01)report('电力不足，已按优先级切除负载',true)
     if(r.propellant<.08*p.propellant)report('推进剂不足 8%')
     if(serviceDays(r.propellant,r.fuelRate)<1)report('按当前消耗，推进剂不足一天')
     if(r.crew){
@@ -43,7 +42,6 @@ export function monitor(s:SimulationState,dt:number){
       if(r.temperature>303||r.temperature<288)report('温度超出示例范围',true)
     }
   }
-  if(loss)s.powerLoss+=dt
   for(const b of Object.values(s.bodies)){
     if(vector(b.position).length()<6478137){
       critical.push('已离开轨道模型适用高度')

@@ -20,7 +20,7 @@ export type Device={name:string;state:DeviceState;watts:number;priority:number}
 export type ResourceState=Record<Commodity,number>&{
   charge:number;capacity:number;generation:number;demand:number;served:number;lost:number;
   nitrogen:number;co2:number;vapor:number;waste:number;temperature:number;humidity:number;
-  pressure:number;crew:number;settings:CabinState;devices:Record<string,Device>;tracking:number;shade:number
+  pressure:number;crew:number;settings:CabinState;devices:Record<string,Device>;tracking:number;shade:number;illumination?:number
   exportedWatts:number;airRate:number;waterRate:number;foodRate:number;oxygenRate:number;fuelRate:number;fuelSpent:number
 }
 export type Bus={power:boolean;materials:boolean;watts?:number;gas?:number;lastTransfer?:{time:number;key:Commodity;kg:number}}
@@ -97,14 +97,16 @@ export function transfer(net:ResourceNetwork,from:string,to:string,key:Commodity
   }
   for(const id of [from,to])atmosphere(net.stores[id],net.params[id])
 }
-export function shadows(net:ResourceNetwork,poses:Map<string,Matrix4>,sun:Vector3){
+export function shadows(net:ResourceNetwork,poses:Map<string,Matrix4>,sunById:ReadonlyMap<string,Vector3>){
   const panels=new Map<string,ReturnType<typeof obstacles>>()
   for(const item of net.layout.instances){
     const world=poses.get(item.id)!,r=net.stores[item.id]
-    const localSun=sun.clone().transformDirection(world.clone().invert())
+    const localSun=sunById.get(item.id)!.clone().transformDirection(world.clone().invert())
       .applyAxisAngle(new Vector3(1,0,0),-(item.wingTilt??0)*Math.PI/180)
     const sine=wingAxis(item.model)==='x'?localSun.y:-localSun.x
-    r.tracking=r.settings.tracker?Math.atan2(sine,localSun.z):0
+    // During load shedding or motor service the joint holds the last angle.
+    if(r.settings.tracker&&r.settings.power&&r.devices.tracker?.state!=='待机'&&
+      !maintenance(net,item.id,'wing')&&item.deployed!==false)r.tracking=Math.atan2(sine,localSun.z)
     const boxes=obstacles({...item,wingTilt:0},world)
     const turn=world.clone().multiply(wingMatrix({...item,deployed:true},r.tracking)).multiply(world.clone().invert())
     for(const b of boxes)if(b.part.startsWith('太阳翼')){
@@ -115,6 +117,7 @@ export function shadows(net:ResourceNetwork,poses:Map<string,Matrix4>,sun:Vector
   }
   for(const item of net.layout.instances){
     const id=item.id,r=net.stores[id],p=net.params[id],world=poses.get(id)!
+    const sun=sunById.get(id)!
     const localSun=sun.clone().transformDirection(world.clone().invert())
     localSun.applyAxisAngle(new Vector3(1,0,0),-(item.wingTilt??0)*Math.PI/180)
     const axle=wingAxis(item.model)

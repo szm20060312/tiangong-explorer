@@ -1,11 +1,11 @@
-import {v3Layout,verified,instance,peer,type LayoutV3} from '../workspace.ts'
+import {v3Layout,verified,instance,peer,parentId,portList,type LayoutV3} from '../workspace.ts'
 import {uid,database,transaction} from '../saves.ts'
 import type {Frames} from '../layout.ts'
 import {units,type ParameterKey} from './properties.ts'
 import {faultNames,stock} from './resources.ts'
 import {rates,type Journal,type SimulationSave,type SimulationState,type Telemetry} from './contracts.ts'
 import {angularVelocity,modes} from './attitude.ts'
-import {massFor,structure} from './mechanics.ts'
+import {massFor,structure,rootOf} from './mechanics.ts'
 import {missions} from './tasks.ts'
 import {validateConfig,validateValue} from './engine.ts'
 
@@ -43,7 +43,10 @@ export function restore(raw:unknown,frames:Frames){
   const s:SimulationState={...saved,playing:false,pausedBy:'已恢复检查点',layout:read(saved.layout),
     config:{...saved.config,layout:read(saved.config.layout)}}
   validateConfig(s.config,frames)
-  assertValid(s.elapsed>=0&&Math.abs(s.utc-s.config.epoch-s.elapsed)<.001&&rates.includes(s.rate)&&
+  assertValid(Number.isFinite(s.elapsed)&&s.elapsed>=0&&Number.isFinite(s.utc)&&Math.abs(s.utc-s.config.epoch-s.elapsed)<.001&&rates.includes(s.rate)&&
+    Number.isFinite(s.powerLoss)&&s.powerLoss>=0&&s.powerLoss<=s.elapsed+1e-6&&
+    Number.isFinite(s.sampleTime)&&s.sampleTime>=0&&s.sampleTime<=s.elapsed+1e-6&&
+    Number.isSafeInteger(s.events)&&s.events>=0&&Number.isFinite(s.illumination)&&s.illumination>=0&&s.illumination<=1&&
     ['sgp4','kepler','numerical'].includes(s.propagator)&&(s.propagator!=='sgp4'||s.config.initial.kind==='gp')&&
     typeof s.integrity==='number'&&s.mission.index===s.config.mission&&
     ['进行中','失败','完成'].includes(s.mission.result)&&Array.isArray(s.mission.steps)&&
@@ -52,6 +55,23 @@ export function restore(raw:unknown,frames:Frames){
     s.alarms.every(k=>typeof k==='string')&&Array.isArray(s.doors)&&Array.isArray(s.faults))
   const ids=s.layout.instances.map(i=>i.id)
   const groups=structure(s.layout,frames)
+  for(const [id,changes] of Object.entries(s.tuned??{})){
+    assertValid(ids.includes(id)&&changes&&typeof changes==='object'&&!Array.isArray(changes))
+    for(const [key,time] of Object.entries(changes)){
+      assertValid(Object.hasOwn(units,key)&&typeof time==='number'&&Number.isFinite(new Date(time).getTime()))
+    }
+  }
+  if(s.guidance){
+    const g=s.guidance,a=s.approach
+    assertValid(typeof g.capture==='boolean'&&typeof g.phase==='string'&&Number.isFinite(g.twist))
+    for(const key of [g.host,g.guest]){
+      assertValid(typeof key==='string'&&ids.includes(parentId(key))&&!peer(s.layout,key)&&
+        portList(instance(s.layout,parentId(key))).some(port=>port.key===key))
+    }
+    assertValid(rootOf(s.layout,parentId(g.host))!==rootOf(s.layout,parentId(g.guest))&&a&&
+      validNumbers(a.relative,3)&&validNumbers(a.velocity,3)&&
+      [a.distance,a.angle,a.speed,a.spin].every(n=>Number.isFinite(n)&&n>=0))
+  }else assertValid(!s.approach)
   assertValid(Object.keys(s.bodies).length===Object.keys(s.layout.roots).length&&
     (ids.length?Object.hasOwn(s.bodies,s.reference):s.reference==='')&&
     Object.keys(s.stores).length===ids.length&&Object.keys(s.params).length===ids.length)
@@ -85,7 +105,12 @@ export function restore(raw:unknown,frames:Frames){
     (f.end===null||Number.isFinite(f.end)))
   for(const d of s.doors)assertValid(peer(s.layout,d))
   for(const {host} of s.layout.links)assertValid(typeof s.buses[host].power==='boolean'&&typeof s.buses[host].materials==='boolean')
-  for(const row of file.telemetry)assertValid([row.time,row.generation,row.demand,row.charge,row.oxygen,row.fuel,row.food,row.water].every(Number.isFinite))
+  let lastSample=-1
+  for(const row of file.telemetry){
+    assertValid(row&&columns.every(k=>Number.isFinite(row[k]))&&row.time>=0&&
+      row.time>=lastSample&&row.time<=s.elapsed+1e-6)
+    lastSample=row.time
+  }
   for(const row of file.commands)assertValid(Number.isFinite(row.time)&&row.time>=0&&typeof row.command?.type==='string')
   return {state:s,rows:file.telemetry,commands:file.commands}
 }
@@ -105,11 +130,12 @@ export function archive(){
     }
   }
 }
-export function csv(rows:Telemetry[]){
-  const fields:Record<keyof Telemetry,string>={time:'T_s',altitude:'height_m',speed:'speed_m_s',light:'illumination',
+const fields:Record<keyof Telemetry,string>={time:'T_s',altitude:'height_m',speed:'speed_m_s',light:'illumination',
     generation:'generated_W',demand:'requested_W',charge:'charge_J',capacity:'capacity_J',oxygen:'O2_kg',co2:'CO2_kg',
     water:'water_kg',food:'food_kg',fuel:'fuel_kg',pressure:'pressure_Pa',temperature:'temperature_K',mass:'mass_kg'}
-  return [Object.values(fields).join(','),...rows.map(r=>Object.keys(fields).map(k=>r[k as keyof Telemetry]).join(','))].join('\r\n')
+const columns=Object.keys(fields) as (keyof Telemetry)[]
+export function csv(rows:Telemetry[]){
+  return [Object.values(fields).join(','),...rows.map(r=>columns.map(k=>r[k]).join(','))].join('\r\n')
 }
 export function download(name:string,value:unknown,format:'csv'|'json'='json'){
   const a=document.createElement('a')

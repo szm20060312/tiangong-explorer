@@ -49,10 +49,16 @@ export function mark(s:SimulationState,label:string){
 export function progress(s:SimulationState){
   const m=s.mission,task=missions[m.index]
   if(!m.index||m.result!=='进行中')return
-  if(m.index===1)for(const [id,key] of [['Wentian','wentianSide'],['Mengtian','mengtianSide']]){
-    if(s.layout.links.some(l=>l.host==='Tianhe/'+key&&instance(s.layout,l.guest.split('/')[0]).model===id))
-      mark(s,id==='Wentian'?'问天就位':'梦天就位')
+  // These objectives require a current attachment, not just a past event.
+  const docked=(model:string,slot:string)=>s.layout.links.some(l=>
+    l.host==='Tianhe/'+slot&&instance(s.layout,l.guest.split('/')[0]).model===model)
+  if(m.index===1){
+    m.steps.length=0
+    if(docked('Wentian','wentianSide'))mark(s,'问天就位')
+    if(docked('Mengtian','mengtianSide'))mark(s,'梦天就位')
   }
+  if(m.index===3&&!docked('Shenzhou15','forward'))m.steps.length=0
+  if(m.index===8&&m.steps.length<task.required.length&&!docked('Xuntian','forward'))m.steps.length=0
   const body=s.bodies[s.reference]
   if(m.index===5&&s.elapsed>=(m.target??period(vector(body.position),vector(body.velocity)))&&s.powerLoss<=.1)mark(s,'安全运行一圈')
   if(m.index===9&&!faulty(s,'Tianhe','oxygen')&&s.stores.Tianhe.devices.oxygen?.state==='正常')mark(s,'恢复制氧')
