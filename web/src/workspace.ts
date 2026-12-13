@@ -1,6 +1,7 @@
 import {Matrix4,Vector3} from 'three'
 import {checkClearance} from './clearance.ts'
 import type {ArmState} from './arms/kinematics.ts'
+import {angleLimits,socketIds} from './arms/limits.ts'
 import type {CabinStore} from './cabin/devices.ts'
 import {cabinPorts,craftFiles,isCraft,matingTransform,matrix,names,owner,portNames,pose,
   validateLayout,type Frames,type Layout,type Port,type Pose} from './layout.ts'
@@ -87,10 +88,12 @@ export function resolveLayout(state:LayoutV2,frames:Frames){
     ||!state.roots||typeof state.roots!=='object'||Array.isArray(state.roots))throw Error('构型格式或版本无效')
   if(state.arm){
     const a=state.arm
-    const valid=(q:number[])=>Array.isArray(q)&&q.length===(a.kind==='pair'?14:7)&&q.every(n=>Number.isFinite(n)&&Math.abs(n)<=Math.PI)
+    const valid=(q:number[])=>Array.isArray(q)&&q.length===(a.kind==='pair'?14:7)&&
+      q.every((n,i)=>Number.isFinite(n)&&Math.abs(n)<=angleLimits[i%angleLimits.length]+1e-10)
     if(!['large','small','pair'].includes(a.kind)||typeof a.base!=='string'||typeof a.reverse!=='boolean'||
-      !valid(a.angles)||a.saved&&!valid(a.saved)||!a.loads||!a.stations||
-      Object.values(a.loads).some(x=>!validPose(x))||Object.values(a.stations).some(x=>typeof x!=='string')||
+      !valid(a.angles)||a.saved!==undefined&&!valid(a.saved)||!a.loads||!a.stations||
+      a.fault!==undefined&&(!Number.isInteger(a.fault)||a.fault<0||a.fault>=a.angles.length)||
+      Object.values(a.loads).some(x=>!validPose(x))||Object.values(a.stations).some(x=>!socketIds.some(s=>s===x))||
       a.grip&&(!validId(a.grip.id)||!validPose(a.grip.offset)))throw Error('机械臂存档无效')
   }
   const ids=new Set<string>(),occupied=new Set<string>()
@@ -197,7 +200,12 @@ export function join(state:LayoutV2,host:string,guest:string,twistDeg:number,fra
   if(moving.has(parentId(host)))throw Error('不能连接同一组合的两个接口')
   const roots={...state.roots}
   moving.forEach(id=>delete roots[id])
-  return verified({...state,roots,links:[...state.links,{host,guest,twistDeg}]},frames)
+  const next={...state,roots,links:[...state.links,{host,guest,twistDeg}]}
+  // Once a gripped module is part of its own support tree, the dock is
+  // authoritative and there is no longer a separate object to manipulate.
+  const arm=state.arm
+  if(arm?.grip&&members(next,parentId(arm.base)).has(arm.grip.id))next.arm={...arm,grip:undefined}
+  return verified(next,frames)
 }
 export function split(state:LayoutV2,key:string,frames:Frames){
   const opposite=peer(state,key)

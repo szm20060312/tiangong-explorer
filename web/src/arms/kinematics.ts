@@ -2,6 +2,7 @@ import {Matrix4,Quaternion,Vector3} from 'three'
 import type {Pose} from '../layout.ts'
 import {position} from '../construction.ts'
 import {type Obstacle} from '../clearance.ts'
+import {angleLimits} from './limits.ts'
 export type ArmKind='large'|'small'|'pair'
 export type ArmState={kind:ArmKind;base:string;reverse:boolean;angles:number[];saved?:number[];
   loads:Record<string,Pose>;stations:Record<string,string>;grip?:{id:string;offset:Pose};fault?:number}
@@ -14,7 +15,7 @@ function section(small:boolean){
   const lengths=small?[.15,.18,1.96,1.96,.25,.25,.25]:[.29,.36,4.05,4.05,.51,.47,.47]
   // The third and fourth rotary axes precede the two long links.
   return [Z,X,Y,Y,Y,X,Z].map((axis,i)=>({
-    axis,length:lengths[i],limit:[175,150,155,160,155,150,175][i]*rad,
+    axis,length:lengths[i],limit:angleLimits[i],
     speed:(small?12:8)*rad,radius:small ? .084 : .133,small
   }))
 }

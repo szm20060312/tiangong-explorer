@@ -174,11 +174,12 @@ export function cabinEquipment(camera:T.Camera,ambient:T.HemisphereLight,key:T.D
     }
     for(const [tag,objects] of active.controls)for(const o of objects){
       const action=tag.startsWith('curtain')?'curtain':tag
-      const amount=T.MathUtils.damp(o.userData.amount??0,s[action]?1:0,6,dt)
+      const setting=action==='pedal'?'exercise':action==='belt'?'restraint':action
+      const amount=T.MathUtils.damp(o.userData.amount??0,s[setting]?1:0,6,dt)
       o.userData.amount=amount
       const initial=o.userData.rest as number[]
       if(action==='curtain')o.scale.z=1-amount*.93
-      if(action==='belt')o.scale.y=amount+.02
+      if(action==='belt')o.scale.y=.02+.98*amount
       if(action==='locker')o.position.x=initial[0]+amount*.21
       if(action==='platform')o.position.z=initial[2]-amount*.78
       if(action==='pedal'&&powered)o.rotation.x+=dt*amount*(6-4*Number(s.resistance))

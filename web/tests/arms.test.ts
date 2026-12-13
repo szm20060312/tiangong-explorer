@@ -52,6 +52,22 @@ for(const kind of ['large','small','pair'] as const)test('60 Hz 逐段检查 '+k
   assert.equal(inverseArm(rig.state,rig.base.frame,new Matrix4().makeTranslation(100,100,100)),undefined)
   t.diagnostic('运动样本 '+rig.samples())
 })
+test('当前与记忆关节角都须符合本关节限位，级联后半段也要校验',()=>{
+  for(const kind of ['large','small','pair'] as const){
+    const {layout,state}=laboratory(kind)
+    const valid={...layout,arm:state}
+    assert.doesNotThrow(()=>resolveLayout(valid,frames))
+    for(const [i,part] of chain(kind).entries()){
+      const q=state.angles.slice()
+      q[i]=part.limit
+      assert.doesNotThrow(()=>resolveLayout({...layout,arm:{...state,saved:q}},frames))
+      q[i]+=Math.PI/180
+      assert.throws(()=>resolveLayout({...layout,arm:{...state,saved:q}},frames),/机械臂存档/)
+      q[i]*=-1
+      assert.throws(()=>resolveLayout({...layout,arm:{...state,angles:q}},frames),/机械臂存档/)
+    }
+  }
+})
 test('大臂反向运动学在基座交接前后保持关节世界位置',()=>{
   const r=laboratory('large'),destination=r.bases[1].frame
   r.visit(faceFixture(destination,.4));r.visit(faceFixture(destination))

@@ -11,7 +11,7 @@ import {observations} from '../src/observations.ts'
 const revision=execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim()
 const server=await preview({preview:{host:'127.0.0.1',port:5187,strictPort:true}})
 const b=await chromium.launch({executablePath:process.env.CHROME_PATH})
-const stops=[],limits={},errors=[]
+const stops=[],limits={},movements=[],errors=[]
 try{
   const page=await b.newPage({viewport:{width:1200,height:850},reducedMotion:'no-preference'})
   page.setDefaultTimeout(9000)
@@ -24,6 +24,12 @@ try{
     })
     window.__THREE_DEVTOOLS__=devtools
     window.readInteriorMatrix=()=>scenes.flatMap(s=>s.children).find(c=>c.isCamera).matrixWorldInverse.toArray()
+    window.readControl=(tag,channel,axis)=>{
+      for(const scene of scenes){
+        const joint=scene.getObjectByProperty('name','Control_'+tag)
+        if(joint)return joint[channel][axis]
+      }
+    }
   })
   const eye=async()=>{
     const values=await page.evaluate(async()=>{
@@ -45,6 +51,17 @@ try{
       stops.push({id,name:stop.name,position:pose.toArray().map(v=>Number(v.toFixed(4))),evidence:stop.evidence})
     }
   }
+  async function exercise(id,setting,tag,channel,axis,threshold){
+    await page.selectOption('#cabin-device',setting)
+    const initial=await page.evaluate(args=>window.readControl(...args),[tag,channel,axis])
+    assert.ok(Number.isFinite(initial),tag)
+    await page.click('#cabin-toggle')
+    await page.waitForFunction(([tag,channel,axis,start,min])=>
+      Math.abs(window.readControl(tag,channel,axis)-start)>min,[tag,channel,axis,initial,threshold])
+    const after=await page.evaluate(args=>window.readControl(...args),[tag,channel,axis])
+    movements.push({id,setting,tag,channel,axis,initial,after})
+    await page.click('#cabin-toggle')
+  }
   await page.click('#enter')
   await page.waitForSelector('#room-walk:not([hidden])')
   for(const id of ['Tianhe','Wentian','Mengtian']){
@@ -54,6 +71,22 @@ try{
     }
     const select=page.locator('#observation')
     await inspect(id,observations[id])
+    await page.click('#cabin-tools summary')
+    if(id==='Tianhe'){
+      await page.waitForFunction(()=>window.readControl('belt','scale','y')>.93)
+      await exercise(id,'restraint','belt','scale','y',.75)
+      await exercise(id,'exercise','pedal','rotation','x',1.5)
+      await exercise(id,'locker','locker','position','x',.15)
+      await exercise(id,'curtain','curtain','scale','z',.7)
+    }else if(id==='Wentian'){
+      await exercise(id,'sample','sample','position','y',.1)
+      await exercise(id,'glove','glove','position','x',.1)
+      await exercise(id,'curtain','curtain9','scale','z',.7)
+    }else{
+      await exercise(id,'materials','materials','position','y',.1)
+      await exercise(id,'platform','platform','position','z',.6)
+    }
+    await page.click('#cabin-tools summary')
     // Walk towards a console or payload platform until bounded by the aisle.
     const target={Tianhe:'工作台近看',Wentian:'手套操作口近看',Mengtian:'承载平台近看'}[id]
     await select.selectOption({label:target})
@@ -86,7 +119,7 @@ try{
   assert.equal(stops.length,Object.values(observations).flat().length)
   assert.deepEqual(errors,[])
   await writeFile('../docs/qa/cabin-checks-'+revision+'.json',JSON.stringify({
-    revision,browser:b.version(),stops,limits,modeSwitches:['preview to history','construction to preview'],errors
+    revision,browser:b.version(),stops,limits,movements,modeSwitches:['preview to history','construction to preview'],errors
   },null,2)+'\n')
   console.log(stops.length,'stops; bounded movement',limits,'; mode switches passed')
 }finally{await b.close();await server.close()}

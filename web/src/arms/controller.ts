@@ -5,6 +5,7 @@ import {instance,members,movePart,parentId,resolveLayout,verified,type LayoutV2}
 import {obstacles,type Obstacle} from '../clearance'
 import {position} from '../construction'
 import {anchors,fixture,handhold,payload,robot} from './hardware'
+import {socketIds} from './limits.ts'
 import {armCollision,chain,faceFixture,forwardArm,homeAngles,interpolated,pathProblem,planArm,rad,
   type ArmFrame,type ArmKind,type ArmState} from './kinematics'
 import panel from './panel.html?raw'
@@ -20,7 +21,7 @@ const btn=(id:string)=>el(id) as HTMLButtonElement
 const trans=(x:number,y:number,z:number)=>new T.Matrix4().makeTranslation(x,y,z)
 const loadNames:Record<string,string>={cargo:'实验载荷',old:'在役设备',spare:'备用设备'}
 const startSlots:Record<string,string>={cargo:'airlock',old:'service',spare:'reserve'}
-const slots=[['airlock','货物气闸出口'],['outside','舱外安装座'],['service','工作机位'],['reserve','备件架'],['return','回收架']] as const
+const slots=socketIds.map((key,i)=>[key,['货物气闸出口','舱外安装座','工作机位','备件架','回收架'][i]] as const)
 const armTitle={large:'天和大臂',small:'问天小臂',pair:'组合臂'}
 const bounded=(n:number,low:number,high:number)=>Math.max(low,Math.min(high,n))
 export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement,invalidate:()=>void){
@@ -397,9 +398,20 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
     if(!layout.instances.some(i=>i.model==='Tianhe'||i.model==='Wentian')){
       ctx=undefined;throw Error('机械臂作业需要天和或问天')
     }
-    if(layout.arm&&anchors(layout,world).some(b=>b.key===layout.arm!.base)){
+    const mount=anchors(layout,world).find(b=>b.key===layout.arm?.base)
+    if(layout.arm&&mount){
       state=structuredClone(layout.arm)
-      if(state.grip&&!Object.hasOwn(loadNames,state.grip.id)&&!world.has(state.grip.id))state.grip=undefined
+      if(state.grip&&!Object.hasOwn(loadNames,state.grip.id)){
+        const id=state.grip.id
+        if(!world.has(id)||members(layout,mount.host).has(id))state.grip=undefined
+        else{
+          const expected=gripWorld(forwardArm(state.kind,mount.frame,state.angles,state.reverse))
+          const actual=source(id)
+          // The user can independently move or rotate the component while
+          // the arm editor is closed. Reopening must never teleport it back.
+          if(expected.elements.some((v,i)=>Math.abs(v-actual.elements[i])>1e-5))state.grip=undefined
+        }
+      }
       rebuild()
     }else{
       state={kind,base:'',angles:homeAngles(kind),reverse:false,stations:{...startSlots},loads:{}}
