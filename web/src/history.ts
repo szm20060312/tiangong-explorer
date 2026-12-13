@@ -40,6 +40,15 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
   let wings:ReturnType<typeof wingRig>|undefined
   const identity=new Matrix4()
   const busy=()=>loading||!!steps.length
+  function reflectEvent(index?:number){
+    const url=new URL(location.href)
+    if(index===undefined)url.searchParams.delete('event')
+    else url.searchParams.set('event',String(index))
+    if(url.href!==location.href){
+      try{window.history.replaceState(window.history.state,'',url)}
+      catch{/* Embedded views may disallow changing the address. */}
+    }
+  }
   const state=()=>chapters[current].layout
   year.add(new Option('全部年份',''))
   mission.add(new Option('全部任务',''))
@@ -94,6 +103,7 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
       options()
     }
     eventMenu.value=String(index)
+    ;(el('index') as HTMLAnchorElement).href='./tiangong/history.html#event-'+index
     el('date').textContent=e.time.slice(0,10)+'  '+e.time.slice(11,16)+' · 北京时间'
     el('title').textContent=describe(e)
     el('note').textContent=e.note??(e.kind==='depart'?'飞船撤离后，原接口恢复空闲。':'完成接合后，飞船与空间站组合飞行。')
@@ -130,6 +140,7 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
   function settle(index:number,reset=false){
     clean()
     current=target=index
+    reflectEvent(index)
     info(index)
     list()
     view.show(state(),'')
@@ -246,12 +257,17 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
     },
     leave(){
       if(!active)return
+      reflectEvent()
       ticket++
       playing=paused=active=false
       clean();view.clear()
       bar.hidden=details.hidden=true
       document.querySelector('main')!.classList.remove('history')
       nav.use(groups,document.querySelector<HTMLSelectElement>('#module-select')!)
+    },
+    snapshotIndex(){
+      if(playing||busy()){paused=true;sync()}
+      return target
     },
     tick,busy,layout:state,objects:view.objects,active:()=>active,source:()=>state().instances.find(i=>i.id===item.value)?.model??null,
     visible:(model:ModelId)=>state().instances.some(p=>p.model===model),

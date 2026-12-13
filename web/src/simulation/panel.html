@@ -89,7 +89,11 @@
       <h3>机械臂关节</h3><p id="sim-joints"></p>
     </section>
     <section data-sim-page="构型" hidden>
-      <h3>组合体动力学属性</h3><dl id="sim-mass"></dl>
+      <div class="sim-instrument-head">
+        <h3>组合体动力学属性</h3>
+        <button id="sim-find-parameter" class="sim-text-button">查参数</button>
+      </div>
+      <dl id="sim-mass"></dl>
       <p>惯量张量 · kg·m²，按组合体根坐标轴</p><pre id="sim-tensor"></pre>
       <h3>舱段与资源通路</h3>
       <p>按连接单独切换电力、物资和气体通道。气体仅在两侧原通道门都开启时流通。</p>
@@ -100,23 +104,74 @@
         <div class="sim-three" id="sim-at"></div>
         <button id="sim-add" class="primary">加入场景</button>
       </div>
-      <h3>物理参数</h3>
-      <label>参数<select id="sim-key"></select></label>
-      <div id="sim-source"></div>
-      <div class="sim-row"><input type="number" step="any" id="sim-custom" aria-label="自定义数值"><button id="sim-apply" class="primary">应用到副本</button></div>
-      <div class="sim-row"><button id="sim-minus">估算 −20%</button><button id="sim-plus">估算 +20%</button></div>
-      <output id="sim-change"></output>
-      <p>A 为公开数据，B 为推导，C 为估算，D 为用户修改。仅用于研究与科普。</p>
+      <section id="sim-parameters" aria-labelledby="sim-parameter-title">
+        <div class="sim-instrument-head">
+          <h3 id="sim-parameter-title">物理参数</h3>
+          <button id="sim-only-edited" class="sim-text-button" aria-pressed="false" hidden>仅看自定义</button>
+        </div>
+        <div class="sim-search">
+          <input id="sim-param-search" type="search" autocomplete="off" aria-label="查找物理参数" aria-controls="sim-key" placeholder="查名称、单位或字段名">
+        </div>
+        <div id="sim-key-row">
+          <label for="sim-key">参数</label>
+          <span id="sim-key-count" role="status"></span>
+        </div>
+        <select id="sim-key"></select>
+        <p id="sim-key-empty" hidden>没有匹配的参数。请换个关键词，或清除筛选。</p>
+        <div id="sim-editor">
+          <div id="sim-source">
+            <dl id="sim-comparison">
+              <div><dt>型号默认</dt><dd id="sim-default-value"></dd><dd id="sim-default-grade"></dd></div>
+              <div><dt>当前副本</dt><dd id="sim-current-value"></dd><dd id="sim-current-grade"></dd></div>
+            </dl>
+            <details id="sim-evidence">
+              <summary>来源与适用范围</summary>
+              <div id="sim-reference-details"></div>
+            </details>
+          </div>
+          <div class="sim-instrument-head">
+            <label id="sim-value-label" for="sim-custom">自定义数值</label>
+            <button id="sim-fill-default" class="sim-text-button">填入默认值</button>
+          </div>
+          <div class="sim-row"><input type="number" step="any" id="sim-custom" aria-describedby="sim-edit-hint sim-edit-feedback" aria-label="自定义数值"><button id="sim-apply" class="primary">应用到副本</button></div>
+          <output id="sim-edit-feedback" role="status"></output>
+          <p id="sim-edit-hint"></p>
+          <div class="sim-row"><button id="sim-minus">估算 −20%</button><button id="sim-plus">估算 +20%</button></div>
+          <output id="sim-change" role="status"></output>
+          <p>估算以当前副本为准，不会改动任务。仅供研究与科普。</p>
+        </div>
+      </section>
     </section>
     <section data-sim-page="记录" hidden>
-      <h3>保存与恢复</h3>
+      <div class="sim-instrument-head">
+        <h3>保存与恢复</h3>
+        <button id="sim-find-event" class="sim-text-button">查日志</button>
+      </div>
       <label>检查点名称<input id="sim-save-name" maxlength="80"></label>
       <div class="sim-row"><button id="sim-save" class="primary">保存副本</button><button id="sim-recover">选择检查点</button></div>
       <h3>导出数据</h3>
       <div class="sim-row"><button id="sim-json">存档 JSON</button><button id="sim-csv">遥测 CSV</button><button id="sim-sources">参数 JSON</button></div>
       <p id="sim-rows"></p>
-      <div class="sim-event-head"><h3>事件日志</h3><button id="sim-reset" class="sim-caution">重置任务</button></div>
-      <ul id="sim-events"></ul>
+      <section id="sim-log" aria-labelledby="sim-log-title">
+        <div class="sim-event-head"><h3 id="sim-log-title">事件日志</h3><button id="sim-reset" class="sim-caution">重置任务</button></div>
+        <div id="sim-log-filters">
+          <div class="sim-search">
+            <input type="search" id="sim-log-search" autocomplete="off" aria-label="查找事件日志" aria-controls="sim-events" placeholder="查事件或时间">
+          </div>
+          <select id="sim-level" aria-label="事件类别">
+            <option value="all">全部事件</option>
+            <option value="alarm">告警</option>
+            <option value="parameter">参数调整</option>
+            <option value="result">任务结果</option>
+          </select>
+        </div>
+        <div class="sim-instrument-head">
+          <span id="sim-log-count" role="status"></span>
+          <button id="sim-clear-log-filter" class="sim-text-button" hidden>清除筛选</button>
+        </div>
+        <ul id="sim-events"></ul>
+        <button id="sim-show-older" hidden>更早的记录</button>
+      </section>
     </section>
   </div>
 </aside>

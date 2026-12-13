@@ -145,7 +145,15 @@ main[data-mode=home] .scene-meta{
 .scene-tips span{white-space:nowrap;gap:7px;font-size:.8rem;color:#acbfd7;text-shadow:0 1px 3px #061122}
 .scene-tips i svg{width:16px;height:17px}
 main:has(#module-select option:not([value=""]):checked) .scene-tips,main:has(#camera-pad:not([hidden])) :is(.scene-tips,#selection-status){display:none}
-main.inside[data-mode=home] :is(.craft-group,#selection-status,#quality-tools,.scene-tips,#copy-layout){display:none}
+main.inside[data-mode=home] :is(#selection-status,#quality-tools,.scene-tips,#copy-layout),
+main.inside[data-mode=home] .craft-group:not(:has([aria-pressed=true],[aria-busy=true])){display:none}
+main.inside[data-mode=home] .craft-group button:not([aria-pressed=true],[aria-busy=true]){display:none}
+.craft-group [aria-busy=true] i{height:16px;width:16px;border:2px solid #467799;border-top-color:#a2dfff;border-radius:50%}
+.craft-group [aria-busy=true] i svg{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .craft-group [aria-busy=true] i{animation:waiting-model .86s linear infinite}
+  @keyframes waiting-model{to{transform:rotate(1turn)}}
+}
 main.inside[data-mode=home] footer{flex-direction:row;justify-content:center;gap:16px;padding-block:7px}
 main.inside[data-mode=home] .scene-dock{display:flex}
 main.inside[data-mode=home] .scene-meta{position:static;width:auto;padding:0}
@@ -233,6 +241,8 @@ main.playing .snapshot-menu::before{inset:0}
   #quality-status:not(:has(+button:not([hidden]))){display:none}
   main[data-mode=home] footer{padding-block:10px}
   #status strong{font-size:1.35rem}
+  main.inside[data-mode=home] .craft-group .ui-glyph{display:none}
+  main.inside[data-mode=home] .craft-group button{padding-inline:7px;font-size:.8rem}
 }
 @media(max-width:810px){
   #app-header #mode-tabs i{display:none}
@@ -312,6 +322,12 @@ main.playing .snapshot-menu::before{inset:0}
   main.inside[data-mode=home] #module-select{width:6.5rem;padding-left:7px}
   main.inside[data-mode=home] #assembly{top:100px;bottom:auto;max-height:calc(100dvh - 187px)}
   main.inside[data-mode=home] footer{padding-block:5px;gap:8px}
+  main.inside[data-mode=home] footer:has(.craft-group :is([aria-pressed=true],[aria-busy=true])){
+    display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:5px
+  }
+  main.inside[data-mode=home] footer:has(.craft-group :is([aria-pressed=true],[aria-busy=true])) .scene-dock{display:contents}
+  main.inside[data-mode=home] .craft-group{grid-area:2/1/3/-1}
+  main.inside[data-mode=home] .scene-meta{grid-area:1/3}
   main.playing[data-mode=home] .scene-dock{display:flex;gap:5px;flex-wrap:nowrap}
   main.playing .preset-group{width:auto;flex:none}
   main.playing .preset-buttons button{min-width:45px;padding-inline:2px}

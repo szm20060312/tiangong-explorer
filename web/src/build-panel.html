@@ -6,8 +6,8 @@
   </div>
   <div class="build-choice">
     <label for="build-item">已选舱船</label><select id="build-item" aria-label="已选舱船"></select>
-    <button id="build-undo" aria-label="撤销" title="撤销 (Ctrl + Z)" data-build-icon="undo"></button>
-    <button id="build-redo" aria-label="重做" title="重做 (Ctrl + Shift + Z)" data-build-icon="redo"></button>
+    <button id="build-undo" aria-label="撤销" aria-keyshortcuts="Control+Z Meta+Z" title="撤销 (Ctrl + Z)" data-build-icon="undo"></button>
+    <button id="build-redo" aria-label="重做" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" title="重做 (Ctrl + Shift + Z)" data-build-icon="redo"></button>
   </div>
   <div class="build-tools">
     <button id="build-enter" data-build-icon="enter" aria-label="进入舱内"><span><span class="build-long">进入</span>舱内</span></button>
@@ -129,11 +129,15 @@
   </details>
 </aside>
 <div id="build-notice" hidden>
-  <output id="build-status" role="status"></output>
-  <div id="build-actions" class="panel-row" hidden>
-    <button class="primary" id="build-accept" data-build-icon="check">确认</button>
-    <button id="build-cancel" title="取消预览 (Esc)">取消</button>
+  <div class="build-message">
+    <output id="build-status" role="status"></output>
+    <small id="build-feedback" hidden></small>
   </div>
+  <div id="build-actions" class="panel-row" role="group" aria-label="确认或取消预览" hidden>
+    <button class="primary" id="build-accept" aria-describedby="build-status build-feedback" data-build-icon="check"><span id="build-accept-label">确认</span></button>
+    <button id="build-cancel" aria-describedby="build-status build-feedback" aria-keyshortcuts="Escape" title="取消预览 (Esc)">取消</button>
+  </div>
+  <button id="build-revert" hidden>撤销</button>
   <button id="build-skip" hidden>跳过对接</button>
   <button id="build-close-note" aria-label="关闭提示" title="关闭提示" data-build-icon="close"></button>
 </div>

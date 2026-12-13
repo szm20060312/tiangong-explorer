@@ -53,7 +53,9 @@ function fields(id:string){
 type View=ReturnType<typeof instanceView>
 type Setup=Parameters<typeof instanceView>
 type Route={host:string;guest:string;travel:Travel;distance:number}
-type Draft={layout:LayoutV2;select:string;animate?:Route}
+type DraftAction='添加'|'移除'|'移动'|'旋转'|'对接'|'分离'|'更改'
+type DraftOptions={action?:DraftAction;select?:string;animate?:Route;source?:HTMLElement}
+type Draft={layout:LayoutV2;select:string;action:DraftAction;subject:string;animate?:Route;source?:HTMLElement}
 export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setup[3],invalidate:Setup[4],
   camera:T.PerspectiveCamera,controls:OrbitControls,canvas:HTMLCanvasElement,nav:ReturnType<typeof exteriorCamera>,
   interior:ReturnType<typeof interiorViewer>,onEnter:()=>void,renderer:T.WebGLRenderer,
@@ -69,10 +71,10 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   const name=el('name') as HTMLInputElement
   document.querySelector('footer')!.append(bar)
   const xyz=fields('build-pose'),local=fields('build-local')
+  let saved=''
   const repo=plans(frames,text=>{
-    const status=el('save-status')
-    status.textContent=text
-    status.dataset.warning=String(/未写入|导出|不可用|损坏|无法/.test(text))
+    saved=text
+    showSave()
   })
   const view:View=instanceView(scene,groups,frames,load,invalidate)
   const state=()=>repo.current!.layout
@@ -100,6 +102,23 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   gizmo.setSize(.75)
   gizmo.addEventListener('change',invalidate)
   let reminder=0
+  function showSave(){
+    const status=el('save-status'),feedback=el('feedback')
+    const warning=/未写入|导出|不可用|损坏|无法/.test(saved)
+    const pending=!!draft||!!motion
+    const label=pending&&!warning?'预览未保存':saved
+    if(status.textContent!==label)status.textContent=label
+    status.dataset.warning=String(warning)
+    status.dataset.pending=String(pending)
+    const note=draft?'预览中，确认后保存':notice.dataset.kind==='receipt'?saved:''
+    feedback.hidden=!note
+    if(feedback.textContent!==note)feedback.textContent=note
+    feedback.dataset.warning=String(!draft&&warning)
+  }
+  function syncHistory(){
+    btn('undo').disabled=!!draft||!repo.undoable
+    btn('redo').disabled=!!draft||!repo.redoable
+  }
   function report(text=''){
     clearTimeout(reminder)
     msg.textContent=text
@@ -107,7 +126,53 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     notice.dataset.kind=motion?'flight':draft?'preview':'info'
     el('actions').hidden=!draft
     btn('skip').hidden=!motion
+    btn('revert').hidden=true
     btn('close-note').hidden=!!draft||!!motion
+    notice.dataset.remove=String(draft?.action==='移除')
+    if(draft){
+      el('accept-label').textContent='确认'+draft.action
+      const primary=btn(draft.action==='移除'?'cancel':'accept')
+      if(el('actions').firstElementChild!==primary)el('actions').prepend(primary)
+    }
+    showSave()
+  }
+  function expireNotice(){
+    if(notice.dataset.kind!=='receipt'&&notice.dataset.kind!=='cancelled')return
+    if(notice.matches(':focus-within')||notice.matches(':hover')||el('feedback').dataset.warning==='true')return
+    report()
+    invalidate()
+  }
+  function scheduleExpiry(){
+    clearTimeout(reminder)
+    reminder=window.setTimeout(expireNotice,notice.dataset.kind==='receipt'?5000:2600)
+  }
+  notice.addEventListener('focusout',scheduleExpiry)
+  notice.addEventListener('pointerleave',()=>{
+    if(notice.dataset.kind==='receipt'||notice.dataset.kind==='cancelled')scheduleExpiry()
+  })
+  function receipt(text:string,redo=false){
+    report(text)
+    notice.dataset.kind='receipt'
+    const action=btn('revert')
+    action.textContent=redo?'重做':'撤销'
+    action.setAttribute('aria-label',action.textContent+'此操作')
+    action.dataset.redo=String(redo)
+    action.hidden=redo?!repo.redoable:!repo.undoable
+    showSave()
+    scheduleExpiry()
+  }
+  function keyboardSource(){
+    const source=document.activeElement
+    return source instanceof HTMLButtonElement&&source.matches(':focus-visible')&&
+      source.closest('#build-panel,#build-bar,#build-assets,#build-markers')?source:undefined
+  }
+  function restoreFocus(source?:HTMLElement){
+    if(!source||!active)return
+    const current=document.activeElement
+    if(current&&current!==document.body&&current!==source&&!notice.contains(current))return
+    const button=[source,item,btn('add'),canvas].find(node=>
+      !node.matches(':disabled')&&!node.closest('[inert]')&&node.getClientRects().length)
+    button?.focus({preventScroll:true})
   }
   function expand(show:boolean){
     if(show&&narrow.matches)browse(false)
@@ -143,7 +208,10 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
       nav.cut()
       previewShot=undefined
     }
-    draft=undefined
+    if(draft){
+      draft=undefined
+      syncHistory()
+    }
     placing=false
     btn('place').setAttribute('aria-pressed','false')
     view.clearPreview()
@@ -282,7 +350,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     item.disabled=!state().instances.length
     if(item.disabled)item.add(new Option('未添加舱段',''))
     if(state().instances.some(i=>i.id===id))item.value=id
-    btn('undo').disabled=!repo.undoable;btn('redo').disabled=!repo.redoable
+    syncHistory()
     interior.context('build/'+file.id,{
       read:key=>state().equipment?.[key],
       write(key,device,value){
@@ -379,18 +447,34 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     document.querySelector('main')!.classList.remove('building')
     nav.use(groups,document.querySelector<HTMLSelectElement>('#module-select')!)
   }
-  function preview(layout:LayoutV2,ids:Set<string>,text:string,select=item.value,animate?:Draft['animate']){
+  function preview(layout:LayoutV2,ids:Set<string>,text:string,options:DraftOptions={}){
+    const {action='更改',select=item.value,animate,source=keyboardSource()}=options
+    const subject=action==='添加'?instance(layout,select).name:
+      selectedIds().size>1?selectedIds().size+' 个舱船':selected().name
     clear()
     verified(layout,frames)
     view.ghost(layout,ids)
-    draft={layout,select,animate}
+    draft={layout,select,action,subject,animate,source}
+    syncHistory()
     report(text)
+    if(source)btn(action==='移除'?'cancel':'accept').focus({preventScroll:true})
   }
-  function commit(next:Draft){
+  function cancelPreview(){
+    const previous=draft
+    focus()
+    if(!previous)return
+    report('已取消'+previous.action+'，方案未变')
+    notice.dataset.kind='cancelled'
+    scheduleExpiry()
+    restoreFocus(previous.source)
+  }
+  function commit(next:Draft,summary?:string){
     const added=next.layout.instances.length>state().instances.length
     repo.commit(next.layout)
     refresh(next.select)
     if(added){catalog.used(selected().model);frameWorkspace()}
+    receipt(summary??('已'+next.action+' '+next.subject))
+    restoreFocus(next.source)
   }
   function finish(){
     if(!motion)return
@@ -399,8 +483,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     motion.guest.release()
     motion=undefined
     freeze(false)
-    commit(next)
-    report('已锁紧，两侧接口均已占用')
+    commit(next,'已锁紧，两侧接口均已占用')
   }
   function tick(dt:number){
     if(active&&!interior.active()){
@@ -449,6 +532,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     }
     freeze(true)
     report('接近')
+    if(next.source)btn('skip').focus({preventScroll:true})
   }
   function newPort(at?:T.Matrix4){
     clear()
@@ -489,7 +573,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
         const {host,guest}=found.pair
         const route=planApproach(state(),found.choice.layout,frames,host,guest)
         const msg='吸附 · '+found.pair.distance.toFixed(2)+' m · '+found.pair.angle.toFixed(1)+'° · 滚转 '+found.choice.roll+'°'
-        preview(found.choice.layout,ids,msg,parentId(guest),{host,guest,...route})
+        preview(found.choice.layout,ids,msg,{select:parentId(guest),action:'对接',animate:{host,guest,...route}})
         overlay.refresh(next,guest,host,host)
         el('angles').textContent='可用滚转角 '+found.rolls.join('° / ')+'°'
         return
@@ -498,11 +582,12 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     const turning=gizmo.object&&gizmo.getMode()==='rotate'
     const values=turning?new T.Euler().setFromRotationMatrix(m):new T.Vector3().setFromMatrixPosition(m)
     const axes=[values.x,values.y,values.z].map(n=>Number((turning?n/rad:n).toFixed(2)))
-    preview(next,ids,(turning?'旋转 °':'位置 m')+' · '+axes.join(' / '))
+    preview(next,ids,(turning?'旋转 °':'位置 m')+' · '+axes.join(' / '),{action:turning?'旋转':'移动'})
     overlay.refresh(next,own.value,target.value)
   }
   async function add(model:ModuleId,copy?:ModuleInstance){
     const request=epoch
+    const source=keyboardSource()
     const pos=new T.Vector3()
     const poses=resolveLayout(state(),frames)
     for(const m of poses.values())pos.x=Math.max(pos.x,m.elements[12])
@@ -516,7 +601,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
       await view.prepare(next)
       if(!active||request!==epoch)return
       const part=next.instances.at(-1)!
-      preview(next,new Set([part.id]),'添加 '+part.name,part.id)
+      preview(next,new Set([part.id]),'添加 '+part.name,{select:part.id,action:'添加',source})
       // A new instance starts outside the assembled station. Frame both
       // objects while previewing, without inserting it into the saved layout.
       const candidate=view.preview.children[0]
@@ -541,7 +626,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
       if(roll!=='auto'&&Math.abs(angle-Number(roll))%360!==0)continue
       try{
         const route=planApproach(state(),layout,frames,host,guest)
-        preview(layout,route.travel.mobile,'对接预览 · 滚转 '+angle+'°',item.value,{host,guest,...route})
+        preview(layout,route.travel.mobile,'对接预览 · 滚转 '+angle+'°',{action:'对接',animate:{host,guest,...route}})
         overlay.refresh(state(),guest,host,host)
         return
       }catch(error){problem=error}
@@ -599,7 +684,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     const ids=selectedIds()
     let next=state()
     for(const key of ids)next=removePart(next,key,frames)
-    preview(next,new Set(),'移除 '+ids.size+' 个舱段及其连接？','')
+    preview(next,new Set(),'移除 '+ids.size+' 个舱段及其连接？',{select:'',action:'移除'})
   })
   on('ruler',()=>{
     measuring=toggle(btn('ruler'))
@@ -647,8 +732,22 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     files.value=repo.current!.id
     await change(file.layout,()=>repo.open(file.id))
   })
-  on('undo',()=>{repo.travel(false);refresh()})
-  on('redo',()=>{repo.travel(true);refresh()})
+  function travel(redo:boolean){
+    if(draft||!(redo?repo.redoable:repo.undoable))return
+    const previous=document.activeElement
+    const keepFocus=previous instanceof HTMLButtonElement&&previous.matches(':focus-visible')
+    const prior=state().instances.length
+    repo.travel(redo)
+    refresh()
+    const count=state().instances.length
+    if(prior!==count&&count)frameWorkspace()
+    receipt((redo?'已重做':'已撤销')+(prior!==count?' · 当前 '+count+' 个舱船':'上一步'),!redo)
+    if(keepFocus&&previous===btn('revert'))previous.focus({preventScroll:true})
+    else if(keepFocus&&previous.disabled)btn(redo?'undo':'redo').focus({preventScroll:true})
+  }
+  on('undo',()=>travel(false))
+  on('redo',()=>travel(true))
+  on('revert',()=>travel(btn('revert').dataset.redo==='true'))
   on('add',()=>add(menu('kind').value as ModuleId))
   on('mechanism',()=>{
     const next=structuredClone(state())
@@ -657,10 +756,13 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     preview(next,new Set([part.id]),part.deployed?'展开太阳翼':'收拢太阳翼')
   })
   on('clone',()=>add(selected().model,selected()))
-  on('delete',()=>preview(removePart(state(),item.value,frames),new Set([item.value]),'移除 '+selected().name+' 并断开其连接？',''))
+  on('delete',()=>{
+    const next=removePart(state(),item.value,frames),count=state().links.length-next.links.length
+    preview(next,new Set([item.value]),'移除 '+selected().name+(count?'，断开 '+count+' 处连接':''),{select:'',action:'移除'})
+  })
   on('move',()=>move(xyz.read()))
   on('join',joinParts)
-  on('split',()=>preview(split(state(),own.value,frames),new Set([item.value]),'分离后保留当前姿态'))
+  on('split',()=>preview(split(state(),own.value,frames),new Set([item.value]),'分离后保留当前姿态',{action:'分离'}))
   on('custom',()=>newPort())
   on('apply',applyPort)
   on('reset',()=>preview(editPort(state(),item.value,localId(own.value),null,frames),new Set([item.value]),btn('reset').textContent+'？'))
@@ -672,7 +774,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     report('点选本舱外壁以放置接口，按 Esc 取消')
   })
   on('accept',confirm)
-  on('cancel',()=>focus())
+  on('cancel',cancelPreview)
   btn('skip').onclick=finish
   on('enter',()=>{clear();gizmo.detach();el('tutorial').hidden=true;btn('guide').setAttribute('aria-expanded','false');return interior.enter(item.value)})
   on('simulate',()=>{
@@ -695,24 +797,35 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   own.onchange=()=>{clear();ports()}
   target.onchange=()=>{clear();ports()}
   menu('roll').onchange=()=>clear()
-  panel.addEventListener('input',()=>{if(draft)clear()})
+  panel.addEventListener('input',event=>{
+    if(draft&&event.target instanceof HTMLElement&&event.target.closest('#build-edit'))clear()
+  })
   window.addEventListener('keydown',e=>{
-    if(!active||busy||interior.active()||e.isComposing||document.querySelector('dialog[open]'))return
-    if(e.key==='Escape'){
+    if(!active||busy||interior.showing()||e.isComposing||e.defaultPrevented||e.altKey||document.querySelector('dialog[open]'))return
+    const node=e.target
+    if(!(node instanceof HTMLElement)||node.isContentEditable||node.closest('input,textarea,select,[contenteditable]'))return
+    if(node!==canvas&&node!==document.body&&!node.closest('#build-panel,#build-assets,#build-bar,#build-notice,#build-markers'))return
+    if(e.key==='Escape'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.repeat){
+      // Allow a camera overlay to close without also losing a pending edit.
+      if(document.querySelector('#orbit-panel:not([hidden]),#camera-pad:not([hidden])'))return
       if(drag){const id=drag.pointer;drag=undefined;controls.enabled=true;if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}
       if(gizmo.dragging)gizmo.reset()
       if(measuring){measuring=false;toggle(btn('ruler'),false);overlay.clearMeasure()}
       chosenPort=''
-      focus()
+      cancelPreview()
     }
-    if(e.key==='Enter'&&draft&&(e.target===document.body||e.target===canvas)){
-      e.preventDefault();btn('accept').click()
+    if(e.key==='Enter'){
+      if(e.repeat||e.ctrlKey||e.metaKey||e.shiftKey){e.preventDefault();return}
+      if(draft&&node===canvas&&draft.action!=='移除'&&!drag&&!gizmo.dragging){
+        e.preventDefault();btn('accept').click()
+      }
     }
-    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!(e.target instanceof HTMLInputElement)){
+    const key=e.key.toLowerCase()
+    if((e.ctrlKey||e.metaKey)&&(key==='z'||key==='y'&&!e.shiftKey)){
       e.preventDefault()
-      btn(e.shiftKey?'redo':'undo').click()
+      if(!draft&&!drag&&!gizmo.dragging&&!e.repeat)btn(e.shiftKey||key==='y'?'redo':'undo').click()
     }
-  })
+  },true)
   function axes(mode:'translate'|'rotate'){
     if(gizmo.object&&gizmo.getMode()===mode){focus();return}
     clear()

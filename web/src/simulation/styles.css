@@ -380,7 +380,7 @@ main.simulating:has(#sim-panel:not([hidden])):not(.inside,.operating-arm) #camer
 #sim-panel figcaption span::before {content:'';width:.9rem;border-top:2px solid var(--sim-blue)}
 #sim-panel figcaption span:nth-child(2)::before {border-top:2px dashed #ffc276}
 #sim-panel figcaption small {margin-left:auto;font-size:.8rem}
-#sim-links > div,#sim-source {padding:.7rem 0;border-top:1px solid var(--sim-line)}
+#sim-links > div {padding:.7rem 0;border-top:1px solid var(--sim-line)}
 #sim-panel #sim-links p {margin:.15rem 0;font-size:.79rem}
 #sim-panel #sim-links output {white-space:pre-wrap;color:#c0dbf0}
 #sim-panel #sim-links .sim-row {margin-bottom:.25rem}
@@ -392,7 +392,7 @@ main.simulating:has(#sim-panel:not([hidden])):not(.inside,.operating-arm) #camer
 #sim-panel #sim-devices [data-status=故障] small,#sim-panel #sim-devices [data-status=降级] small {color:var(--sim-attention)}
 #sim-panel #sim-devices [data-status=维修中] small {color:var(--sim-blue)}
 #sim-panel #sim-page-records .sim-row button {padding-inline:.26rem;font-size:.835rem}
-#sim-panel .sim-event-head {margin-top:1rem}
+#sim-panel .sim-event-head {margin:0 0 .44rem}
 #sim-panel .sim-event-head h3 {margin:0}
 #sim-panel #sim-events li {display:flex;align-items:baseline;gap:.62rem;font-size:.83rem;border-bottom:1px solid var(--sim-line);padding:.57rem 0}
 #sim-events time {color:var(--sim-dim);flex:none;font-size:.78rem}
@@ -642,4 +642,101 @@ main.simulating footer {min-width:0;container:clock / inline-size;grid-template-
   #sim-setup .sim-check-head {flex-wrap:wrap;gap:.12rem}
   #sim-setup #sim-import {margin-left:-.55rem}
   #sim-setup #sim-epoch {font-size:max(16px,.7rem)}
+}
+
+/* Focused lookups in the configuration and records tabs. */
+#sim-panel :is(#sim-log,#sim-parameters) {
+  margin-top:1.35rem;
+  padding-top:.85rem;
+  border-top:1px solid var(--sim-line);
+  scroll-margin-top:.15rem;
+}
+#sim-panel :is(.sim-instrument-head,#sim-key-row) {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:.3rem;
+  min-height:2.55rem;
+}
+#sim-panel .sim-instrument-head :is(h3,label),#sim-panel #sim-key-row label {margin:0}
+#sim-panel :is(#sim-page-layout,#sim-page-records) > .sim-instrument-head:first-child {margin-top:-.54rem}
+#sim-panel button.sim-text-button {
+  min-height:40px;
+  color:var(--sim-blue);
+  font-size:.835rem;
+  padding-inline:.44rem;
+  background:transparent;
+  border-color:transparent;
+}
+#sim-panel button.sim-text-button[aria-pressed="true"],#sim-panel button.sim-text-button:hover:enabled {background:var(--sim-raised)}
+#sim-panel .sim-search {min-width:0}
+#sim-panel .sim-search input {
+  appearance:none;
+  background:no-repeat left .68rem center / 1.05rem url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%239bb7ce' stroke-width='1.65'%3E%3Ccircle cx='8.3' cy='8.3' r='5.7'/%3E%3Cpath d='m12.5 12.5 5 5' stroke-linecap='round'/%3E%3C/svg%3E") var(--sim-field);
+  padding-left:2.15rem;
+}
+#sim-panel #sim-param-search {margin-top:.4rem}
+#sim-key option,#sim-key optgroup {color:var(--sim-ink);background:var(--sim-surface)}
+#sim-key optgroup {color:var(--sim-dim)}
+#sim-log-count,#sim-key-count {font-size:.82rem;color:var(--sim-dim)}
+#sim-panel #sim-comparison {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1rem;
+  padding:.8rem;
+  margin:.76rem 0 0;
+  border-radius:8px;
+  background:var(--sim-field);
+}
+#sim-panel #sim-comparison :is(dt,dd) {text-align:left;font-size:.82rem}
+#sim-panel #sim-comparison :is(#sim-default-value,#sim-current-value) {
+  margin:.2rem 0;
+  color:var(--sim-ink);
+  font-size:.98rem;
+  font-weight:600;
+}
+#sim-comparison [data-grade] {color:var(--sim-dim)}
+#sim-panel #sim-comparison [data-grade="D"] {color:var(--sim-blue)}
+#sim-panel #sim-evidence {margin-top:.2rem;border-bottom:1px solid var(--sim-line)}
+#sim-panel #sim-reference-details p {display:grid;grid-template-columns:4.4rem minmax(0,1fr);gap:.4rem;margin:.28rem 0}
+#sim-panel #sim-reference-details p:last-child {margin-bottom:.84rem}
+#sim-reference-details strong {font-weight:550;color:#d5e8fb}
+#sim-panel #sim-editor .sim-instrument-head {margin-top:.39rem}
+#sim-panel #sim-editor .sim-row:has(#sim-custom) {margin-top:.06rem}
+#sim-panel #sim-custom[aria-invalid=true] {border-color:#f8aa77}
+#sim-panel #sim-edit-feedback {color:var(--sim-good)}
+#sim-panel #sim-editor:has([aria-invalid=true]) #sim-edit-feedback {color:var(--sim-attention)}
+#sim-panel #sim-editor #sim-change {color:#c7e7ff}
+#sim-panel #sim-log-filters {display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}
+#sim-panel #sim-events {margin:0}
+#sim-panel #sim-events li:first-child {border-top:1px solid var(--sim-line)}
+#sim-panel #sim-events .sim-log-link {
+  min-height:38px;
+  margin:-.28rem 0;
+  padding:0;
+  border:0;
+  background:none;
+  color:var(--sim-blue);
+  text-align:left;
+  white-space:normal;
+  font-size:inherit;
+  font-weight:500;
+  line-height:inherit;
+  min-width:0;
+}
+#sim-panel #sim-events .sim-log-link svg {width:1rem}
+#sim-panel #sim-events .sim-log-link:hover {text-decoration:underline;text-underline-offset:3px}
+#sim-show-older {margin-top:.8rem}
+@container metrics (max-width:22em) {
+  #sim-panel #sim-log-filters {grid-template-columns:minmax(0,1fr)}
+  #sim-panel #sim-comparison {padding:.65rem;gap:.5rem}
+  #sim-panel #sim-reference-details p {display:block}
+  #sim-panel #sim-reference-details strong {display:block}
+  #sim-panel .sim-instrument-head {flex-wrap:wrap}
+}
+@container metrics (max-width:18em) {
+  #sim-panel #sim-comparison {grid-template-columns:minmax(0,1fr)}
+}
+@media (pointer:coarse) {
+  #sim-panel button.sim-text-button,#sim-panel #sim-events .sim-log-link {min-height:44px}
 }

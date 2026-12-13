@@ -200,6 +200,7 @@ main.building #build-save-status {
   margin:0;line-height:36px;font-size:.78rem;color:var(--build-dim);
 }
 main.building #build-save-status[data-warning=true]{position:static;line-height:1.55;color:#ffc489;padding-bottom:.5rem}
+main.building #build-save-status[data-pending=true]:not([data-warning=true]){color:#ffd28a}
 main.building #build-panel .build-quick-add {border-top:1px solid var(--build-line);padding-block:.8rem;margin:0}
 main.building #build-panel :is(#build-new,#build-add) {flex:0 0 6.7rem;padding-inline:.35rem}
 main.building #build-panel #build-edit {min-width:0;padding-top:.3rem;border-top:1px solid var(--build-line)}
@@ -291,11 +292,22 @@ main.building:not(.inside,.operating-arm) #viewport:has(:is(#build-panel,#build-
   border-radius:12px;border:1px solid #3b5a73;background:#0c1e30;
   line-height:1.4;color:#d9eeff;
 }
-#build-status{min-width:0;overflow-wrap:anywhere}
-main.building #viewport #build-notice #build-actions{margin:0}
+.build-message{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+#build-feedback{color:var(--build-dim);font-size:.78rem;line-height:1.35}
+main.building #viewport #build-notice #build-actions{margin:0;flex:none}
+main.building #build-notice #build-actions button{flex:none}
 main.building #build-notice #build-close-note{min-width:28px;min-height:30px}
 #build-notice[data-kind=error] #build-status{color:#ffc4bd}
 #build-notice[data-kind=flight] #build-status{color:#93dbff}
+#build-notice[data-kind=receipt] #build-status{color:#a4efd2}
+#build-notice[data-kind=preview] #build-feedback{color:#9ad8ff}
+#build-notice #build-feedback[data-warning=true]{color:#ffd28a}
+main.building #build-notice #build-revert{color:var(--build-accent);border-color:var(--build-outline);font-weight:600}
+main.building #build-notice[data-remove=true] #build-accept{background:#ffb2b7;color:#351523}
+main.building #build-notice[data-remove=true] #build-accept:hover{background:#ffc5c9}
+main.building #build-notice[data-remove=true] #build-status{color:#ffcad0}
+main.building #build-notice[data-remove=true] #build-feedback{color:#ffd7dd}
+main.building #build-notice :is(#build-accept,#build-cancel,#build-revert):focus-visible{outline-offset:2px}
 
 /* The action bar stays in view while either drawer is closed. */
 main.building:not(.inside,.operating-arm) footer {padding:.58rem 1rem max(.58rem,env(safe-area-inset-bottom));min-height:0}

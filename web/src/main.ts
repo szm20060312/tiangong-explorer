@@ -433,17 +433,18 @@ async function start() {
     invalidateExterior()
   }
   let lastHistory=false
-  historyMode.onclick=()=>{
+  function showHistory(index?:number){
     opening++
-    if(history.active()){back();return}
+    if(history.active()&&index===undefined){back();return}
     const returnToT=build.active()&&!lastHistory
     suspendPreview()
     simulation?.leave()
     build.leave()
     setMode('history')
-    history.enter(returnToT?events.findIndex(e=>e.time.startsWith('2022-11-03')):undefined)
+    history.enter(index??(returnToT?events.findIndex(e=>e.time.startsWith('2022-11-03')):undefined))
     lastHistory=true
   }
+  historyMode.onclick=()=>showHistory()
   let down:THREE.Vector2|undefined
   canvas.addEventListener('pointerdown',e=>{down=e.isPrimary?new THREE.Vector2(e.clientX,e.clientY):undefined})
   canvas.addEventListener('pointerup',e=>{
@@ -475,6 +476,7 @@ async function start() {
     if(locked)return
     if(simulation?.active()&&!source){back();return}
     const request=++opening
+    const fromEvent=history.active()?history.snapshotIndex():undefined
     simMode.disabled=true
     try{
       const plugin=await import('./simulation/controller')
@@ -483,7 +485,7 @@ async function start() {
         loadEnvironment,getArm,invalidate:invalidateExterior,plans:build.savedPlans,exit:back,activate(){
           suspendPreview();build.leave();history.leave();setMode('simulation')
         }})
-      await simulation.choose(source??(build.active()?build.currentPlan():undefined))
+      await simulation.choose(source??(build.active()?build.currentPlan():undefined),false,fromEvent)
     }catch(error){
       const output=build.active()?document.getElementById('build-save-status')!:history.active()?document.getElementById('time-phase')!:status
       output.textContent='无法启动运行模拟。'+String(error)
@@ -534,6 +536,8 @@ async function start() {
   renderer.render(scene,camera)
   performance.mark('station-first-frame')
   setupBenchmark(renderer,controls)
+  const event=new URL(location.href).searchParams.get('event')
+  if(event!==null&&/^\d{1,4}$/.test(event)&&Number(event)<events.length)showHistory(Number(event))
 }
 start().catch(error => {
   status.textContent = '加载失败。' + String(error)

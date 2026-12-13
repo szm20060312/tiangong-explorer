@@ -8,7 +8,8 @@ import {rates,type Command,type SimulationState,type Telemetry} from '../physics
 import {telemetry} from '../physics/monitor.ts'
 import {modes,type AttitudeMode} from '../physics/attitude.ts'
 import {missions} from '../physics/tasks.ts'
-import {parameter,units,type ParameterKey} from '../physics/properties.ts'
+import {units,type ParameterKey} from '../physics/properties.ts'
+import {instruments,sourceFor} from './instruments.ts'
 import {download,checkpoint,csv} from '../physics/records.ts'
 import {decorate,icon,type Icon} from './icons.ts'
 import {curve,instrument,resetPlots} from './plots.ts'
@@ -17,12 +18,6 @@ import panel from './panel.html?raw'
 import bar from './bar.html?raw'
 import './styles.css'
 
-const keys:Record<ParameterKey,string>={dryMass:'干质量',propellant:'初始推进剂',volume:'密封容积',solarArea:'太阳翼面积',
-  baseLoad:'基础负载',capacityKWh:'电池容量',radius:'等效半径',length:'等效长度',efficiency:'光电转换效率',cd:'阻力系数',isp:'比冲',
-  activeFraction:'有效发电面积占比',chargeEfficiency:'充电效率',dischargeEfficiency:'放电效率',recovery:'冷凝水回收率',
-  thermalCapacity:'等效比热容',oxygenPerDay:'人均耗氧',carbonPerDay:'人均产生二氧化碳',waterPerDay:'人均耗水',foodPerDay:'人均耗食物',
-  vaporPerDay:'人均呼吸与排汗水量',crewHeat:'人体代谢热功率',oxygenProduction:'额定制氧能力',carbonRemoval:'额定吸收能力',
-  condensation:'额定除湿能力',panelFlux:'太阳辐照度',cmgLimit:'组合体根陀螺容量',cmgTorque:'组合体根控制力矩'}
 const names={kepler:'二体解析',sgp4:'SGP4',numerical:'数值积分'}
 const entries=(record:Record<string,string>)=>Object.entries(record)
 const vectorFields=(key:string)=>[num(key+'0'),num(key+'1'),num(key+'2')] as Vector
@@ -61,12 +56,8 @@ function list(id:string,rows:string[]){
   target.replaceChildren(...rows.map(text=>{const item=document.createElement('li');item.textContent=text;return item}))
 }
 export function sourceTable(s:SimulationState){
-  return s.layout.instances.map(({id,name,model})=>({id,name,model,parameters:Object.fromEntries((Object.keys(units) as ParameterKey[]).map(k=>{
-    const overridden=s.tuned?.[id]?.[k]!==undefined||s.config.overrides[id]?.[k]!==undefined
-    const p=parameter(model,k,overridden?s.params[id][k]:undefined)
-    if(s.tuned?.[id]?.[k]!==undefined)p.date=new Date(s.tuned[id][k]!).toISOString()
-    return [k,p]
-  }))}))
+  return s.layout.instances.map(({id,name,model})=>({id,name,model,
+    parameters:Object.fromEntries((Object.keys(units) as ParameterKey[]).map(k=>[k,sourceFor(s,id,k)]))}))
 }
 const pages:Record<string,Icon>={总览:'overview',轨道:'orbit',交会:'dock',能源:'power',物资:'stores',设备:'devices',构型:'layout',记录:'records'}
 type Shortcut=[string,string,string?]
@@ -103,7 +94,6 @@ export function dashboard(ctx:Context){
   let s:SimulationState,rows:Telemetry[]=[],page='总览',last='',timeout=0,lastRender=0
   const body=()=>s.bodies[rootOf(s.layout,id())]
   const selected=()=>instance(s.layout,id())
-  const which=()=>value('key') as ParameterKey
   const on=(name:string,fn:()=>void)=>{
     button(name).onclick=()=>{try{fn()}catch(e){notice((e as Error).message)}}
   }
@@ -146,29 +136,17 @@ export function dashboard(ctx:Context){
     el('sections').append(b)
   }
   choices('rate',rates.map(r=>[String(r),r+'×']),'1')
-  choices('mode',entries(modes));choices('fault',entries(faultNames));choices('key',entries(keys))
+  choices('mode',entries(modes));choices('fault',entries(faultNames))
   choices('cargo',entries(commodityNames))
   choices('add-type',modelIds.map(k=>[k,templates[k].name]))
   numbers('dv',['X m/s','Y m/s','Z m/s'],[0,.3,0])
   numbers('turn',['ωx °/s','ωy °/s','ωz °/s'],[0,0,0])
   numbers('at',['X m','Y m','Z m'],[0,0,0])
-  function source(){
-    if(!id())return
-    const k=which(),entry=sourceTable(s).find(row=>row.id===id())!.parameters[k]
-    const fieldset=el('source')
-    const text=entry.source.split(' · ')
-    fieldset.replaceChildren()
-    const code=document.createElement('strong')
-    code.textContent=entry.grade+' 级 · '+entry.value+' '+entry.unit+' · '+entry.appliesTo
-    const detail=document.createElement('p')
-    if(text[0].startsWith('https://')){
-      const link=document.createElement('a')
-      link.href=text[0];link.textContent='公开资料';link.target='_blank';link.rel='noopener';detail.append(link,' '+text.slice(1).join(' '))
-    }else detail.append(entry.source)
-    detail.append(' · '+entry.date+' · '+entry.uncertainty)
-    fieldset.append(code,detail)
-    field('custom').value=String(s.params[id()][k]);set('change','')
-  }
+  let inspectors:ReturnType<typeof instruments>|undefined
+  const inspect=()=>inspectors??=instruments({
+    id,state:()=>s,send,diagnostic:ctx.diagnostic,
+    select(next){module.value=next;selectedModule();view('构型')}
+  })
   function ports(){
     const ports=s.layout.instances.flatMap(p=>portList(p).filter(key=>!peer(s.layout,key.key))
       .map(t=>[t.key,p.name+' · '+t.name]))
@@ -201,7 +179,6 @@ export function dashboard(ctx:Context){
     if(active){
       menu('mode').value=body().mode
       button('wings').hidden=!isExtra(selected().model)
-      source()
     }
     render();ctx.select(id())
   }
@@ -384,26 +361,15 @@ export function dashboard(ctx:Context){
   }
   function configuration(){
     connections()
-    if(!id()){dl('mass',{});set('tensor','—');set('source','请先加入舱船');return}
+    if(!id()){dl('mass',{});set('tensor','—');return}
+    inspect().selection()
     const b=body()
     dl('mass',{'组合体根':instance(s.layout,b.id).name,'总质量':fmt(b.mass,2)+' kg','质心 XYZ · m':tuple(b.center,3),'当前舱干质量':fmt(s.params[id()].dryMass)+' kg'})
     set('tensor',[0,1,2].map(i=>[0,3,6].map(k=>compact(b.inertia[i+k]).padStart(9)).join(' ')).join('\n'))
   }
   function records(){
     set('rows',rows.length+' 个采样点 · CSV 采用国际单位制。JSON 含初始条件、指令与当前快照。')
-    const history=s.log.slice(-100).reverse()
-    const signature=JSON.stringify(history)
-    if(el('events').dataset.items===signature)return
-    el('events').dataset.items=signature
-    el('events').replaceChildren(...history.map(e=>{
-      const li=document.createElement('li'),time=document.createElement('time'),message=document.createElement('span')
-      time.textContent=span(e.time)
-      time.dateTime='PT'+e.time+'S'
-      message.textContent=e.message
-      li.dataset.level=e.level
-      li.append(time,message)
-      return li
-    }))
+    inspect().renderLog()
   }
   function render(){
     if(!s)return
@@ -433,7 +399,7 @@ export function dashboard(ctx:Context){
   new ResizeObserver(()=>{
     if(s&&!s.playing&&!el('panel').hidden&&['能源','物资'].includes(page))render()
   }).observe(el('scroll'))
-  module.onchange=selectedModule;menu('host').onchange=guests;menu('key').onchange=source
+  module.onchange=selectedModule;menu('host').onchange=guests
   menu('fault').onchange=devices
   on('next',()=>{
     const next=nextStep(s)
@@ -478,8 +444,6 @@ export function dashboard(ctx:Context){
   on('master',()=>send({type:'device',id:id(),key:'power',value:!s.stores[id()].settings.power}))
   on('wings',()=>send({type:'wing',id:id(),deployed:selected().deployed===false}))
   on('add',()=>send({type:'insert',model:value('add-type') as ModelId,at:vectorFields('at')}))
-  on('apply',()=>send({type:'parameter',id:id(),key:which(),value:num('custom')}))
-  on('minus',()=>ctx.diagnostic(id(),which(),.8));on('plus',()=>ctx.diagnostic(id(),which(),1.2))
   let initialAxis=0
   return {module,notice,select(key:string){module.value=key;selectedModule()},
     active(flag:boolean){
@@ -490,6 +454,7 @@ export function dashboard(ctx:Context){
       s=state;rows=samples
       const sig=JSON.stringify([s.layout.instances.map(i=>i.id),s.layout.links])
       if(reset){
+        inspectors?.reset()
         resetPlots()
         const initial=initialState(s.config.initial,s.config.epoch)
         initialAxis=elements(vector(initial.position),vector(initial.velocity)).a
@@ -499,7 +464,7 @@ export function dashboard(ctx:Context){
       }
       if(reset||last!==sig){last=sig;structure(reset)}
       if(reset)view(page)
-      if(command?.type==='parameter')source()
+      if(command?.type==='parameter')inspectors?.applied(command)
       if(command?.type==='attitude')menu('mode').value='free'
       if(command||!s.playing||performance.now()-lastRender>(matchMedia('(pointer:coarse)').matches?350:160))render()
     }}

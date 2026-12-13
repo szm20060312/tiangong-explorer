@@ -80,7 +80,8 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
     selector.disabled=index===6
     set('brief',mission.intro+(index?' 时限 '+span(mission.timeLimit)+'。':''))
     const updateName=resetName||value('name')===suggestedName||!value('name').trim()
-    suggestedName=index?mission.name:menu('origin').selectedOptions[0].textContent!.slice(0,66)
+    const selectedSource=menu(value('origin')==='history'?'history':'origin')
+    suggestedName=index?mission.name:selectedSource.selectedOptions[0].textContent!.slice(0,66)
     if(updateName)field('name').value=suggestedName
     try{
       const chosen=chooseLayout()
@@ -172,11 +173,15 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
     const file=saved[num('files')]
     if(confirm('从本机删除检查点“'+file.name+'”？')){await files.remove(file.id);await list()}
   })
-  return async(direct?:SaveFile,focusRestore=false)=>{
+  return async(direct?:SaveFile,focusRestore=false,eventIndex?:number)=>{
     if(dialog.open)return
     source=direct;options=await plans()
     choices('origin',[...(direct?[['direct','当前方案 · '+direct.name]]:[]),['standard','标准空间站 · T 字构型'],
       ['history','历史节点'],['blank','空白工程场景'],...options.map((f,i)=>[String(i),'方案 · '+f.name])],direct?'direct':'standard')
+    if(eventIndex!==undefined&&records[eventIndex]){
+      menu('origin').value='history'
+      menu('history').value=String(eventIndex)
+    }
     menu('task').value='0';set('error','')
     menu('files').disabled=button('resume').disabled=button('remove').disabled=button('to-files').disabled=true
     set('file-info','')
