@@ -330,7 +330,7 @@ test('English touch layout keeps navigation and flight controls reachable in bot
         const r=button.getBoundingClientRect()
         if(!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))hidden.push(button.id||button.textContent!)
       }
-      if(document.body.scrollWidth>innerWidth)hidden.push('horizontal overflow')
+      if(document.body.scrollWidth>innerWidth)hidden.push('horizontal overflow '+document.body.scrollWidth+' > '+innerWidth+' at '+innerWidth+'×'+innerHeight)
       return hidden
     },selector)).toEqual([])
   }
@@ -338,10 +338,15 @@ test('English touch layout keeps navigation and flight controls reachable in bot
     await page.setViewportSize({width,height})
     await reachable('#app-header button,#enter,#quality,#module-select,#angle-open,#data-open,.scene-dock button')
   }
+  // Wider platform fonts used to push the two rightmost tools off screen.
+  await page.setViewportSize({width:320,height:660})
+  const wide=await page.addStyleTag({content:'.craft-group button span{letter-spacing:1px;font-family:monospace}'})
+  await reachable('.scene-dock button')
+  await wide.evaluate(node=>node.remove())
   await page.click('#sim-mode-open')
   await page.click('#sim-create')
   await expect(page.locator('#sim-panel')).toBeVisible()
-  for(const [width,height] of [[390,844],[568,320],[844,390]]){
+  for(const [width,height] of [[320,660],[390,844],[568,320],[844,390]]){
     await page.setViewportSize({width,height})
     await reachable('#app-header button,#sim-sections button,#sim-play,#sim-show,#sim-rate,#sim-step,#sim-back')
   }

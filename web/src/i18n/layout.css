@@ -87,7 +87,8 @@ html[lang=en] #arm-speed {min-width:0}
   html[lang=en] .module-choice i {display:none}
   html[lang=en] #selection-status{line-height:1.35}
   html[lang=en] #enter-selected{font-size:min(.8rem,3.3vw)}
-  html[lang=en] .scene-dock .craft-group button{font-size:min(.8rem,3.14vw)}
+  html[lang=en] .scene-dock .craft-group button{font-size:clamp(.75rem,3.4vw,.82rem)}
+  html[lang=en] .scene-dock .craft-group button span{font-size:inherit;white-space:normal;text-align:center;line-height:1.25;overflow-wrap:anywhere}
   html[lang=en] main:not(.inside,.playing) .preset-buttons .ui-glyph {display:block}
   html[lang=en] #time-bar .time-sequence {max-width:100%}
   html[lang=en] #time-bar #time-play {min-width:54px}
@@ -105,7 +106,7 @@ html[lang=en] #arm-speed {min-width:0}
   html[lang=en] .preset-group .preset-buttons{display:grid;grid-template-columns:minmax(55px,auto) 36px 36px}
   html[lang=en] .scene-dock .preset-buttons button{padding-inline:3px;min-width:0}
   html[lang=en] main:not(.inside,.playing) .scene-dock .preset-buttons i {display:none}
-  html[lang=en] .scene-dock .craft-group button {font-size:.74rem;padding-inline:6px}
+  html[lang=en] .scene-dock .craft-group button {font-size:.74rem;padding-inline:4px}
   html[lang=en] .scene-dock .craft-group {gap:4px}
 }
 @media(max-height:500px) and (min-width:520px) and (max-width:619px) {
@@ -124,6 +125,14 @@ html[lang=en] #arm-speed {min-width:0}
   html[lang=en] #sim-bar .sim-transport button {font-size:.78rem;padding-inline:5px}
   html[lang=en] #sim-bar #sim-step svg {display:none}
   html[lang=en] #build-bar button{font-size:min(3.1vw,.76rem)}
+}
+/* Long control names must leave the time multiplier usable at 320px. */
+@container clock (max-width:365px) {
+  html[lang=en] #sim-bar {grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"transport transport" "clocks status" "views quality";row-gap:4px}
+  html[lang=en] #sim-bar #sim-rate {margin-left:auto;min-width:76px}
+  html[lang=en] #sim-bar #sim-status {max-width:6rem}
+  html[lang=en] #sim-bar #sim-utc {font-size:.72rem}
+  html[lang=en] #sim-bar #sim-play svg {display:none}
 }
 @media(max-width:360px) {
   #app-header .header-actions button,#app-header #orbit-open,#app-header #language-switch {min-width:36px}

@@ -299,7 +299,7 @@ main.playing .snapshot-menu::before{inset:0}
   #enter{gap:6px;padding:0 12px;min-height:42px;font-size:.86rem}
   #enter i:last-child{display:none}
   main[data-mode=home] footer{padding:8px 11px max(8px,env(safe-area-inset-bottom));gap:6px}
-  main[data-mode=home] .scene-dock{display:grid;grid-template-columns:1fr 42px;gap:7px}
+  main[data-mode=home] .scene-dock{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:7px}
   .preset-group,.preset-buttons{width:100%}
   .preset-group{grid-area:1/1}
   .preset-buttons{padding:2px}
