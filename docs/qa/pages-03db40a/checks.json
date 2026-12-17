@@ -1,0 +1,227 @@
+{
+  "url": "https://szm20060312.github.io/tiangong-explorer/",
+  "commit": "03db40a2ab5d8d9d9af2404208c9a236e7055757",
+  "webTree": "45e54d1d05c6a0be39f00fac5baeb1d974694470",
+  "workflow": "https://github.com/szm20060312/tiangong-explorer/actions/runs/50059565967",
+  "network": {
+    "client": "Chrome 159.0.8154.59",
+    "checked": "2026-12-17T13:47:56.903Z",
+    "files": 76,
+    "bytes": 178115361,
+    "entrySHA256": "124977a7ebca9b06ad49f63f730a3d84cc50fd612a2e9348678f2b366ac39e59",
+    "treeSHA256": "e05a191a211cb44fb3dddd65707a947e3522d72314f482008b4bac7bd51b050c",
+    "manifest": "sha256.txt",
+    "firstTry": 76
+  },
+  "languages": {
+    "en": {
+      "browser": "Chrome 159.0.8154.59",
+      "scenes": [
+        "panorama",
+        "data",
+        "knowledge",
+        "orbit",
+        "history",
+        "builder",
+        "attach",
+        "robot",
+        "cabin",
+        "setup",
+        "flight",
+        "experiment",
+        "attitude",
+        "narrow",
+        "narrow-data",
+        "narrow-history",
+        "narrow-builder",
+        "narrow-setup",
+        "narrow-flight",
+        "narrow-experiment",
+        "narrow-knowledge"
+      ],
+      "missionUrl": "https://szm20060312.github.io/tiangong-explorer/?quality=lite&lang=en",
+      "started": "2026-12-17T13:44:01.532Z",
+      "finished": "2026-12-17T13:58:07.616Z",
+      "completed": 10,
+      "errors": 0,
+      "simulationSeconds": 2592000,
+      "telemetryRows": 3601,
+      "finalMissionZeroPowerLossAssertion": true
+    },
+    "zh": {
+      "browser": "Edge 159.0.4402.55",
+      "scenes": [
+        "panorama",
+        "data",
+        "knowledge",
+        "orbit",
+        "history",
+        "builder",
+        "attach",
+        "robot",
+        "cabin",
+        "setup",
+        "flight",
+        "experiment",
+        "attitude",
+        "narrow",
+        "narrow-data",
+        "narrow-history",
+        "narrow-builder",
+        "narrow-setup",
+        "narrow-flight",
+        "narrow-experiment",
+        "narrow-knowledge"
+      ],
+      "missionUrl": "https://szm20060312.github.io/tiangong-explorer/?quality=lite&lang=zh",
+      "started": "2026-12-17T13:44:43.571Z",
+      "finished": "2026-12-17T13:58:47.661Z",
+      "completed": 10,
+      "errors": 0,
+      "simulationSeconds": 2592000,
+      "telemetryRows": 3601,
+      "finalMissionZeroPowerLossAssertion": true
+    }
+  },
+  "mobile": [
+    {
+      "name": "wide text",
+      "width": 320,
+      "height": 660,
+      "controls": 17,
+      "scrollWidth": 320
+    },
+    {
+      "name": "wide text",
+      "width": 375,
+      "height": 812,
+      "controls": 17,
+      "scrollWidth": 375
+    },
+    {
+      "name": "wide text",
+      "width": 568,
+      "height": 320,
+      "controls": 17,
+      "scrollWidth": 568
+    },
+    {
+      "name": "station",
+      "width": 320,
+      "height": 660,
+      "controls": 17,
+      "scrollWidth": 320
+    },
+    {
+      "name": "flight",
+      "width": 320,
+      "height": 660,
+      "controls": 21,
+      "scrollWidth": 320
+    },
+    {
+      "name": "flight",
+      "width": 390,
+      "height": 844,
+      "controls": 21,
+      "scrollWidth": 390
+    },
+    {
+      "name": "flight",
+      "width": 568,
+      "height": 320,
+      "controls": 21,
+      "scrollWidth": 568
+    },
+    {
+      "name": "flight",
+      "width": 844,
+      "height": 390,
+      "controls": 21,
+      "scrollWidth": 844
+    }
+  ],
+  "edgeLanguageTests": 12,
+  "orbitComparison": {
+    "exportSHA256": {
+      "json": "050f6200cc947e54a0dacb5c8dd20bc0233e3d4834f7878714e3015b01d91806",
+      "csv": "45fc5b881dd1cabbb2cf575ea0ee1cde482eefa12806534728ed6154ae5bc394"
+    },
+    "samples": 121,
+    "verifiedBoth": true
+  },
+  "actions": {
+    "conclusion": "success",
+    "nodeTests": 102,
+    "local": {
+      "passed": 97,
+      "jobs": [
+        {
+          "shard": 1,
+          "jobId": 154327817319,
+          "passed": 21,
+          "duration": "34.9m"
+        },
+        {
+          "shard": 2,
+          "jobId": 154327818112,
+          "passed": 26,
+          "duration": "13.5m"
+        },
+        {
+          "shard": 3,
+          "jobId": 154327817627,
+          "passed": 13,
+          "duration": "16.4m"
+        },
+        {
+          "shard": 4,
+          "jobId": 154327817250,
+          "passed": 19,
+          "duration": "27.5m"
+        },
+        {
+          "shard": 5,
+          "jobId": 154327817416,
+          "passed": 18,
+          "duration": "3.3m"
+        }
+      ]
+    },
+    "public": {
+      "passed": 97,
+      "jobs": [
+        {
+          "shard": 1,
+          "jobId": 154351858117,
+          "passed": 21,
+          "duration": "16.2m"
+        },
+        {
+          "shard": 2,
+          "jobId": 154351858140,
+          "passed": 26,
+          "duration": "17.7m"
+        },
+        {
+          "shard": 3,
+          "jobId": 154351858147,
+          "passed": 13,
+          "duration": "27.5m"
+        },
+        {
+          "shard": 4,
+          "jobId": 154351858190,
+          "passed": 19,
+          "duration": "26.1m"
+        },
+        {
+          "shard": 5,
+          "jobId": 154351858229,
+          "passed": 18,
+          "duration": "2.1m"
+        }
+      ]
+    }
+  }
+}
