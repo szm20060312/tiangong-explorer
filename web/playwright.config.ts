@@ -1,9 +1,8 @@
 import { defineConfig } from '@playwright/test'
+import { softwareCI } from './tests/support/renderer.ts'
 
 // CI rasterizes the full GLB in software, including screenshots and any
 // frames awaited by Playwright's actionability checks.
-const softwareCI = (!!process.env.CI && process.platform !== 'win32') || process.env.SOFTWARE_RENDERER==='1'
-
 export default defineConfig({
   testDir: 'tests/browser',
   timeout: softwareCI ? 300000 : process.env.TEST_SITE_URL ? 180000 : 90000,

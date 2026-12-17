@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import {softwareCI} from '../support/renderer.ts'
 
 test.use({ reducedMotion:'no-preference' })
 const choose=(p:Page,id:string)=>p.locator('[data-preset="'+id+'"]').click()
@@ -45,7 +46,6 @@ test('完整播放两个目标，最终画面、选舱、舱门与跳过相同',
   test.slow()
   // The player caps progress at 120 ms per display frame. SwiftShader
   // must still render ~300 full frames even with an accelerated clock.
-  const softwareCI=!!process.env.CI && process.platform!=='win32'
   if(softwareCI)test.setTimeout(45*60_000)
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test'
+import {softwareCI} from '../support/renderer.ts'
 import {describe,events,timeline} from '../../src/missions'
 import {portNames,type Port} from '../../src/layout'
 
@@ -28,7 +29,7 @@ test('逐站跳转全部历史节点，对照在站舱船及来源，末站可�
 })
 
 test('连续回放经过换口、两舱转位和来访船轮换，支持暂停、倍率、跳过和时间轴',async({page})=>{
-  test.setTimeout(process.env.CI?2400000:150000)
+  test.setTimeout(softwareCI?65*60_000:150000)
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.addInitScript(()=>{
     const request=window.requestAnimationFrame.bind(window),start=performance.now()
@@ -36,7 +37,9 @@ test('连续回放经过换口、两舱转位和来访船轮换，支持暂停�
   })
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto('./')
+  // The preceding test checks all 52 HD layouts. On software renderers
+  // exercise the complete timeline with the Lite meshes.
+  await page.goto(softwareCI?'./?quality=lite':'./')
   await page.locator('#history-mode').click()
   await expect(page.locator('#time-title')).toContainText('天和核心舱')
   await page.locator('#time-speed').selectOption('.5')
@@ -55,7 +58,7 @@ test('连续回放经过换口、两舱转位和来访船轮换，支持暂停�
     return log
   })
   await play.click()
-  await expect(play).toHaveText('重新播放',{timeout:process.env.CI?2200000:120000})
+  await expect(play).toHaveText('重新播放',{timeout:softwareCI?60*60_000:120000})
   const values=await results.jsonValue()
   for(const event of events.slice(1))expect(values.some(v=>v.startsWith(describe(event)+' · ')),describe(event)).toBe(true)
   await expect(page.locator('#time-list li')).toHaveCount(6)

@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test'
 import {readFile} from 'node:fs/promises'
+import {softwareCI} from '../support/renderer.ts'
 const click=(p:Page,id:string)=>p.locator('#build-'+id).click()
 const confirm=async(p:Page,id:string)=>{
   await click(p,id)
@@ -96,6 +97,9 @@ test('可从自由方案原有通道往返，重复使用同一存档不新增�
 })
 
 for(const slow of [false,true])test((slow?'低帧率下':'')+'对接机构依次演示接触至锁紧，切回历史时自由方案保持可恢复',async({page})=>{
+  // HD docking advances at most 120 ms per rendered frame. SwiftShader
+  // may spend several seconds on a single draw. Keep all five assertions.
+  if(softwareCI)test.setTimeout(15*60_000)
   if(slow){
     await page.addInitScript(()=>{
       const raf=window.requestAnimationFrame.bind(window)
@@ -119,7 +123,7 @@ for(const slow of [false,true])test((slow?'低帧率下':'')+'对接机构依次
     return log
   })
   await confirm(page,'join')
-  await expect(page.locator('#build-status')).toContainText('已锁紧')
+  await expect(page.locator('#build-status')).toContainText('已锁紧',softwareCI?{timeout:10*60_000}:{})
   const actual=(await phases.jsonValue()).filter(v=>['接触','捕获','缓冲','收拢','锁紧'].includes(v))
   expect(actual).toEqual(['接触','捕获','缓冲','收拢','锁紧'])
   await page.locator('#history-mode').click()

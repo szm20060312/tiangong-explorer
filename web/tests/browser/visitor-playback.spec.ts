@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import {softwareCI} from '../support/renderer.ts'
 
 test.use({reducedMotion:'no-preference',viewport:{width:820,height:640}})
-const softwareCI=!!process.env.CI && process.platform!=='win32'
 const flightTimeout=softwareCI?10*60_000:30_000
 const ship=(p:Page,id:string)=>p.locator('[data-craft="'+id+'"]')
 const skip=(p:Page)=>p.getByRole('button',{name:'跳过动画'}).click()
@@ -33,7 +33,9 @@ test('三艘飞船的六段按钮动画逐段播放，完整、跳过和减少�
   test.setTimeout(softwareCI?65*60_000:120_000)
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto('./')
+  // Render all six flights on the CPU using Lite. Parallel downloads,
+  // queues and HD asset tests keep the default profile.
+  await page.goto(softwareCI?'./?quality=lite':'./')
   const probe=await page.evaluateHandle(()=>{
     const log={phases:[] as string[],hold:''}
     const title=document.querySelector('#motion-title')!
