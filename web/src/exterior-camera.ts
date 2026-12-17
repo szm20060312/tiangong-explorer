@@ -1,3 +1,4 @@
+import * as i18n from './i18n/ui.ts'
 import { Vector3, type Object3D, type PerspectiveCamera } from 'three'
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { names, type ModuleId } from './layout'
@@ -53,7 +54,7 @@ export function exteriorCamera({camera,controls,groups,station,player,invalidate
   function sync(){
     focus.disabled=!selected.value || selected.disabled
     const caption=subject?'跟随 '+(groups[subject]?.userData.label??names[subject as ModuleId]):'WASD 移动 · Q/E 升降'
-    if(info.textContent!==caption)info.textContent=caption
+    if(i18n.source(info)!==caption)i18n.text(info, caption)
     info.classList.toggle('following',!!subject)
   }
   function cut(){
@@ -113,7 +114,7 @@ export function exteriorCamera({camera,controls,groups,station,player,invalidate
   el('camera-home').onclick=()=>frame(null)
 
   window.addEventListener('keydown',e=>{
-    if(!eligible()||typing(e.target)||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
+    if(!eligible()||typing(e.target)||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||document.querySelector('dialog[open]'))return
     if(!/^Key[WASDQE]$/.test(e.code))return
     e.preventDefault()
     if(e.repeat)return
@@ -123,7 +124,7 @@ export function exteriorCamera({camera,controls,groups,station,player,invalidate
   window.addEventListener('keyup',e=>{if(keys.delete(e.code))input()})
   window.addEventListener('blur',release)
   document.addEventListener('visibilitychange',release)
-  document.addEventListener('focusin',e=>{if(typing(e.target))release()})
+  document.addEventListener('focusin',e=>{if(typing(e.target)||document.querySelector('dialog[open]'))release()})
   for(const b of directions){
     const code=b.dataset.cameraKey!
     b.onpointerdown=e=>{

@@ -2,6 +2,9 @@
 web/public/** text=auto eol=lf
 # Vite embeds these strings in the application and includes them in chunk hashes.
 web/**/*.html text eol=lf
+web/knowledge/*.md text eol=lf
+web/knowledge/en/*.md text eol=lf
+web/src/i18n/en/*.json text eol=lf
 *.glb binary
 *.zip binary
 *.png binary

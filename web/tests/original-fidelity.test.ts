@@ -5,7 +5,7 @@ import test from 'node:test'
 import { unzipSync } from 'three/addons/libs/fflate.module.js'
 import { Box3, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import { forEachVertex, part, readAsset } from '../scripts/asset-geometry.ts'
-import { craftFiles, type ModuleId } from '../src/layout.ts'
+import { craftFiles, moduleIds, type ModuleId } from '../src/layout.ts'
 import { correctTianzhouHullLighting } from '../src/visitor-materials.ts'
 
 interface Document {
@@ -112,6 +112,13 @@ test('三舱三船逐材质保留原作的全部三角面及旗帜贴图', () =>
 
   inspect('tiangong-t.glb')
   for (const [id, file] of Object.entries(craftFiles)) inspect('visitors/' + file, id as ModuleId)
+  assert.deepEqual(delivered, reference)
+  assert.deepEqual(flags, new Set(['Tianhe/flag', 'Mengtian/flag.001', 'Wentian/flag.002']))
+
+  // Verify the compressed meshes actually used by the high quality viewer.
+  delivered.clear()
+  flags.clear()
+  for (const id of moduleIds) inspect('detail/' + id + '.glb', id)
   assert.deepEqual(delivered, reference)
   assert.deepEqual(flags, new Set(['Tianhe/flag', 'Mengtian/flag.001', 'Wentian/flag.002']))
 })

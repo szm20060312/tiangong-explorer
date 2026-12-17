@@ -1,6 +1,9 @@
+import * as i18n from './i18n/ui.ts'
 import {Matrix4,Raycaster,Vector2,type Object3D,type PerspectiveCamera} from 'three'
 import panel from './timeline-panel.html?raw'
+import './timeline.css'
 import {drawIcon} from './interface'
+import {historySearch} from './history-search'
 import {events,describe,shipName,timeline,eventSteps} from './missions'
 import {portNames,type Port} from './layout'
 import type {ModelId} from './catalog'
@@ -13,13 +16,15 @@ import {flightGuideFit,setGuideFit} from './docking-guides'
 import type {exteriorCamera} from './exterior-camera'
 import type {interiorViewer} from './interior'
 
+export {events}
+
 type Setup=Parameters<typeof instanceView>
 type Navigation=ReturnType<typeof exteriorCamera>
 type Interior=ReturnType<typeof interiorViewer>
 
 export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setup[3],invalidate:Setup[4],
   nav:Navigation,interior:Interior,camera:PerspectiveCamera,back:()=>void,copy:(layout:LayoutV2)=>void){
-  document.querySelector('#viewport')!.insertAdjacentHTML('beforeend',panel)
+  i18n.mount(document.querySelector('#viewport')!, panel)
   const el=(name:string)=>document.getElementById('time-'+name)!
   const btn=(name:string)=>el(name) as HTMLButtonElement
   const select=(name:string)=>el(name) as HTMLSelectElement
@@ -50,22 +55,22 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
     }
   }
   const state=()=>chapters[current].layout
-  year.add(new Option('全部年份',''))
-  mission.add(new Option('全部任务',''))
+  year.add(i18n.option('全部年份', ''))
+  mission.add(i18n.option('全部任务', ''))
   for(const y of new Set(events.map(e=>e.time.slice(0,4)))){
-    year.add(new Option(y+' 年',y))
+    year.add(i18n.option(y+' 年', y))
     const mark=document.createElement('button')
-    mark.type='button';mark.textContent=y;mark.dataset.year=y
-    mark.title='跳到 '+y+' 年首个事件'
+    mark.type='button';i18n.text(mark, y);mark.dataset.year=y
+    i18n.attr(mark, 'title', '跳到 '+y+' 年首个事件')
     mark.onclick=()=>{year.value=mission.value='';options();jump(events.findIndex(e=>e.time.startsWith(y)))}
     el('years').append(mark)
   }
-  for(const id of new Set(events.map(e=>e.id)))mission.add(new Option(shipName(id),id))
+  for(const id of new Set(events.map(e=>e.id)))mission.add(i18n.option(shipName(id), id))
   function options(){
     eventMenu.replaceChildren()
     events.forEach((e,i)=>{
       if(e.time.startsWith(year.value)&&(!mission.value||mission.value===e.id))
-        eventMenu.add(new Option(e.time.slice(0,10)+' · '+describe(e),String(i)))
+        eventMenu.add(i18n.option(e.time.slice(0,10)+' · '+describe(e), String(i)))
     })
   }
   function expand(show:boolean){
@@ -78,11 +83,11 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
     btn('next').disabled=target===last
     btn('skip').disabled=!busy()
     const action=paused?'继续':playing||busy()?'暂停':current===last?'重新播放':'连续播放'
-    if(btn('play').textContent!==action||!btn('play').querySelector('i')){
+    if(i18n.source(btn('play'))!==action||!btn('play').querySelector('i')){
       const icon=document.createElement('i')
       icon.setAttribute('aria-hidden','true')
       drawIcon(icon,action==='暂停'?'pause':action==='重新播放'?'reset':'play')
-      btn('play').replaceChildren(icon,action)
+      btn('play').replaceChildren(icon,i18n.part(action))
     }
     btn('enter').disabled=busy()||!state().instances.some(i=>i.id===item.value&&templates[i.model].interior)
     item.disabled=busy()
@@ -95,18 +100,18 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
     const e=events[index]
     range.value=String(index)
     range.style.setProperty('--elapsed',(index/last*100)+'%')
-    el('step').textContent=(index+1)+' / '+events.length
+    i18n.text(el('step'), (index+1)+' / '+events.length)
     for(const marker of el('years').querySelectorAll('button'))marker.setAttribute('aria-current',String(e.time.startsWith(marker.dataset.year!)))
-    range.setAttribute('aria-valuetext',e.time.slice(0,10)+' '+describe(e))
+    i18n.attr(range, 'aria-valuetext', e.time.slice(0,10)+' '+describe(e))
     if(!Array.from(eventMenu.options).some(o=>o.value===String(index))){
       year.value=mission.value=''
       options()
     }
     eventMenu.value=String(index)
-    ;(el('index') as HTMLAnchorElement).href='./tiangong/history.html#event-'+index
-    el('date').textContent=e.time.slice(0,10)+'  '+e.time.slice(11,16)+' · 北京时间'
-    el('title').textContent=describe(e)
-    el('note').textContent=e.note??(e.kind==='depart'?'飞船撤离后，原接口恢复空闲。':'完成接合后，飞船与空间站组合飞行。')
+    ;(el('index') as HTMLAnchorElement).href=i18n.historyLink('#event-'+index)
+    i18n.text(el('date'), e.time.slice(0,10)+'  '+e.time.slice(11,16)+' · 北京时间')
+    i18n.text(el('title'), describe(e))
+    i18n.text(el('note'), e.note??(e.kind==='depart'?'飞船撤离后，原接口恢复空闲。':'完成接合后，飞船与空间站组合飞行。'))
     ;(el('source') as HTMLAnchorElement).href=e.src
     const extra=el('extra') as HTMLAnchorElement
     extra.hidden=!e.portSource
@@ -115,18 +120,18 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
   function list(){
     const old=item.value
     item.replaceChildren();el('list').replaceChildren()
-    el('count').textContent=state().instances.length+' 个在站舱船'
+    i18n.text(el('count'), state().instances.length+' 个在站舱船')
     for(const part of state().instances){
       const row=document.createElement('li'),slot=document.createElement('span')
       const link=state().links.find(l=>l.guest===part.id+'/dock')
-      slot.textContent=link?portNames[link.host as Port]:'中心舱段'
+      i18n.text(slot, link?portNames[link.host as Port]:'中心舱段')
       const pick=document.createElement('button')
       pick.type='button';pick.value=part.id
-      pick.append(part.name,slot)
+      pick.append(i18n.part(part.name),slot)
       pick.onclick=()=>{item.value=part.id;item.dispatchEvent(new Event('change'))}
       row.append(pick)
       el('list').append(row)
-      item.add(new Option(part.name,part.id))
+      item.add(i18n.option(part.name, part.id))
     }
     if(state().instances.some(i=>i.id===old))item.value=old
   }
@@ -146,7 +151,7 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
     view.show(state(),'')
     interior.workspace(state(),true)
     if(current===last){playing=paused=false}
-    phase.textContent=describe(events[index])+' · '+state().instances.length+' 个在站舱船'
+    i18n.text(phase, describe(events[index])+' · '+state().instances.length+' 个在站舱船')
     sync()
     if(reset)requestAnimationFrame(()=>{if(active)nav.frame(null)})
   }
@@ -165,7 +170,7 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
     target=index
     loading=true
     info(index);sync()
-    phase.textContent='正在准备 '+describe(events[index])
+    i18n.text(phase, '正在准备 '+describe(events[index]))
     try{
       const next=chapters[index].layout
       await view.prepare(next)
@@ -182,7 +187,7 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
       playing=paused=false
       if(Object.keys(view.objects).length)settle(current)
       else {clean();sync()}
-      phase.textContent='任务载入失败，请重新选择该事件'
+      i18n.text(phase, '任务载入失败，请重新选择该事件')
       console.warn(error)
     }
   }
@@ -211,7 +216,7 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
     wings?.(sample.wing)
     rig?.update(step,sample,t)
     const text=shipName(events[target].id)+' · '+sample.phase
-    if(phase.textContent!==text)phase.textContent=text
+    if(i18n.source(phase)!==text)i18n.text(phase, text)
     invalidate()
     if(t>=1){
       elapsed=0
@@ -220,6 +225,7 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
     }
   }
   function jump(index:number){void go(index,false,true)}
+  const search=historySearch(jump)
   function filter(){
     options()
     if(!eventMenu.options.length){mission.value='';options()}
@@ -230,7 +236,7 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
   eventMenu.onchange=()=>jump(Number(eventMenu.value))
   range.oninput=()=>jump(range.valueAsNumber)
   btn('details').onclick=()=>expand(!!details.hidden)
-  btn('fold').onclick=()=>expand(false)
+  btn('fold').onclick=()=>{expand(false);btn('details').focus()}
   btn('first').onclick=()=>jump(0)
   btn('prev').onclick=()=>jump(Math.max(0,target-1))
   btn('next').onclick=()=>{playing=paused=false;void go(Math.min(last,target+1),true)}
@@ -257,6 +263,7 @@ export function historyViewer(scene:Setup[0],groups:Setup[1],frames:Setup[2],loa
     },
     leave(){
       if(!active)return
+      search.close()
       reflectEvent()
       ticket++
       playing=paused=active=false

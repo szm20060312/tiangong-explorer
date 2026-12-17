@@ -1,7 +1,7 @@
 // Deterministic controller test. Synthetic frame timestamps are not phone measurements.
 import {chromium} from 'playwright'
 import {preview} from 'vite'
-import {writeFile} from 'node:fs/promises'
+import {saveReport} from './qa-report.mjs'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 const revision=execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim()
@@ -24,7 +24,7 @@ try{
     label:document.querySelector('#quality-status').textContent,
     simulatedIntervalMs:window.intervalMs,ratio:canvas.width/canvas.clientWidth
   }))
-  await page.goto('http://127.0.0.1:5187/')
+  await page.goto('http://127.0.0.1:5187/?quality=auto')
   await page.waitForSelector('#enter:enabled')
   await page.selectOption('#module-select','Wentian')
   await page.click('#tools')
@@ -44,6 +44,6 @@ try{
   const recovered=await profile()
   assert.ok(first.ratio>1.4&&reduced.ratio===1&&recovered.ratio>1.4)
   const report={revision,source:'Emulated touch device with controlled frame timestamps',first,reduced,recovered}
-  await writeFile('../docs/qa/quality-control-'+revision+'.json',JSON.stringify(report,null,2)+'\n')
+  await saveReport('quality-control',report,'../docs/qa')
   console.log(report)
 }finally{await browser.close();await server.close()}

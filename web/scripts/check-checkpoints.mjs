@@ -1,4 +1,5 @@
-import {mkdir,writeFile,readFile} from 'node:fs/promises'
+import {readFile} from 'node:fs/promises'
+import {saveReport} from './qa-report.mjs'
 import {execFileSync} from 'node:child_process'
 import {preview} from 'vite'
 import {chromium} from 'playwright'
@@ -46,8 +47,7 @@ try{
     steps.push({time:after.time,commands:after.commands.length,records:after.telemetry.length})
     if(i%10===0)console.log(i,'restores passed')
   }
-  await mkdir('../docs/qa/v3.0',{recursive:true})
-  await writeFile('../docs/qa/v3.0/checkpoints-'+revision+'.json',JSON.stringify({
+  await saveReport('checkpoints',{
     revision,browser:browser.version(),date:new Date().toISOString(),steps,errors
-  },null,2)+'\n')
+  })
 }finally{await browser?.close();await server.close()}

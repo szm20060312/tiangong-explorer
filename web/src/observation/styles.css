@@ -1,0 +1,176 @@
+/* Instruments live in the same projection as the full-size canvas. */
+.observation-actions { display:flex; gap:8px; align-items:center }
+#subject-summary {
+  font-size:.86rem; font-variant-numeric:tabular-nums; color:#c5daec;
+  white-space:pre; text-shadow:0 1px 3px #030913
+}
+#data-open, #leave-clean, #data-frame, #angle-open, #clean-view {
+  display:inline-flex; justify-content:center; align-items:center; gap:7px;
+  min-height:44px; color:var(--sub); font-size:.88rem; background:#0c1b2de8; border-color:#38506a
+}
+#data-open i, #data-frame i { color:var(--accent) }
+#observer-tools { position:absolute; right:var(--gutter); top:22px; z-index:3 }
+#angle-open {
+  display:grid; grid-template-columns:auto auto; border:0; background:transparent;
+  padding:0 5px 5px; gap:0 4px; font-weight:500; font-size:.82rem;
+  text-shadow:0 1px 3px #030913
+}
+#angle-open span { justify-self:end }
+#angle-open i:last-child { justify-self:start }
+#angle-open i:last-child svg { width:15px; height:15px }
+#angle-open i[data-ico=axes] { display:none }
+#angle-open:hover, #angle-open[aria-expanded=true] { background:#14253bed }
+#viewport:has(#angle-options:not([hidden])) #module-names { visibility:hidden }
+#axis-triad { grid-column:1/-1; justify-self:center; overflow:visible }
+#axis-triad g { stroke:currentColor; stroke-width:1.8; stroke-linecap:round }
+#axis-triad text { stroke:none; fill:currentColor; font:600 12px/1 "Segoe UI",sans-serif; text-anchor:middle; dominant-baseline:central }
+#axis-triad [data-axis=x] { color:#ffb394 }
+#axis-triad [data-axis=y] { color:#7de0c9 }
+#axis-triad [data-axis=z] { color:#79c6ff }
+#angle-options {
+  position:absolute; top:0; right:calc(100% + 10px); padding:14px; width:min(230px, 56vw);
+  background:var(--panel); border-radius:12px; border:1px solid #354960;
+  max-height:calc(100dvh - 200px); overflow:auto; overscroll-behavior:contain
+}
+#angle-options p { margin:0 0 9px; font-size:.86rem; font-weight:600 }
+#angle-options p:last-child { margin:10px 0 0; color:var(--muted); font-size:.8rem; font-weight:400; line-height:1.65 }
+#angle-options div { display:grid; grid-template-columns:1fr 1fr; gap:6px }
+#angle-options button { font-size:.85rem; padding:0 5px; min-height:42px }
+.annotation-options { display:flex; gap:12px; align-items:center; margin:10px 0; color:var(--sub); font-size:.84rem }
+.annotation-options select { flex:1; min-width:0; padding-left:9px; font-size:.84rem }
+#module-names[data-style=dimensions] .module-callout { min-height:48px; line-height:1.4; font-weight:600 }
+#module-names .module-callout[data-side=left] { text-align:right }
+#module-names .module-callout[data-side=right] { text-align:left }
+#module-names .module-callout small { display:none }
+#module-names[data-style=dimensions] small {
+  display:block; color:#b8d5ed; font-weight:450; font-size:.77rem;
+  font-variant-numeric:tabular-nums; letter-spacing:.01em; margin-top:2px
+}
+#clean-view { margin-top:9px; width:100% }
+#clean-view kbd { margin-left:10px; color:var(--muted) }
+#model-scale {
+  display:flex; gap:10px; align-items:center; position:absolute; bottom:80px; left:var(--gutter);
+  color:#d2e4f7; font-size:.78rem; font-variant-numeric:tabular-nums; text-shadow:0 1px 3px #030913;
+  cursor:help
+}
+#model-scale div { display:flex; justify-content:center; align-items:flex-end; height:8px; border:1px solid currentColor; border-top:0 }
+#model-scale div::before { content:""; height:4px; width:1px; background:currentColor }
+#model-scale::after { content:"目标面"; color:var(--muted); font-size:.75rem }
+main:has(#motion-summary:not([hidden])) #model-scale { display:none }
+main:not([data-mode=home]) :is(#observer-tools,#observation-data,#model-scale),
+main:is(.playing, .inside, .observing) :is(#observer-tools,#observation-data,#model-scale,#subject-summary,.observation-actions),
+main:has(#assembly:not([hidden])) :is(#observer-tools,#observation-data,#model-scale,#data-open,#subject-summary),
+#viewport:is(.orbital-view,:has(#orbit-panel:not([hidden]))) :is(#observer-tools,#observation-data,#model-scale),
+#viewport:has(#camera-pad:not([hidden])) #model-scale,
+#viewport:has(#observation-data:not([hidden])) :is(#module-names,#model-scale,.overview-caption) { display:none }
+main.observing { grid-template-rows:minmax(0,1fr) }
+main.observing :is(#app-header,footer,#camera-tools,.overview-caption,#module-names) { display:none!important }
+#leave-clean { position:absolute; top:max(14px,env(safe-area-inset-top)); right:var(--gutter); z-index:3 }
+#observation-data {
+  display:flex; flex-direction:column; position:absolute; z-index:3; top:20px; left:var(--gutter);
+  width:min(320px,32vw); max-height:calc(100% - 98px);
+  background:var(--panel); border:1px solid #344860; border-radius:14px; font-size:.86rem
+}
+#observation-data .panel-title { padding:7px 10px 7px 18px; border-bottom:1px solid var(--stroke) }
+#data-close { min-width:40px; display:grid; place-items:center; padding:0; color:var(--sub) }
+.profile-content { padding:15px 17px; overflow:auto; overscroll-behavior:contain }
+.profile-pick { display:flex; align-items:stretch; gap:7px }
+#data-module { min-width:0; flex:1; font-size:.89rem }
+#data-frame { min-height:40px; padding:0 9px; font-size:.85rem }
+#data-figures { display:grid; grid-template-columns:auto 1fr; margin:17px 0 10px; gap:11px 6px }
+#data-figures dt, #data-ports li { color:var(--sub) }
+#data-figures dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; font-weight:600 }
+#data-method { margin:0 0 6px; color:var(--muted); font-size:.8rem; line-height:1.7 }
+#data-source { display:inline-flex; gap:5px; align-items:center; font-size:.82rem; min-height:34px }
+#data-source svg { width:15px; height:15px }
+#observation-data h3 { margin:16px 0 5px; font-size:.94rem }
+#data-ports { margin:0; padding:0; list-style:none }
+#data-ports li { display:flex; gap:8px; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--stroke); font-size:.81rem }
+#data-ports li:last-child { border-bottom:none }
+#data-ports span { text-align:right; color:var(--paper) }
+#data-ports .port-free { color:var(--good) }
+@media (prefers-reduced-motion:no-preference) {
+  #observation-data:not([hidden]),#angle-options:not([hidden]) { animation:reveal-panel .18s var(--ease) }
+}
+@media (max-width:1040px), (max-height:760px) {
+  #observer-tools { top:13px }
+  #angle-open { display:flex; gap:5px; background:#0c1b2de8; border:1px solid #344860; padding:0 10px; min-height:40px }
+  #angle-open i[data-ico=axes] { display:inline-flex }
+  #axis-triad { display:none }
+  #model-scale { bottom:72px }
+  #observation-data { width:min(320px,40vw) }
+}
+@media (min-width:671px) and (max-width:1180px), (min-width:671px) and (max-height:500px) {
+  #viewport:has(#observation-data:not([hidden])) { --profile-width:min(320px,40vw) }
+  #viewport:has(#observation-data:not([hidden])) #view { width:calc(100% - var(--profile-width)); margin-left:var(--profile-width) }
+  #viewport #observation-data {
+    left:0; top:0; width:var(--profile-width); max-height:calc(100% - 68px); border-radius:0 0 12px 0; border-width:0 1px 1px 0
+  }
+}
+@media (max-width:840px) {
+  #observer-tools { right:11px; top:12px }
+  #subject-summary { font-size:.81rem }
+  #angle-open { font-size:.82rem; padding:0 7px }
+  #data-open { padding:0 10px; min-height:42px }
+}
+@media (max-width:670px) {
+  .annotation-options { display:none }
+  main[data-mode=home]:not(.playing) .overview-caption {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:7px 4px; width:calc(100% - var(--gutter)*2)
+  }
+  .overview-caption .overview-state { min-width:0; max-width:none; align-self:center }
+  #subject-summary { grid-row:2; grid-column:1/-1; font-size:min(.8rem,3.6vw) }
+  .observation-actions { grid-row:1; grid-column:2; gap:5px }
+  #data-open { font-size:min(3.8vw,.84rem); padding-inline:8px }
+  #data-open i, #angle-open i[data-ico=axes] { display:none }
+  #observer-tools { top:76px; right:var(--gutter) }
+  #angle-open { min-height:38px; font-size:min(.82rem,3.8vw) }
+  #angle-options { width:min(230px,62vw); max-height:calc(100dvh - 310px) }
+  #viewport:has(#observation-data:not([hidden])) { --profile-height:min(51%,410px) }
+  #viewport:has(#observation-data:not([hidden])) #view { height:calc(100% - var(--profile-height)) }
+  #observation-data {
+    top:auto; left:0; width:100%; bottom:0; height:var(--profile-height); max-height:none;
+    border-radius:0; border-width:1px 0 0
+  }
+  main[data-mode=home] .scene-meta #quality-tools:has(#quality-status:not(:empty)) { width:auto }
+  main:has(#observation-data:not([hidden])) .scene-meta, #viewport:has(#observation-data:not([hidden])) #camera-tools { visibility:hidden }
+  #viewport:has(#observation-data:not([hidden])) #observer-tools { display:none }
+  #data-figures { gap:6px 10px; margin-top:12px }
+  .profile-content { padding:10px 14px }
+  #model-scale { bottom:64px }
+  main:has(#module-select option:not([value=""]):checked) #model-scale { display:none }
+  #angle-options button { font-size:min(.87rem,3.8vw) }
+}
+@media (max-width:670px) and (max-height:720px) {
+  #angle-open { padding-inline:7px }
+  #angle-open span, #angle-open i:last-child { display:none }
+  #angle-open i[data-ico=axes] { display:inline-flex; width:22px }
+  #observer-tools { top:8px; right:9px }
+  .observation-actions { margin-right:41px }
+  #data-open i { display:inline-flex }
+  #data-open span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+}
+@media (max-height:600px) {
+  #model-scale, #subject-summary { display:none }
+  #observer-tools { top:8px; right:60px }
+  #angle-options { right:0; top:44px; max-height:calc(100dvh - 196px) }
+  .annotation-options { display:none }
+  #angle-open { min-height:35px }
+  #data-open { min-height:35px; font-size:.8rem }
+  #observation-data .panel-title { padding-block:2px }
+  .profile-content { padding:9px 12px }
+  #enter,#data-open { padding-inline:8px }
+  .observation-actions { margin-right:0 }
+  .overview-caption .overview-state { max-width:100% }
+  main[data-mode=home]:not(.playing) .overview-caption { width:auto; grid-template-columns:auto; gap:6px }
+  main[data-mode=home] .observation-actions { grid-row:auto; grid-column:auto }
+  #data-open i { display:inline-flex }
+  #data-open span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+}
+@media (min-width:501px) and (max-width:670px) and (max-height:500px) {
+  #viewport:has(#observation-data:not([hidden])) #view { width:52%; margin-left:48%; height:100% }
+  #observation-data { top:0; width:48%; height:100%; border-width:0 1px 0 0 }
+}
+@media (min-height:501px) and (max-height:600px) {
+  #observer-tools { right:12px }
+}

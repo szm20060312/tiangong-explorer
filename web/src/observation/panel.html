@@ -1,0 +1,50 @@
+<div id="observer-tools">
+  <button id="angle-open" aria-controls="angle-options" aria-expanded="false" aria-label="切换观察视角" title="切换观察视角">
+    <svg id="axis-triad" viewBox="-45 -45 90 90" width="90" height="90" aria-hidden="true">
+      <g data-axis="x"><line/><text>X</text></g>
+      <g data-axis="y"><line/><text>Y</text></g>
+      <g data-axis="z"><line/><text>Z</text></g>
+      <circle r="3.4" fill="currentColor"/>
+    </svg>
+    <i data-ico="axes"></i><span>视角</span><i data-ico="down"></i>
+  </button>
+  <div id="angle-options" hidden>
+    <p>整站视角</p>
+    <div role="group" aria-label="切换整站视角">
+      <button data-angle="default">全景</button>
+      <button data-angle="zenith">背地侧</button>
+      <button data-angle="nadir">向地侧</button>
+      <button data-angle="side">侧面</button>
+    </div>
+    <label class="annotation-options">标注
+      <select id="annotation-style" aria-label="舱段标注内容">
+        <option value="dimensions">名称与舱长</option>
+        <option value="on">仅名称</option>
+        <option value="off">隐藏</option>
+      </select>
+    </label>
+    <button id="clean-view" aria-keyshortcuts="V"><i data-ico="clean"></i>专注观察 <kbd>V</kbd></button>
+    <p>在画面上按方向键环绕，按 F 聚焦所选舱段。</p>
+  </div>
+</div>
+<aside id="observation-data" aria-labelledby="profile-title" hidden>
+  <div class="panel-title">
+    <h2 id="profile-title">构型数据</h2>
+    <button id="data-close" aria-label="收起构型数据"><i data-ico="close"></i></button>
+  </div>
+  <div class="profile-content">
+    <div class="profile-pick">
+      <select id="data-module" aria-label="查看舱船数据"></select>
+      <button id="data-frame"><i data-ico="focus"></i><span>聚焦</span></button>
+    </div>
+    <dl id="data-figures"></dl>
+    <p id="data-method"></p>
+    <a id="data-source" target="_blank" rel="noopener" hidden>公开尺寸来源<i data-ico="external"></i></a>
+    <h3>对接口</h3>
+    <ul id="data-ports"></ul>
+  </div>
+</aside>
+<div id="model-scale" title="比例尺对应镜头目标点所在的成像平行面。不同深度的物体比例不同。">
+  <div></div><span></span>
+</div>
+<button id="leave-clean" hidden><i data-ico="exitFull"></i>显示工具</button>

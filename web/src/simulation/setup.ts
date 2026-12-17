@@ -1,3 +1,4 @@
+import * as i18n from '../i18n/ui.ts'
 import {preset,type Frames} from '../layout.ts'
 import {emptyLayout,fromV1,type SaveFile} from '../workspace.ts'
 import {timeline,describe} from '../missions.ts'
@@ -10,18 +11,20 @@ import {eop,day} from '../orbit/earth.ts'
 import {button,choices,el,field,fmt,menu,num,numbers,set,span,utc,value} from './controls.ts'
 import {decorate} from './icons.ts'
 import {preview} from './preview.ts'
+import {initialChoices,type SimulationOrigin} from './origin.ts'
+import {initialReadings,startEpoch} from './initial.ts'
 import markup from './setup.html?raw'
 
 type Restored=ReturnType<typeof restore>
 export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>Promise<SaveFile[]>,
   start:(config:RunConfig,restore?:Restored)=>Promise<void>){
-  document.body.insertAdjacentHTML('beforeend',markup)
+  i18n.mount(document.body, markup)
   decorate({heading:'simulation',dismiss:'cancel',resume:'resume',import:'import',remove:'remove',more:'settings',create:'forward'})
   const dialog=el('setup') as HTMLDialogElement
   const records=timeline()
   const sample=JSON.stringify(sampleOrbit.omm)
   const initial=readGP(sample)
-  let options:SaveFile[]=[],saved:SimulationSave[]=[],source:SaveFile|undefined
+  let options:SaveFile[]=[],saved:SimulationSave[]=[],source:SimulationOrigin|undefined
   let preferredPropagator='numerical'
   const task=()=>Number(value('task'))
   const epoch=()=>Date.parse(value('epoch')+'Z')/1000
@@ -30,7 +33,7 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
     const origin=value('origin')
     if(origin==='blank')return emptyLayout()
     if(origin==='history')return structuredClone(records[num('history')].layout)
-    if(origin==='direct')return structuredClone(source!.layout)
+    if(source&&source.kind!=='history'&&origin===source.kind)return structuredClone(source.layout)
     if(origin==='standard')return fromV1(preset('tee'))
     return structuredClone(options[num('origin')].layout)
   }
@@ -59,11 +62,12 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
         set('epoch-note',(kind==='sample'?'CelesTrak · 更新于 '+sampleOrbit.retrieved:'文件首组根数')+
           ' · NORAD '+gp.catalog+' · 历元 '+utc(gp.utc).replace('T',' ')+' UTC。距历元 '+fmt(offset,2)+' 天。建议在历元前后 7 天内作演示，未给出误差保证。')
         if(kind==='sample'){
-          const link=document.createElement('a');link.href=sampleOrbit.source;link.textContent='样例来源';link.target='_blank';link.rel='noopener'
+          const link=document.createElement('a');link.href=sampleOrbit.source;i18n.text(link, '样例来源');link.target='_blank';link.rel='noopener'
           el('epoch-note').append(' ',link)
         }
       }catch{set('epoch-note','请提供可解析的地心 TEME 根数，TLE 需含校验位。')}
     }else set('epoch-note','参考系 GCRF，位置和速度采用国际单位制。此处输入的初始状态与上方时间对应。')
+    orbitPreview()
   }
   let suggestedName=''
   function layout(resetName=false){
@@ -79,9 +83,14 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
     }else if(selector.disabled)selector.value=preferredPropagator
     selector.disabled=index===6
     set('brief',mission.intro+(index?' 时限 '+span(mission.timeLimit)+'。':''))
+    set('advice',index?'练习任务使用预设构型。含工程估算，仅供研究与科普。':
+      value('origin')==='history'?'仅复制历史构型，轨道起始时间按 UTC 设置。含工程估算，仅供研究与科普。':
+      '使用构型副本，不影响原方案。含工程估算，仅供研究与科普。')
     const updateName=resetName||value('name')===suggestedName||!value('name').trim()
     const selectedSource=menu(value('origin')==='history'?'history':'origin')
-    suggestedName=index?mission.name:selectedSource.selectedOptions[0].textContent!.slice(0,66)
+    const design=source?.kind==='direct'&&value('origin')==='direct'?source.name:undefined
+    const fromDesign=design&&i18n.locale()==='en'?(i18n.defaultDesignName(design)?i18n.t(design):design):undefined
+    suggestedName=(index?i18n.t(mission.name):fromDesign??selectedSource.selectedOptions[0].text).slice(0,66)
     if(updateName)field('name').value=suggestedName
     try{
       const chosen=chooseLayout()
@@ -102,16 +111,23 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
     }
     return {kind:'gp',data:value('kind')==='sample'?sample:value('gp')}
   }
+  function orbitPreview(){
+    try{
+      const data=initialReadings(input(),epoch())
+      set('altitude',fmt(data.height/1000,1)+' km')
+      set('speed',fmt(data.speed/1000,3)+' km/s')
+      set('period',fmt(data.period/60,2)+' min')
+      set('initial-note',data.warning)
+    }catch(error){
+      for(const id of ['altitude','speed','period'])set(id,'—')
+      set('initial-note',error instanceof SyntaxError?'请提供有效的根数文件或粘贴完整数据。':(error as Error).message)
+    }
+  }
   async function launch(restored?:Restored){
     const config:RunConfig=restored?.state.config??{layout:chooseLayout(),name:value('name').trim(),mission:task(),crew:num('crew'),
       initial:input(),epoch:epoch(),propagator:value('propagator') as RunConfig['propagator'],overrides:{},
       forces:{j2:field('j2').checked,drag:field('drag').checked,thirdBody:field('thirdBody').checked,radiation:field('radiation').checked}}
-    // The datetime control displays whole milliseconds. Preserve the source
-    // epoch's sub-millisecond fraction when the displayed time was accepted.
-    if(!restored&&config.initial.kind==='gp'){
-      const sourceEpoch=readGP(config.initial.data).utc
-      if(Math.round(config.epoch*1000)===Math.trunc(sourceEpoch*1000))config.epoch=sourceEpoch
-    }
+    if(!restored)config.epoch=startEpoch(config.initial,config.epoch)
     validateConfig(config,frames)
     el('start').setAttribute('aria-busy','true')
     button('remove').disabled=true
@@ -128,7 +144,7 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
   }
   function checkpointDetails(){
     const file=saved[Number(value('files'))]
-    set('file-info',file&&Number.isFinite(file.state?.elapsed)?'模拟用时 '+span(file.state.elapsed)+' · '+new Date(file.updatedAt).toLocaleString('zh-CN'):'')
+    set('file-info',file&&Number.isFinite(file.state?.elapsed)?'模拟用时 '+span(file.state.elapsed)+' · '+new Date(file.updatedAt).toLocaleString(i18n.languageTag()):'')
   }
   function focusFiles(){
     const target=saved.length?menu('files'):button('import')
@@ -141,7 +157,7 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
     saved=[]
     try{saved=await files.list();set('storage','')}
     catch(e){set('storage',(e as Error).message)}
-    choices('files',saved.length?saved.map((f,i)=>[String(i),f.name+' · '+new Date(f.updatedAt).toLocaleString('zh-CN')]):[['','暂无检查点']],'0')
+    choices('files',saved.length?saved.map((f,i)=>[String(i),f.name+' · '+new Date(f.updatedAt).toLocaleString(i18n.languageTag())]):[['','暂无检查点']],'0')
     const loading=button('create').disabled
     button('resume').disabled=button('remove').disabled=menu('files').disabled=loading||!saved.length
     el('file-actions').hidden=!saved.length
@@ -155,6 +171,7 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
   field('epoch').value=utc(initial.utc)
   for(const id of ['origin','task','history'])menu(id).onchange=()=>layout()
   for(const id of ['kind','propagator','epoch','gp'])field(id).onchange=model
+  for(const id of ['elements','state','gp','epoch'])el(id).addEventListener('input',orbitPreview)
   button('adopt').onclick=()=>void safe(()=>{field('epoch').value=utc(readGP(value('gp')).utc);model()})
   field('orbit-file').onchange=()=>void safe(async()=>{
     const f=field('orbit-file').files?.[0]
@@ -171,17 +188,16 @@ export function setup(frames:Frames,files:ReturnType<typeof archive>,plans:()=>P
   button('resume').onclick=()=>void safe(()=>launch(restore(saved[num('files')],frames)))
   button('remove').onclick=()=>void safe(async()=>{
     const file=saved[num('files')]
-    if(confirm('从本机删除检查点“'+file.name+'”？')){await files.remove(file.id);await list()}
+    if(confirm(i18n.t('从本机删除检查点“'+file.name+'”？'))){await files.remove(file.id);await list()}
   })
-  return async(direct?:SaveFile,focusRestore=false,eventIndex?:number)=>{
+  return async(origin?:SimulationOrigin,focusRestore=false,valid=()=>true)=>{
     if(dialog.open)return
-    source=direct;options=await plans()
-    choices('origin',[...(direct?[['direct','当前方案 · '+direct.name]]:[]),['standard','标准空间站 · T 字构型'],
-      ['history','历史节点'],['blank','空白工程场景'],...options.map((f,i)=>[String(i),'方案 · '+f.name])],direct?'direct':'standard')
-    if(eventIndex!==undefined&&records[eventIndex]){
-      menu('origin').value='history'
-      menu('history').value=String(eventIndex)
-    }
+    const available=await plans()
+    if(!valid()||dialog.open)return
+    source=origin;options=available
+    const selection=initialChoices(source,options)
+    choices('origin',selection.options,selection.selected)
+    if(source?.kind==='history'&&records[source.index])menu('history').value=String(source.index)
     menu('task').value='0';set('error','')
     menu('files').disabled=button('resume').disabled=button('remove').disabled=button('to-files').disabled=true
     set('file-info','')

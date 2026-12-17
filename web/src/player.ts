@@ -1,3 +1,4 @@
+import * as i18n from './i18n/ui.ts'
 import { Matrix4, type Object3D, type PerspectiveCamera } from 'three'
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { isCraft, moduleIds, names, preset, snapshots, solve,
@@ -27,7 +28,7 @@ type Scene = {
 
 const el=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T
 function say(node:HTMLElement,value:string) {
-  if(node.textContent!==value)node.textContent=value
+  if(i18n.source(node)!==value)i18n.text(node, value)
 }
 
 export function transitionPlayer(scene:Scene) {
@@ -80,7 +81,7 @@ export function transitionPlayer(scene:Scene) {
     const last=queue.at(-1)??active
     say(route,'目标 '+label(active)+' · 待播 '+queue.length+(queue.length?' · 最后 '+label(last):''))
     clear.disabled=!queue.length
-    skip.title='直接到达'+label(last)
+    i18n.attr(skip, 'title', '直接到达'+label(last))
     skip.disabled=skipping&&!queue.length
     pause.disabled=skipping
     say(pause,paused?'继续':'暂停')
@@ -115,12 +116,12 @@ export function transitionPlayer(scene:Scene) {
     list.replaceChildren()
     for(const step of plan??[]){
       const li=document.createElement('li')
-      li.textContent=(step.date||'模拟变换')+' · '+step.summary
+      i18n.text(li, (step.date||'模拟变换')+' · '+step.summary)
       list.append(li)
     }
     if(!plan) {
       const li=document.createElement('li')
-      li.textContent='自由拼装未找到可验证的安全路径，直接恢复目标构型。'
+      i18n.text(li, '自由拼装未找到可验证的安全路径，直接恢复目标构型。')
       list.append(li)
     }
     summary.hidden=!list.childElementCount

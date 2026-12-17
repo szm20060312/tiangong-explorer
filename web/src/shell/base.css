@@ -1,0 +1,103 @@
+/* Shared layout, fallback controls and the preview transport. */
+html { color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin: 0; color: #edf3fa; background: #101721; font: 1rem/1.5 system-ui, sans-serif; }
+main { height: 100dvh; display: grid; grid-template-rows:auto minmax(0,1fr) auto; }
+header { border-bottom:1px solid #26394a; }
+h1 { margin:0; white-space:nowrap; }
+#camera-tools:not([hidden]) { display:flex;align-items:center;font-size:.88rem; }
+#camera-tools button {padding:0}
+#camera-info {color:var(--muted);font-size:.82rem;pointer-events:none}
+#viewport { position:relative; min-height:0; min-width:0; }
+#camera-pad:not([hidden]) { position:absolute; inset:auto clamp(.45rem,2vw,1.25rem) .6rem; display:flex; justify-content:space-between; pointer-events:none; }
+#camera-pad div { display:grid; gap:4px; }
+#camera-pad div:first-child { grid-template-columns:repeat(3,1fr); }
+#camera-pad button { pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none; width:clamp(44px,6vw,60px); min-height:46px; padding:0; font-size:.85rem; line-height:1.2; background:#172535f2; border-color:#59738c; }
+#camera-pad kbd { display:block; font:600 .75rem/1.4 system-ui; color:#9fd9fc; }
+#camera-pad button.held { background:var(--active); color:#091b2a; }
+#camera-pad .held kbd { color:inherit; }
+[data-camera-key=KeyW] { grid-column:2; }
+[data-camera-key=KeyA] { grid-column:1; }
+canvas { display: block; width: 100%; height: 100%; min-height: 0; touch-action: none; }
+footer { padding: .65rem clamp(.7rem,3vw,2rem) max(.65rem, env(safe-area-inset-bottom)); display:grid; gap:.5rem; background:#131e2a; border-top:1px solid var(--stroke); }
+.toolbar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+select,button { font:inherit; color:#eef7ff; background:var(--surface); border:1px solid var(--stroke); border-radius:6px; }
+select { min-height:44px; padding-inline:.45rem; }
+#selection-status { color: #b9ddff; }
+#quality-tools {display:flex;align-items:center;gap:.5rem;margin-left:auto;font-size:.86rem;color:var(--muted)}
+#quality-status:empty {display:none}
+#quality {font-size:.9rem}
+@media(max-width:650px) {
+  #quality-tools {flex-wrap:wrap;gap:.35rem}
+  #quality-tools:has(#quality-status:not(:empty)) {width:100%}
+}
+#benchmark {font-size:.86rem;font-variant-numeric:tabular-nums}
+#benchmark input {color:inherit;background:#101721;border:1px solid var(--stroke);border-radius:5px;padding:.55rem;width:10rem;max-width:100%}
+#benchmark input::placeholder {color:var(--muted)}
+#benchmark summary {color:var(--active);cursor:pointer;padding:.5rem 0}
+#benchmark details[open] {display:flex;gap:.4rem;flex-wrap:wrap}
+button { min-height:44px; padding-inline:.75rem; cursor:pointer; }
+button:hover:not(:disabled),select:hover:not(:disabled) { border-color:#72bcff; }
+button:disabled,select:disabled { opacity:.5; cursor:default; }
+button[aria-pressed="true"],button[aria-expanded="true"] { color:#081a24; background:var(--active); border-color:var(--active); }
+:focus-visible { outline:3px solid #8dd9ff; outline-offset:2px; }
+a { color: #a5d7ff; text-underline-offset:.18em; }
+#status { color:var(--muted); font-size:.92rem; }
+#assembly { position:absolute; top:4.25rem; right:.75rem; width:min(22rem,calc(100vw - 1.5rem)); padding:.9rem; border:1px solid var(--stroke); border-radius:.6rem; background:#15202ef7; max-height:52dvh; overflow:auto; z-index:2; }
+#assembly .toolbar + .toolbar { margin-top: .6rem; }
+#assembly select { max-width: 100%; }
+#operation { display:block; margin-top:.6rem; }
+[data-move] { touch-action:none; }
+.playing :is(#assembly,#tools,#enter,#status),
+.playing .craft-group:not(:has([aria-busy="true"])),
+.playing [data-craft]:not([aria-busy="true"]),
+.playing footer > .toolbar:not(:first-child) { display:none; }
+.playing .craft-group:has([aria-busy="true"])::before { content:"点船名取消载入"; color:var(--muted); }
+#playback:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.5rem 1.5rem; }
+#motion-route,#motion-note { color:var(--muted); font-size:.85rem; font-variant-numeric:tabular-nums; }
+#motion-route { display:none; }
+.playing #motion-route { display:block; }
+#motion-title { font-size:1.08rem; font-weight:600; }
+#motion-info { display:flex; flex-wrap:wrap; gap:0 1rem; align-items:baseline; }
+#motion-progress { display:block; width:100%; margin-top:.36rem; height:5px; border:0; border-radius:4px; overflow:hidden; background:#34495c; accent-color:#80d6ff; }
+#motion-progress::-webkit-progress-bar { background:#34495c; }
+#motion-progress::-webkit-progress-value { background:#80d6ff; }
+#motion-actions { display:grid; grid-template-columns:auto auto auto auto; gap:.4rem; }
+#motion-auto { min-width:8em; }
+#motion-skip { color:#092233; background:var(--active); border-color:var(--active); font-weight:600; }
+#motion-summary { position:relative; font-size:.9rem; color:var(--active); }
+#motion-summary summary { cursor:pointer; padding:.5rem; }
+#motion-summary ol { position:fixed; bottom:24%; left:5%; max-width:90%; max-height:50dvh; overflow:auto; padding:1rem 1rem 1rem 2.6rem; color:#edf3fa; background:#182433; border:1px solid var(--stroke); border-radius:6px; }
+@media(max-width:850px) {
+  #playback:not([hidden]) { grid-template-columns:1fr; }
+  #motion-actions { grid-template-columns: .7fr 1.55fr 1fr 1.14fr; gap:.32rem; }
+  #motion-actions button { min-width:0; padding:0; font-size:clamp(.78rem,3.45vw,.96rem); }
+}
+@media(max-width:560px) {
+  .playing footer > .toolbar:first-child { display:grid; grid-template-columns:auto auto auto minmax(0,1fr); }
+  .playing [data-preset] { padding-inline:.4rem; min-width:44px; }
+  .playing label:has(#history-layout) { font-size:0; }
+  .playing #history-layout { width:100%; font-size:.8rem; }
+  .playing .craft-group { grid-column:1/-1; order:1; }
+  #motion-route { grid-column:1/-1; }
+  #motion-title { font-size:1rem; }
+  #motion-note { width:100%; }
+}
+@media(max-height:500px) and (min-width:561px) {
+  header { padding-block:.12rem; }
+  header h1 { font-size:1rem; }
+  footer { max-height:40dvh; overflow:auto; }
+  .playing footer { max-height:none; }
+  .playing footer { padding:.3rem .5rem; font-size:.83rem; gap:.25rem; }
+  #playback:not([hidden]) { grid-template-columns:1fr auto; gap:.3rem; }
+  #motion-actions button { font-size:.8rem; padding:0 .25rem; }
+  #motion-title { font-size:.92rem; }
+}
+@media(max-width:650px) {
+  .toolbar {gap:.4rem}
+  footer {font-size:.88rem}
+  main:has(#assembly:not([hidden])) #room-panel {visibility:hidden}
+}
+@media(max-width:700px) {
+  main:not(.playing):not([data-mode=home]) footer {max-height:43dvh;overflow:auto}
+}

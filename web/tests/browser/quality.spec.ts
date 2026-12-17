@@ -1,13 +1,55 @@
 import {expect,test} from '@playwright/test'
 
+test('默认全景首帧使用三舱高清网格，缩远仍保留，来访飞船在入场前就绪',async({page})=>{
+  const paths:string[]=[]
+  page.on('request',r=>paths.push(new URL(r.url()).pathname))
+  await page.goto('./')
+  const quality=page.locator('#quality')
+  await expect(quality).toBeEnabled()
+  await expect(quality).toHaveValue('high')
+  const status=page.locator('#quality-status')
+  await expect(status).toHaveText('高清细节已就绪')
+  const details=()=>paths.filter(p=>p.includes('/detail/')).map(p=>p.split('/').pop()).sort()
+  expect(details()).toEqual(['Mengtian.glb','Tianhe.glb','Wentian.glb'])
+  const readyBeforeFirstFrame=await page.evaluate(()=>
+    performance.getEntriesByName('station-detail-ready')[0].startTime<=
+    performance.getEntriesByName('station-first-frame')[0].startTime)
+  expect(readyBeforeFirstFrame).toBe(true)
+  const ratio=()=>page.locator('#view').evaluate(c=>(c as HTMLCanvasElement).width/c.clientWidth)
+  expect(await ratio()).toBe(2)
+  await page.locator('#zoom-out').click()
+  await expect(status).toHaveText('高清细节已就绪')
+  await page.locator('[data-craft=Tianzhou5]').click()
+  await expect(page.locator('#module-select')).toHaveValue('Tianzhou5')
+  expect(details()).toEqual(['Mengtian.glb','Tianhe.glb','Tianzhou5.glb','Wentian.glb'])
+  await quality.selectOption('lite')
+  await expect(status).toBeEmpty()
+  expect(await ratio()).toBe(1)
+  await expect(page.locator('#module-select')).toHaveValue('Tianzhou5')
+})
+
+test('默认画质单舱下载失败仍可操作，重试只补缺失的高清分件',async({page})=>{
+  const details:string[]=[]
+  page.on('request',r=>{if(r.url().includes('/detail/'))details.push(r.url().split('/').pop()!)})
+  await page.route('**/detail/Tianhe.glb',route=>route.abort(),{times:1})
+  await page.goto('./')
+  await expect(page.locator('#quality-retry')).toBeVisible()
+  await page.locator('#module-select').selectOption('Tianhe')
+  await page.locator('#quality-retry').click()
+  await expect(page.locator('#quality-status')).toHaveText('高清细节已就绪')
+  await expect(page.locator('#module-select')).toHaveValue('Tianhe')
+  expect(details.sort()).toEqual(['Mengtian.glb','Tianhe.glb','Tianhe.glb','Wentian.glb'])
+})
+
 test('轻量首屏不请求高清，网络中断后可重试，切换保留选舱和已修改的构型',async({page})=>{
   const paths:string[]=[]
   page.on('request',r=>paths.push(new URL(r.url()).pathname))
   await page.route('**/detail/Wentian.glb',route=>route.abort(),{times:1})
-  await page.goto('./')
+  await page.goto('./?quality=lite')
   const quality=page.locator('#quality')
   const select=page.locator('#module-select')
   await expect(quality).toBeEnabled()
+  await expect(quality).toHaveValue('lite')
   expect(paths.some(path=>path.endsWith('/lite/tiangong-t.glb'))).toBeTruthy()
   expect(paths.filter(path=>path.includes('/detail/'))).toEqual([])
   const bytes=await page.evaluate(()=>[...performance.getEntriesByType('navigation'),...performance.getEntriesByType('resource')]
@@ -35,7 +77,8 @@ test('近看时自动载入高清，切回流畅后迟到的资源不改变画�
   const wait=new Promise<void>(resolve=>{release=resolve})
   const path='**/detail/Wentian.glb'
   await page.route(path,async route=>{await wait;await route.continue()})
-  await page.goto('./')
+  await page.goto('./?quality=auto')
+  await expect(page.locator('#quality')).toHaveValue('auto')
   await page.locator('#module-select').selectOption('Wentian')
   await page.locator('#tools').click()
   const request=page.waitForRequest(path)

@@ -3,7 +3,7 @@
 import {chromium} from 'playwright'
 import {preview} from 'vite'
 import {Matrix4,Vector3} from 'three'
-import {writeFile} from 'node:fs/promises'
+import {saveReport} from './qa-report.mjs'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {observations} from '../src/observations.ts'
@@ -118,8 +118,8 @@ try{
   }
   assert.equal(stops.length,Object.values(observations).flat().length)
   assert.deepEqual(errors,[])
-  await writeFile('../docs/qa/cabin-checks-'+revision+'.json',JSON.stringify({
+  await saveReport('cabin-checks',{
     revision,browser:b.version(),stops,limits,movements,modeSwitches:['preview to history','construction to preview'],errors
-  },null,2)+'\n')
+  },'../docs/qa')
   console.log(stops.length,'stops; bounded movement',limits,'; mode switches passed')
 }finally{await b.close();await server.close()}

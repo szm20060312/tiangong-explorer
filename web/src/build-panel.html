@@ -75,8 +75,15 @@
   </div>
   <div class="panel-row build-quick-add">
     <select aria-label="舱段库" id="build-kind"><option value="Tianhe">天和核心舱</option><option value="Wentian">问天实验舱</option><option value="Mengtian">梦天实验舱</option><option value="Shenzhou15">神舟载人飞船</option><option value="Tianzhou5">天舟货运飞船</option></select>
-    <button id="build-add" class="primary" data-build-icon="plus">添加舱段</button>
+    <button id="build-add" class="primary" title="放置一座独立的舱船" data-build-icon="plus">独立添加</button>
   </div>
+  <details id="build-attach" hidden>
+    <summary data-build-icon="dock">按接口接入 <span id="build-free-count"></span></summary>
+    <p id="build-attach-hint"></p>
+    <label class="panel-row">接收口<select id="build-attach-host"></select></label>
+    <label class="panel-row">新舱口<select id="build-attach-guest"></select></label>
+    <button id="build-attach-preview" data-build-icon="dock" aria-describedby="build-attach-hint">预览接入</button>
+  </details>
   <fieldset id="build-edit">
     <div class="build-current">
       <h3 id="build-selection"></h3>

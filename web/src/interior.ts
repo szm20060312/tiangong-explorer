@@ -1,3 +1,4 @@
+import * as i18n from './i18n/ui.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { cabinPorts, names, portNames, solve, type Frames, type Layout, type CabinId, type CabinPort } from './layout'
@@ -51,15 +52,15 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   scroll.addEventListener('scroll',()=>{
     const lower=scroll.scrollTop>scroll.clientHeight*.25
     if((jump.getAttribute('aria-controls')==='room-walk')===lower)return
-    jump.textContent=lower?'舱门':'设备'
-    jump.title=lower?'返回参观与舱门':'查看舱内设备与物品'
+    i18n.text(jump, lower?'舱门':'设备')
+    i18n.attr(jump, 'title', lower?'返回参观与舱门':'查看舱内设备与物品')
     jump.setAttribute('aria-controls',lower?'room-walk':'cabin-tools')
   },{passive:true})
   function expand(show:boolean){
     panel.classList.toggle('collapsed',!show)
     button('room-toggle').setAttribute('aria-expanded',String(show))
-    button('room-toggle').textContent=show?'收起':'展开'
-    button('room-toggle').title=(show?'收起':'展开')+'操作面板'
+    i18n.text(button('room-toggle'), show?'收起':'展开')
+    i18n.attr(button('room-toggle'), 'title', (show?'收起':'展开')+'操作面板')
   }
   button('room-toggle').onclick=()=>expand(panel.classList.contains('collapsed'))
   const portSelect=el<HTMLSelectElement>('room-port')
@@ -88,17 +89,17 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   let equipment:ReturnType<typeof cabinEquipment>|undefined,scope='preview',adapter:DeviceBridge|undefined
   function stop(){
     velocity.setScalar(0);keys.clear();attached=false
-    el('cabin-advice').textContent=''
+    i18n.text(el('cabin-advice'), '')
     panel.querySelectorAll('.held').forEach(key=>key.classList.remove('held'))
-    el('cabin-speed').textContent='0.00 m/s'
-    grip.textContent='抓扶手';grip.setAttribute('aria-pressed','false')
+    i18n.text(el('cabin-speed'), '0.00 m/s')
+    i18n.text(grip, '抓扶手');grip.setAttribute('aria-pressed','false')
   }
   function push(){
     if(!current)return
     const p=camera.position
     const away=new T.Vector3(-p.x,-p.y,0)
     if(Math.abs(p.x)<.55&&Math.abs(p.y)<.65&&!attached){
-      el('cabin-advice').textContent=note.value='靠近扶手或舱壁再推离';return
+      i18n.text(el('cabin-advice'), i18n.text(note, '靠近扶手或舱壁再推离'));return
     }
     stop()
     mobility.value='inertia'
@@ -112,11 +113,11 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     if(attached){stop();return}
     const rail=equipment?.nearestRail()
     if(!rail||rail.distanceTo(camera.position)>1.05){
-      el('cabin-advice').textContent=note.value='靠近顶角或底角的蓝色扶手';return
+      i18n.text(el('cabin-advice'), i18n.text(note, '靠近顶角或底角的蓝色扶手'));return
     }
     stop();attached=true
-    grip.setAttribute('aria-pressed','true');grip.textContent='松开扶手'
-    note.value='已固定在扶手旁，可环顾或推离'
+    grip.setAttribute('aria-pressed','true');i18n.text(grip, '松开扶手')
+    i18n.text(note, '已固定在扶手旁，可环顾或推离')
   }
   let generation=0, current:ModuleId|null=null, entering=false, layout:{links:Connection[]}
   let windowView:((room:T.Object3D,model:string,basis:T.Matrix4,camera:T.PerspectiveCamera)=>void)|undefined
@@ -208,8 +209,8 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   function refresh() {
     if (!current) return
     const own=selectedPort(), next=peer(own)
-    button('door-own').textContent=open.has(own)?'关闭本侧舱门':'打开本侧舱门'
-    button('door-peer').textContent=next && open.has(next)?'关闭对侧舱门':'打开对侧舱门'
+    i18n.text(button('door-own'), open.has(own)?'关闭本侧舱门':'打开本侧舱门')
+    i18n.text(button('door-peer'), next && open.has(next)?'关闭对侧舱门':'打开对侧舱门')
     button('door-own').setAttribute('aria-pressed',String(open.has(own)))
     button('door-peer').setAttribute('aria-pressed',String(!!next && open.has(next)))
     button('door-own').disabled=button('door-peer').disabled=!next
@@ -217,7 +218,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     const route=el('room-route')
     const message=next?'通往'+label(owner(next))+' · '+(canPass(own)?'可以穿舱':
       open.has(own)&&open.has(next)?'正在开启通道':'两侧舱门打开后可通行'):'此处没有可通行的邻舱'
-    if(route.textContent!==message)route.textContent=message
+    if(i18n.source(route)!==message)i18n.text(route, message)
     route.classList.toggle('ready',canPass(own))
     visibleRooms.clear()
     visibleRooms.add(current)
@@ -237,10 +238,10 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       }
     }
     const heading=el('room-name'),name=label(current)
-    if(heading.title!==name||!heading.firstElementChild){
+    if(i18n.sourceAttr(heading, 'title')!==name||!heading.firstElementChild){
       const caption=document.createElement('span')
-      caption.textContent='教学内景'
-      heading.title=name;heading.replaceChildren(name,caption)
+      i18n.text(caption, '教学内景')
+      i18n.attr(heading, 'title', name);heading.replaceChildren(i18n.part(name),caption)
     }
   }
   async function load(id:ModuleId) {
@@ -259,10 +260,10 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
   function switchRoom(id:ModuleId,port?:Port) {
     current=id
     equipment?.enter(id,model(id),label(id))
-    portSelect.replaceChildren(...ports.filter(p=>owner(p)===id).map(p=>new Option(portLabel(p),p)))
+    portSelect.replaceChildren(...ports.filter(p=>owner(p)===id).map(p=>i18n.option(portLabel(p), p)))
     portSelect.value=port??(model(id)==='Tianhe'?id+'/wentianSide':id+'/dock')
-    observe.replaceChildren(new Option('选择观察点',''),
-      ...observations[model(id)].map((o,i)=>new Option(o.name,String(i))))
+    observe.replaceChildren(i18n.option('选择观察点', ''),
+      ...observations[model(id)].map((o,i)=>i18n.option(o.name, String(i))))
     el<HTMLAnchorElement>('room-source').hidden=true
     refresh()
     const epoch=generation
@@ -272,7 +273,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       void load(owner(n)).catch(()=>{
         if(epoch===generation && current===id && peer(p)===n) {
           open.delete(n);refresh()
-          if(selectedPort()===p) note.value='邻舱载入失败，再次打开对侧舱门可重试'
+          if(selectedPort()===p) i18n.text(note, '邻舱载入失败，再次打开对侧舱门可重试')
         }
       })
     }
@@ -290,9 +291,9 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     scroll.scrollTop=0
     entering=true;panel.hidden=false;button('enter').disabled=true
     const epoch=generation
-    el('room-name').textContent=label(id)+' · 载入中'
-    el('room-name').title=''
-    note.value='正在载入'+label(id)+'内景'
+    i18n.text(el('room-name'), label(id)+' · 载入中')
+    i18n.attr(el('room-name'), 'title', '')
+    i18n.text(note, '正在载入'+label(id)+'内景')
     el('room-walk').hidden=true
     try {
       if(!equipment){
@@ -309,8 +310,8 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       const start=model(id)==='Tianhe'?11:1.5
       camera.position.set(0,0,-start);camera.lookAt(0,0,-start-4)
       el('room-walk').hidden=false;onMode(true)
-      note.value=matchMedia('(pointer:coarse),(max-width:840px)').matches?'拖动环顾，长按移动。双门打开后可穿舱。':'拖动画面环顾，按住方向按钮或 WASD 移动'
-    }catch{if(epoch===generation){el('room-name').textContent=label(id)+' · 加载失败';note.value='内景加载失败，可重试或返回舱外';button('enter').disabled=false}}
+      i18n.text(note, matchMedia('(pointer:coarse),(max-width:840px)').matches?'拖动环顾，长按移动。双门打开后可穿舱。':'拖动画面环顾，按住方向按钮或 WASD 移动')
+    }catch{if(epoch===generation){i18n.text(el('room-name'), label(id)+' · 加载失败');i18n.text(note, '内景加载失败，可重试或返回舱外');button('enter').disabled=false}}
     finally{if(epoch===generation)entering=false}
   }
   function facePort() {
@@ -326,18 +327,18 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     if(equipment&&!equipment.door(id,!open.has(id)))return
     if(open.has(id)) open.delete(id);else open.add(id)
     refresh()
-    note.value=doorStatus(p)
+    i18n.text(note, doorStatus(p))
     const epoch=generation
     const here=current
     try{
       if(open.has(p) && open.has(n)) await load(owner(n))
       if(epoch!==generation || current!==here || peer(p)!==n)return
       refresh()
-      if(selectedPort()===p) note.value=doorStatus(p)
+      if(selectedPort()===p) i18n.text(note, doorStatus(p))
     }catch{
       if(epoch!==generation || current!==here || peer(p)!==n)return
       open.delete(n);refresh()
-      if(selectedPort()===p) note.value='邻舱载入失败，再次打开对侧舱门可重试'
+      if(selectedPort()===p) i18n.text(note, '邻舱载入失败，再次打开对侧舱门可重试')
     }
   }
   function cross(port:Port) {
@@ -352,7 +353,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     camera.position.applyMatrix4(into)
     const target=coord(next), local=camera.position.clone().applyMatrix4(target.clone().invert())
     local.z=-Math.max(.025,Math.abs(local.z));camera.position.copy(local.applyMatrix4(target))
-    switchRoom(dest,next);note.value='已进入'+label(dest)
+    switchRoom(dest,next);i18n.text(note, '已进入'+label(dest))
   }
   function move(delta:T.Vector3) {
     if(!current)return
@@ -400,20 +401,20 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     camera.position.set(0,0,-.22).applyMatrix4(coord(selectedPort()))
     cross(selectedPort())
   }}
-  portSelect.onchange=()=>{refresh();note.value=doorStatus(selectedPort())}
+  portSelect.onchange=()=>{refresh();i18n.text(note, doorStatus(selectedPort()))}
   observe.onchange=()=>{
     if(!current)return
     const source=el<HTMLAnchorElement>('room-source')
     if(!observe.value){
       source.hidden=true;source.removeAttribute('href')
-      note.value=doorStatus(selectedPort())
+      i18n.text(note, doorStatus(selectedPort()))
       return
     }
     const item=observations[model(current)][Number(observe.value)]
     stop()
     camera.position.fromArray(item.position);camera.lookAt(new T.Vector3(...item.target))
-    note.value=item.evidence+' · '+item.note
-    source.href=item.source;source.hidden=false
+    i18n.text(note, item.evidence+' · '+item.note)
+    i18n.referenceLink(source,item.source);source.hidden=false
   }
   const moveKeys=new Map([...panel.querySelectorAll<HTMLButtonElement>('[data-move]')].map(b=>[b.dataset.move!,b]))
   function pressKey(code:string,down:boolean){
@@ -422,7 +423,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
     moveKeys.get(code)?.classList.toggle('held',down)
   }
   window.addEventListener('keydown',e=>{
-    if(!current || e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement || e.ctrlKey || e.altKey || e.metaKey)return
+    if(!current || e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement || e.ctrlKey || e.altKey || e.metaKey||document.querySelector('dialog[open]'))return
     if(e.code==='Space'&&e.target instanceof HTMLButtonElement)return
     if(moveKeys.has(e.code)){pressKey(e.code,true);e.preventDefault()}
   })
@@ -464,7 +465,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
         if(normalSpeed>0)velocity.addScaledVector(blocked,-normalSpeed*(assist?1:1.12))
       }
     }
-    el('cabin-speed').textContent=velocity.length().toFixed(2)+' m/s'
+    i18n.text(el('cabin-speed'), velocity.length().toFixed(2)+' m/s')
   }
   return {
     context(next:string,connection?:DeviceBridge){
@@ -482,7 +483,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
         camera.position.set(-.65,.43,-10.5);camera.lookAt(-1.36,.43,-10.5)
       }else if(model(current)==='Mengzhou'){
         camera.position.set(-.5,.22,-1.76);camera.lookAt(-1.28,.22,-1.76)
-      }else{note.value='本舱没有可观测地球的舷窗';return}
+      }else{i18n.text(note, '本舱没有可观测地球的舷窗');return}
       expand(false)
     },
     showing:()=>!panel.hidden,
@@ -537,7 +538,7 @@ export function interiorViewer(canvas:HTMLCanvasElement, assets:string, frames:F
       }
       if(changed){
         refresh()
-        if(!observe.value&&canPass(selectedPort()))note.value=doorStatus(selectedPort())
+        if(!observe.value&&canPass(selectedPort()))i18n.text(note, doorStatus(selectedPort()))
       }
       walk(dt);camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
       camera.updateProjectionMatrix()

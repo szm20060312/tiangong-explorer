@@ -1,0 +1,68 @@
+<dialog id="lab" aria-labelledby="lab-heading" aria-describedby="lab-summary">
+  <div class="lab-header">
+    <h2 id="lab-heading">轨道对照实验</h2>
+    <button id="lab-close" autofocus>返回任务</button>
+  </div>
+  <div class="lab-scroll">
+    <p id="lab-summary"></p>
+    <div class="lab-layout">
+      <form id="lab-form">
+        <h3>实验条件</h3>
+        <p>用同一份 GCRF 位置和速度，比较二体解析与数值积分。</p>
+        <label for="lab-time">传播时长</label>
+        <select id="lab-time">
+          <option value="600">10 分钟</option>
+          <option value="period" selected>一个二体周期</option>
+          <option value="10800">3 小时</option>
+          <option value="21600">6 小时</option>
+        </select>
+        <fieldset id="lab-forces">
+          <legend>数值积分的摄动项</legend>
+          <label><input type="checkbox" id="lab-j2" checked> J₂ 地球扁率</label>
+          <label><input type="checkbox" id="lab-drag"> 大气阻力</label>
+          <label><input type="checkbox" id="lab-thirdBody"> 日月引力</label>
+          <label><input type="checkbox" id="lab-radiation"> 太阳辐射压</label>
+        </fieldset>
+        <div class="lab-presets">
+          <button type="button" id="lab-none">关闭全部</button>
+          <button type="button" id="lab-all">开启全部</button>
+        </div>
+        <button id="lab-run" type="submit">计算差异</button>
+      </form>
+      <div class="lab-output">
+        <p id="lab-status" role="status"></p>
+        <section id="lab-result" aria-label="实验结果" hidden>
+          <div class="lab-metric">
+            <label for="lab-metric">对照量</label>
+            <select id="lab-metric">
+              <option value="distance">位置差的模</option>
+              <option value="velocity">速度矢量差的模</option>
+              <option value="crossTrack">法向位置差 · X</option>
+              <option value="alongTrack">沿轨位置差 · Y</option>
+              <option value="nadir">向地位置差 · Z</option>
+            </select>
+          </div>
+          <figure id="lab-figure">
+            <svg id="lab-plot" viewBox="0 0 480 222" role="img" aria-label="随传播时间变化的差异曲线"></svg>
+            <figcaption>
+              <label for="lab-cursor" id="lab-instant">采样时刻</label>
+              <output for="lab-cursor lab-metric" id="lab-reading"></output>
+            </figcaption>
+          </figure>
+          <input id="lab-cursor" type="range" aria-label="选择采样时刻" min="0" max="120" step="1" value="120">
+          <dl id="lab-stats"></dl>
+          <div class="lab-exports">
+            <button id="lab-csv">采样 CSV</button><button id="lab-json">实验 JSON</button>
+          </div>
+        </section>
+      </div>
+    </div>
+    <details id="lab-evidence">
+      <summary>查看初始状态、模型和限制</summary>
+      <dl id="lab-input"></dl>
+      <p>基准为地球中心引力下的二体解析解。对照组用 DOPRI 5(4) 积分，仅加入勾选的摄动项。分量是数值解减解析解，投影到解析轨道的局部坐标系。最大值取自采样点。</p>
+      <p>全程固定起点质量、阻力系数与投影面积。大气密度为静态估算，不外推后续机动、姿态变化与补给。两条轨道之间的差异不能用来判断实测误差。</p>
+      <p>关闭全部摄动后可以检查数值求解与解析解的一致性。导出实验 JSON 可保存初值、设置与结果，恢复任务请另存检查点。</p>
+    </details>
+  </div>
+</dialog>

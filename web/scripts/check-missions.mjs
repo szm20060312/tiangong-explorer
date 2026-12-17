@@ -1,6 +1,7 @@
 // Exercise the actual Worker, controls, IndexedDB and downloadable snapshots.
 // Default: all ten tasks. Pass explicit task numbers to repeat a failed case.
 import {execFileSync} from 'node:child_process'
+import {buildIdentity} from './qa-report.mjs'
 import {mkdir,mkdtemp,cp,readFile,writeFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
@@ -8,22 +9,34 @@ import {preview} from 'vite'
 import {chromium} from 'playwright'
 const revision=execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim()
 const url=new URL(process.env.TEST_SITE_URL??'http://127.0.0.1:5198/')
+const language=process.env.UI_LANG==='en'?'en':'zh'
+url.searchParams.set('quality','lite')
+url.searchParams.set('lang',language)
+// Check translated controls independently of the translation dictionary.
+// The saved protocol and mission assertions below stay language-independent.
+const english={
+  '记录':'Log','交会':'Docking','物资':'Supplies','轨道':'Orbit','设备':'Devices','总览':'Overview',
+  '已完成':'objective','已接合':'Docked','检查点已保存':'Checkpoint saved','预测':'Predict',
+  '可选择目标安装座':'Select a target mount','安装完成':'Installed','维修中':'Repairing','完成':'Complete'
+}
+const label=name=>language==='en'?english[name]:name
 // The last task runs for twelve real minutes. Keep its lazy chunks immutable
 // while other regressions rebuild the usual web/dist directory.
 async function snapshot(){
-  const directory=resolve('../演示版本/任务验收')
+  const directory=resolve(process.env.QA_SNAPSHOT_DIR??'../演示版本/任务验收')
   await mkdir(directory,{recursive:true})
   const outDir=await mkdtemp(resolve(directory,revision+'-'))
   await cp(resolve('dist'),outDir,{recursive:true})
   return preview({configFile:false,build:{outDir},preview:{host:'127.0.0.1',port:5198,strictPort:true}})
 }
 const server=process.env.TEST_SITE_URL?null:await snapshot()
-const folder='../docs/qa/v3.0'
+const folder=process.env.QA_DIR??'../docs/qa/v3.0'
 const selected=process.argv.slice(2).map(Number)
 await mkdir(folder,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:process.platform==='win32'?['--use-angle=d3d11']:[]})
-const report={revision,started:new Date().toISOString(),browser:browser.version(),origin:url.href,runs:[],errors:[]}
-const path=folder+'/missions-'+revision+(selected.length?'-'+selected.join('-'):'')+'.json'
+const report={revision,language,started:new Date().toISOString(),browser:browser.version(),origin:url.href,runs:[],errors:[]}
+if(server)Object.assign(report,await buildIdentity())
+const path=folder+'/missions-'+(language==='en'?'en-':'')+revision+(selected.length?'-'+selected.join('-'):'')+'.json'
 const save=()=>writeFile(path,JSON.stringify(report,null,2)+'\n')
 try{
   const page=await browser.newPage({viewport:{width:1280,height:850},acceptDownloads:true})
@@ -32,9 +45,9 @@ try{
   page.setDefaultTimeout(30000)
   const click=id=>page.click('#sim-'+id)
   const select=(id,n)=>page.selectOption('#sim-'+id,String(n))
-  const tab=name=>page.locator('#sim-sections button').filter({hasText:name}).click()
+  const tab=name=>page.locator('#sim-sections button').filter({hasText:label(name)}).click()
   const wait=(id,needle,timeout=60000)=>page.waitForFunction(
-    ([id,text])=>document.getElementById(id)?.textContent.includes(text),[id,needle],{timeout})
+    ([id,text])=>document.getElementById(id)?.textContent.includes(text),[id,label(needle)],{timeout})
   const snapshot=async()=>{
     await tab('记录')
     const request=page.waitForEvent('download')
@@ -53,7 +66,9 @@ try{
     await select('from',from);await select('to',to);await select('cargo',key)
     await page.fill('#sim-kg',String(kg));await click('transfer')
   }
-  await page.goto(url.href+'?quality=lite')
+  await page.goto(url.href)
+  await page.waitForSelector('#enter:enabled')
+  assert.equal(await page.locator('html').getAttribute('lang'),language==='en'?'en':'zh-CN')
   for(const n of selected.length?selected:Array.from({length:10},(_,i)=>i+1)){
     const start=performance.now()
     console.log('start',n,new Date().toISOString())
@@ -89,6 +104,7 @@ try{
       }
       await tab('总览')
       await wait('sim-result','完成',n===10?2200000:90000)
+      if(language==='en')assert.doesNotMatch(await page.locator('#sim-goals').innerText(),/[\u3400-\u9fff]/)
       const file=await snapshot(),state=file.state
       assert.equal(file.kind,'simulation')
       assert.equal(state.playing,false);assert.equal(state.mission.index,n)

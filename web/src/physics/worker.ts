@@ -1,6 +1,7 @@
 import {matrix,type Frames} from '../layout.ts'
 import {Simulation} from './engine.ts'
 import {telemetry} from './monitor.ts'
+import {compareOrbits} from './comparison.ts'
 import type {WorkerRequest,WorkerReply} from './contracts.ts'
 
 const send=(response:WorkerReply)=>self.postMessage(response)
@@ -12,6 +13,10 @@ self.onmessage=({data:req}:MessageEvent<WorkerRequest>)=>{
       run=new Simulation(req.config,frames,req.state)
     }
     if(!run)throw Error('请先创建模拟任务')
+    if(req.type==='comparison'){
+      send({type:'comparison',request:req.request,result:compareOrbits(req.input)})
+      return
+    }
     if(req.type==='diagnostic'){
       send({type:'diagnostic',text:run.diagnostic(req.id,req.key,req.factor)})
       return
@@ -31,6 +36,10 @@ self.onmessage=({data:req}:MessageEvent<WorkerRequest>)=>{
     send({type:'state',state:s,initialized:req.type==='initialize',command:req.type==='control'?req.command:undefined,
       record:record?telemetry(s):undefined,simSeconds:seconds})
   }catch(e){
+    if(req.type==='comparison'){
+      send({type:'comparison',request:req.request,error:(e as Error).message})
+      return
+    }
     send({type:'error',message:(e as Error).message,initializing:req.type==='initialize'})
   }
 }

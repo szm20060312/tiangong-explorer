@@ -1,7 +1,7 @@
 <dialog id="sim-setup" aria-labelledby="sim-heading" aria-describedby="sim-advice">
   <form id="sim-start">
     <div class="sim-titlebar">
-      <h2 id="sim-heading">运行模拟</h2>
+      <h2 id="sim-heading">科学模拟</h2>
       <button type="button" id="sim-to-files" aria-label="定位本机检查点">检查点</button>
       <button type="button" id="sim-dismiss">取消</button>
     </div>
@@ -39,6 +39,14 @@
           <div class="sim-three" id="sim-elements" hidden></div>
           <div class="sim-three" id="sim-state" hidden></div>
           <label>起始时间 · UTC<input type="datetime-local" step=".001" id="sim-epoch" required></label>
+          <div id="sim-initial" aria-label="轨道初值预览" role="group">
+            <dl>
+              <div><dt>初始高度</dt><dd id="sim-altitude"></dd></div>
+              <div><dt>惯性速度</dt><dd id="sim-speed"></dd></div>
+              <div><dt>二体周期</dt><dd id="sim-period"></dd></div>
+            </dl>
+            <p id="sim-initial-note" role="status"></p>
+          </div>
           <label>传播模型<select id="sim-propagator"><option value="numerical">数值积分 · DOPRI 5(4)</option><option value="sgp4">SGP4 · 公开轨道根数</option><option value="kepler">二体解析模型</option></select></label>
           <details id="sim-advanced">
             <summary id="sim-more"><span id="sim-more-label">摄动设置与数据说明</span></summary>

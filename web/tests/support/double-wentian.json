@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "id": "example-wentian-pair",
+  "name": "双问天接入练习",
+  "updatedAt": "2026-12-17T00:00:00Z",
+  "layout": {
+    "schemaVersion": 2,
+    "instances": [
+      {"id":"Wentian-1","name":"问天实验舱 1","model":"Wentian","ports":[]},
+      {
+        "id":"Wentian-2","name":"问天实验舱 2","model":"Wentian",
+        "ports":[{"id":"custom1","name":"自定义接口 1","kind":"added","local":{"translation":[-3.5,0,2.65],"rotation":[0,0,0,1]}}]
+      }
+    ],
+    "roots": {"Wentian-2":{"translation":[52,0,0],"rotation":[0,0,0,1]}},
+    "links": [{"host":"Wentian-2/custom1","guest":"Wentian-1/dock","twistDeg":0}]
+  }
+}

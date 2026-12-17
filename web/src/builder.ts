@@ -1,8 +1,9 @@
+import * as i18n from './i18n/ui.ts'
 import * as T from 'three'
 import {TransformControls} from 'three/addons/controls/TransformControls.js'
 import type {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import panelHTML from './build-panel.html?raw'
-import {plans} from './saves'
+import type {plans} from './saves'
 import {instanceView} from './instance-view'
 import {addPart,editPort,emptyLayout,instance,localId,members,parentId,peer,portFrame,portList,
   readSave,removePart,resolveLayout,split,templates,verified,type LayoutV2,type ModuleInstance,type PortInstance} from './workspace'
@@ -16,6 +17,8 @@ import {assemblyStats,properties} from './physics/properties'
 import type {exteriorCamera} from './exterior-camera'
 import type {interiorViewer} from './interior'
 import {buildIcons} from './build-icons'
+import {planAttachment, preferredRoll} from './construction/attach'
+import {attachmentPanel} from './construction/attach-panel'
 
 const rad=Math.PI/180
 function fields(id:string){
@@ -23,13 +26,13 @@ function fields(id:string){
   const rows=['位置 m','旋转 °'].map((title,i)=>{
     const line=document.createElement('div')
     line.className='pose-row'
-    line.append(title)
+    line.append(i18n.part(title))
     section.append(line)
     return ['X','Y','Z'].map(axis=>{
       const wrap=document.createElement('label')
       const input=document.createElement('input')
       input.type='number';input.step=i?'5':'0.1'
-      input.setAttribute('aria-label',(id==='build-local'?'接口':'舱段')+title+axis)
+      i18n.attr(input, 'aria-label', (id==='build-local'?'接口':'舱段')+title+axis)
       wrap.append(axis,input);line.append(wrap)
       return input
     })
@@ -56,26 +59,29 @@ type Route={host:string;guest:string;travel:Travel;distance:number}
 type DraftAction='添加'|'移除'|'移动'|'旋转'|'对接'|'分离'|'更改'
 type DraftOptions={action?:DraftAction;select?:string;animate?:Route;source?:HTMLElement}
 type Draft={layout:LayoutV2;select:string;action:DraftAction;subject:string;animate?:Route;source?:HTMLElement}
-export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setup[3],invalidate:Setup[4],
-  camera:T.PerspectiveCamera,controls:OrbitControls,canvas:HTMLCanvasElement,nav:ReturnType<typeof exteriorCamera>,
-  interior:ReturnType<typeof interiorViewer>,onEnter:()=>void,renderer:T.WebGLRenderer,
-  getArm:()=>Promise<ReturnType<typeof armControls>>){
-  document.querySelector('#viewport')!.insertAdjacentHTML('beforeend',panelHTML)
+type BuilderOptions={
+  scene:Setup[0];groups:Setup[1];frames:Setup[2];load:Setup[3];invalidate:Setup[4]
+  camera:T.PerspectiveCamera;controls:OrbitControls;canvas:HTMLCanvasElement;nav:ReturnType<typeof exteriorCamera>
+  interior:ReturnType<typeof interiorViewer>;renderer:T.WebGLRenderer
+  repo:ReturnType<typeof plans>
+  onEnter:()=>void;simulate:()=>void;getArm:()=>Promise<ReturnType<typeof armControls>>
+}
+export function builder({scene,groups,frames,load,invalidate,camera,controls,canvas,nav,interior,
+  onEnter,renderer,getArm,simulate,repo}:BuilderOptions){
+  i18n.mount(document.querySelector('#viewport')!, panelHTML)
   buildIcons()
   const el=(id:string)=>document.getElementById('build-'+id)!
   const btn=(id:string)=>el(id) as HTMLButtonElement
   const menu=(id:string)=>el(id) as HTMLSelectElement
   const item=menu('item'),own=menu('own'),target=menu('target'),files=menu('files')
-  for(const id of extraIds)menu('kind').add(new Option(newModels[id].name,id))
+  for(const id of extraIds)menu('kind').add(i18n.option(newModels[id].name, id))
+  const attachment=attachmentPanel(menu('kind'))
   const bar=el('bar'),panel=el('panel'),notice=el('notice'),msg=el('status')
   const name=el('name') as HTMLInputElement
+  let proposedName=''
   document.querySelector('footer')!.append(bar)
   const xyz=fields('build-pose'),local=fields('build-local')
   let saved=''
-  const repo=plans(frames,text=>{
-    saved=text
-    showSave()
-  })
   const view:View=instanceView(scene,groups,frames,load,invalidate)
   const state=()=>repo.current!.layout
   const selected=()=>instance(state(),item.value)
@@ -90,7 +96,12 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   const overlay=overlays(scene,canvas,frames,key=>run(()=>pickPort(key)),invalidate)
   const catalog=library(renderer,groups,async model=>{
     await view.prepare(addPart(emptyLayout(),model,pose(new T.Matrix4())))
-  },id=>run(()=>{menu('kind').value=id;expand(true);return add(id)}))
+  },id=>run(()=>{
+    menu('kind').value=id
+    attachment.refresh(state(),item.value)
+    expand(true)
+    return add(id)
+  }))
   let chosenPort='',measuring=false,free=false
   let draft:Draft|undefined
   let previewShot:{eye:T.Vector3;aim:T.Vector3}|undefined
@@ -107,12 +118,12 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     const warning=/未写入|导出|不可用|损坏|无法/.test(saved)
     const pending=!!draft||!!motion
     const label=pending&&!warning?'预览未保存':saved
-    if(status.textContent!==label)status.textContent=label
+    if(i18n.source(status)!==label)i18n.text(status, label)
     status.dataset.warning=String(warning)
     status.dataset.pending=String(pending)
     const note=draft?'预览中，确认后保存':notice.dataset.kind==='receipt'?saved:''
     feedback.hidden=!note
-    if(feedback.textContent!==note)feedback.textContent=note
+    if(i18n.source(feedback)!==note)i18n.text(feedback, note)
     feedback.dataset.warning=String(!draft&&warning)
   }
   function syncHistory(){
@@ -121,7 +132,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   }
   function report(text=''){
     clearTimeout(reminder)
-    msg.textContent=text
+    i18n.text(msg, text)
     notice.hidden=!text
     notice.dataset.kind=motion?'flight':draft?'preview':'info'
     el('actions').hidden=!draft
@@ -130,7 +141,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     btn('close-note').hidden=!!draft||!!motion
     notice.dataset.remove=String(draft?.action==='移除')
     if(draft){
-      el('accept-label').textContent='确认'+draft.action
+      i18n.text(el('accept-label'), '确认'+draft.action)
       const primary=btn(draft.action==='移除'?'cancel':'accept')
       if(el('actions').firstElementChild!==primary)el('actions').prepend(primary)
     }
@@ -154,8 +165,8 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     report(text)
     notice.dataset.kind='receipt'
     const action=btn('revert')
-    action.textContent=redo?'重做':'撤销'
-    action.setAttribute('aria-label',action.textContent+'此操作')
+    i18n.text(action, redo?'重做':'撤销')
+    i18n.attr(action, 'aria-label', i18n.source(action)+'此操作')
     action.dataset.redo=String(redo)
     action.hidden=redo?!repo.redoable:!repo.undoable
     showSave()
@@ -237,13 +248,13 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   function on(id:string,fn:()=>unknown){btn(id).onclick=()=>run(fn)}
   function ports(){
     adding=false
-    el('angles').textContent=''
+    i18n.text(el('angles'), '')
     overlay.refresh(state(),own.value,target.value)
     if(!item.value||!own.value)return
     const p=portList(selected()).find(p=>p.key===own.value)!
     local.set(portFrame(state(),p.key,frames))
-    el('port-note').textContent=p.name+' · '+(p.walkable?'原有通道':'舱外接口')
-    btn('reset').textContent=p.change?.kind==='added'?'删除接口':'恢复默认'
+    i18n.text(el('port-note'), p.name+' · '+(p.walkable?'原有通道':'舱外接口'))
+    i18n.text(btn('reset'), p.change?.kind==='added'?'删除接口':'恢复默认')
     const connected=peer(state(),p.key)
     const linked=!!connected
     btn('reset').disabled=linked||!p.change
@@ -255,11 +266,12 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     el('link-actions').hidden=!linked&&!target.value
     btn('split').hidden=!linked
     btn('join').hidden=linked
-    el('link-info').textContent=connected?'已连接 '+instance(state(),parentId(connected)).name+'，先分离再换口。':
-      target.value?'':'请先添加或分离一艘舱船，再选择目标口。'
+    i18n.text(el('link-info'), connected?'已连接 '+instance(state(),parentId(connected)).name+'，先分离再换口。':
+      target.value?'':'请先添加或分离一艘舱船，再选择目标口。')
   }
   function focus(){
     clear()
+    attachment.refresh(state(),item.value)
     gizmo.detach()
     toggle(btn('drag'),false);toggle(btn('rotate'),false)
     for(const id of extras)if(!state().instances.some(i=>i.id===id)||id===item.value)extras.delete(id)
@@ -269,14 +281,14 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     const chosen=!!item.value
     const model=chosen?selected().model:null
     const shape=model&&isExtra(model)?newModels[model]:undefined
-    el('description').textContent=shape?.description??''
+    i18n.text(el('description'), shape?.description??'')
     const total=selectedIds().size
-    el('selection').textContent=total>1?'已选 '+total+' 个舱船':chosen?selected().name:''
+    i18n.text(el('selection'), total>1?'已选 '+total+' 个舱船':chosen?selected().name:'')
     btn('batch').hidden=total<=1
     btn('delete').hidden=total>1
     btn('clone').disabled=total>1
     btn('mechanism').hidden=!shape
-    if(shape)btn('mechanism').textContent=selected().deployed===false?'展开太阳翼':'收拢太阳翼'
+    if(shape)i18n.text(btn('mechanism'), selected().deployed===false?'展开太阳翼':'收拢太阳翼')
     ;(el('edit') as HTMLFieldSetElement).disabled=!chosen
     el('edit').hidden=!chosen
     btn('enter').disabled=!chosen||!templates[selected().model].interior
@@ -290,14 +302,14 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
       const isOwn=part.id===item.value
       const label=(isOwn?'':part.name+' · ')+p.name+
         (occupied?'（'+instance(state(),parentId(occupied)).name+'占用）':'')
-      const option=new Option(label,p.key)
+      const option=i18n.option(label, p.key)
       option.disabled=!isOwn&&(!!occupied||currentGroup.has(part.id))
       ;(isOwn?own:target).add(option)
     }
     if(Array.from(own.options).some(o=>o.value===prev))own.value=prev
     const available=Array.from(target.options).filter(o=>!o.disabled)
     target.disabled=!available.length
-    if(!available.length)target.prepend(new Option('暂无独立舱船的空闲接口',''))
+    if(!available.length)target.prepend(i18n.option('暂无独立舱船的空闲接口', ''))
     target.value=(available.find(o=>o.value===prevTarget)??available[0])?.value??''
     ports()
   }
@@ -320,7 +332,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
         ;(el('docking') as HTMLDetailsElement).open=true
         el('docking').scrollIntoView({block:'nearest'})
       }
-      report(other?own.selectedOptions[0].textContent!:'已选 '+selected().name+' · '+own.selectedOptions[0].textContent+'，请点目标口')
+      report(other?i18n.source(own.selectedOptions[0])!:'已选 '+selected().name+' · '+i18n.source(own.selectedOptions[0])+'，请点目标口')
     }else{
       if(members(state(),item.value).has(id))throw Error('两个接口在同一连接组合中，请先分离舱段。')
       target.value=key;chosenPort='';ports();joinParts()
@@ -344,11 +356,14 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     const file=repo.current!
     chosenPort=''
     if(reset){extras.clear();overlay.clearMeasure();cameraTools.reset(file.id)}
-    files.replaceChildren(...Array.from(repo.files.values(),f=>new Option(f.name,f.id)))
-    files.value=file.id;name.value=file.name
-    item.replaceChildren(...state().instances.map(i=>new Option(i.name,i.id)))
+    files.replaceChildren(...Array.from(repo.files.values(),f=>i18n.defaultDesignName(f.name)
+      ?i18n.option(f.name,f.id):new Option(f.name,f.id)))
+    files.value=file.id
+    proposedName=i18n.defaultDesignName(file.name)?i18n.t(file.name):file.name
+    name.value=proposedName
+    item.replaceChildren(...state().instances.map(i=>i18n.option(i.name, i.id)))
     item.disabled=!state().instances.length
-    if(item.disabled)item.add(new Option('未添加舱段',''))
+    if(item.disabled)item.add(i18n.option('未添加舱段', ''))
     if(state().instances.some(i=>i.id===id))item.value=id
     syncHistory()
     interior.context('build/'+file.id,{
@@ -376,7 +391,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     }
     for(const row of ['包围尺寸 '+format(stats.dimensions)+' m','总质量 '+(stats.mass/1000).toFixed(2)+' t',
       '质心 '+format(stats.center),'空闲接口 '+stats.free+' / '+stats.ports,...rows.slice(1).map(a=>a[0]+' · '+a[2]+' kg')]){
-      const line=document.createElement('p');line.textContent=row;output.append(line)
+      const line=document.createElement('p');i18n.text(line, row);output.append(line)
     }
     btn('stats-file').onclick=()=>{
       const csv=[...rows,['合计','',String(stats.mass),String(stats.ports)],['质心 m',...stats.center.toArray().map(String)],
@@ -419,13 +434,13 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
       if(request===epoch)freeze(false)
     }
   }
-  async function enter(source:LayoutV2,copy=false,valid=()=>true){
+  async function enter(source:LayoutV2,copy=false,valid=()=>true,planName?:string){
     if(busy)return
     await repo.ready
     if(!valid())return
     const current=repo.current
     if(current&&!copy)await change(current.layout,()=>repo.open(current.id),valid)
-    else await change(source,()=>repo.create('空间站方案 '+(repo.files.size+1),source),valid)
+    else await change(source,()=>repo.create(planName??i18n.t('空间站方案')+' '+(repo.files.size+1),source),valid)
   }
   function leave(){
     epoch++
@@ -510,7 +525,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     motion.guest.apply(new T.Matrix4().makeTranslation(0,0,stroke),caught,locked)
     motion.host.apply(new T.Matrix4(),caught,locked)
     const phase=t<.4?'接近':t<.45?'接触':t<.52?'捕获':t<.66?'缓冲':t<.85?'收拢':'锁紧'
-    if(msg.textContent!==phase)report(phase)
+    if(i18n.source(msg)!==phase)report(phase)
     invalidate()
     if(t>=1)finish()
   }
@@ -549,7 +564,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     adding=true
     local.set(at??defaultSide)
     btn('apply').disabled=false
-    el('port-note').textContent='新接口 · 调整局部坐标与朝向后预览'
+    i18n.text(el('port-note'), '新接口 · 调整局部坐标与朝向后预览')
     ;(el('ports') as HTMLDetailsElement).open=true
     expand(true)
     el('ports').scrollIntoView({block:'nearest'})
@@ -575,7 +590,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
         const msg='吸附 · '+found.pair.distance.toFixed(2)+' m · '+found.pair.angle.toFixed(1)+'° · 滚转 '+found.choice.roll+'°'
         preview(found.choice.layout,ids,msg,{select:parentId(guest),action:'对接',animate:{host,guest,...route}})
         overlay.refresh(next,guest,host,host)
-        el('angles').textContent='可用滚转角 '+found.rolls.join('° / ')+'°'
+        i18n.text(el('angles'), '可用滚转角 '+found.rolls.join('° / ')+'°')
         return
       }
     }
@@ -585,23 +600,32 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     preview(next,ids,(turning?'旋转 °':'位置 m')+' · '+axes.join(' / '),{action:turning?'旋转':'移动'})
     overlay.refresh(next,own.value,target.value)
   }
-  async function add(model:ModuleId,copy?:ModuleInstance){
-    const request=epoch
-    const source=keyboardSource()
+  function add(model:ModuleId,copy?:ModuleInstance){
     const pos=new T.Vector3()
     const poses=resolveLayout(state(),frames)
     for(const m of poses.values())pos.x=Math.max(pos.x,m.elements[12])
     if(poses.size)pos.x+=52
-    const next=addPart(state(),model,pose(new T.Matrix4().setPosition(pos)),copy)
+    return previewAddition(addPart(state(),model,pose(new T.Matrix4().setPosition(pos)),copy))
+  }
+  async function previewAddition(next:LayoutV2,attachment?:ReturnType<typeof planAttachment>){
+    const request=epoch
+    const source=keyboardSource()
+    const part=next.instances.at(-1)!
     freeze(true)
     try{
       clear()
-      report('正在载入 '+templates[model].name)
+      report('正在载入 '+templates[part.model].name)
       btn('close-note').hidden=true
       await view.prepare(next)
       if(!active||request!==epoch)return
-      const part=next.instances.at(-1)!
-      preview(next,new Set([part.id]),'添加 '+part.name,{select:part.id,action:'添加',source})
+      let text='添加 '+part.name
+      if(attachment){
+        const host=attachment.route.host
+        const receiver=instance(next,parentId(host))
+        const port=portList(receiver).find(p=>p.key===host)!
+        text=part.name+' 接入 '+receiver.name+' · '+port.name+'，滚转 '+attachment.roll+'°'
+      }
+      preview(next,new Set([part.id]),text,{select:part.id,action:'添加',source,animate:attachment?.route})
       // A new instance starts outside the assembled station. Frame both
       // objects while previewing, without inserting it into the saved layout.
       const candidate=view.preview.children[0]
@@ -615,12 +639,10 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   function joinParts(){
     const host=target.value,guest=own.value
     const roll=menu('roll').value
-    const forward=[host,guest].find(p=>localId(p)==='forward')
-    const lab=instance(state(),parentId(host===forward?guest:host))
-    const base=forward&&lab.model==='Wentian'?-90:forward&&lab.model==='Mengtian'?90:0
+    const base=preferredRoll(state(),host,guest)
     const {valid,failures}=rollChoices(state(),frames,host,guest,roll==='auto'?base:Number(roll))
     const suggestions=valid.map(c=>c.roll+'°').join(' / ')
-    el('angles').textContent=suggestions?'目标姿态可用滚转角 '+suggestions:''
+    i18n.text(el('angles'), suggestions?'目标姿态可用滚转角 '+suggestions:'')
     let problem:unknown=failures[0]
     for(const {layout,roll:angle} of valid){
       if(roll!=='auto'&&Math.abs(angle-Number(roll))%360!==0)continue
@@ -637,7 +659,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   let page=0
   const lessons=[
     ['开始建造','点选舱段开始编辑，也可以新建空白方案。'],
-    ['添加舱段','打开「模型库」，点选缩略图预览新舱段，再按「确认」。'],
+    ['添加舱段','选好型号后，用「独立添加」放置游离舱船，或展开「按接口接入」直接预览连接。'],
     ['移动与旋转','选择「直接拖动」移动整个组合。想单独移动舱段，先在「对接与分离」断开连接。'],
     ['连接舱船','打开「接口标记」，先点移动舱的空闲口，再点接收舱的空闲口。'],
     ['保存与探索','每次确认后会自动保存到本机。用「方案管理」导出文件或从工具栏启动模拟。']
@@ -650,11 +672,11 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     if(el('tutorial').hidden){remember('guide-seen',true);return}
     panel.scrollTop=0
     btn('prev').hidden=i===0
-    el('step').textContent=lessons[i][0]
-    el('step').setAttribute('aria-label','第 '+(i+1)+' 步，共 '+lessons.length+' 步。'+lessons[i][0])
+    i18n.text(el('step'), lessons[i][0])
+    i18n.attr(el('step'), 'aria-label', '第 '+(i+1)+' 步，共 '+lessons.length+' 步。'+lessons[i][0])
     el('progress').querySelectorAll('i').forEach((dot,k)=>dot.classList.toggle('filled',k<=i))
-    el('hint').textContent=lessons[i][1]
-    btn('next').textContent=i===lessons.length-1?'完成':'下一步'
+    i18n.text(el('hint'), lessons[i][1])
+    i18n.text(btn('next'), i===lessons.length-1?'完成':'下一步')
   }
   on('guide',()=>guide(el('tutorial').hidden?0:lessons.length))
   on('prev',()=>guide(Math.max(0,page-1)))
@@ -692,7 +714,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     if(measuring)report('依次点选两个表面点，测量直线距离')
     else report()
   })
-  on('size',()=>{overlay.size(state(),selectedIds());report(el('readout').textContent!)})
+  on('size',()=>{overlay.size(state(),selectedIds());report(i18n.source(el('readout'))!)})
   on('clean',()=>{overlay.clearMeasure();report();measuring=false;toggle(btn('ruler'),false)})
   for(const direction of ['front','side','top'])on(direction,()=>cameraTools.direction(direction))
   on('ortho',cameraTools.flip)
@@ -701,18 +723,18 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   menu('views').onchange=cameraTools.restore
   on('expand',()=>expand(!!panel.hidden))
   on('fold',()=>expand(false))
-  on('new',()=>change(emptyLayout(),()=>repo.create('空白方案 '+(repo.files.size+1),emptyLayout())))
+  on('new',()=>change(emptyLayout(),()=>repo.create(i18n.t('空白方案')+' '+(repo.files.size+1),emptyLayout())))
   on('rename',()=>{repo.rename(name.value);refresh()})
-  on('copy',()=>{repo.create(repo.current!.name+' 副本',state());refresh('',true)})
+  on('copy',()=>{repo.create(repo.current!.name+' '+i18n.t('副本'),state());refresh('',true)})
   on('export',repo.download)
   on('remove',async()=>{
-    if(!window.confirm('删除本机方案“'+repo.current!.name+'”？'))return
+    if(!window.confirm(i18n.t('删除本机方案“'+repo.current!.name+'”？')))return
     const next=Array.from(repo.files.values()).find(f=>f.id!==repo.current!.id)
     freeze(true)
     try{
       if(next)await view.prepare(next.layout)
       await repo.remove()
-      if(!repo.current)repo.create('空白方案',emptyLayout())
+      if(!repo.current)repo.create(i18n.t('空白方案'),emptyLayout())
       if(active)refresh('',true)
     }finally{freeze(false)}
   })
@@ -749,6 +771,12 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   on('redo',()=>travel(true))
   on('revert',()=>travel(btn('revert').dataset.redo==='true'))
   on('add',()=>add(menu('kind').value as ModuleId))
+  menu('kind').onchange=()=>{clear();attachment.refresh(state(),item.value)}
+  attachment.host.onchange=attachment.guest.onchange=clear
+  on('attach-preview',()=>{
+    const result=planAttachment(state(),frames,menu('kind').value as ModuleId,attachment.host.value,attachment.guest.value)
+    return previewAddition(result.layout,result)
+  })
   on('mechanism',()=>{
     const next=structuredClone(state())
     const part=instance(next,item.value)
@@ -765,7 +793,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   on('split',()=>preview(split(state(),own.value,frames),new Set([item.value]),'分离后保留当前姿态',{action:'分离'}))
   on('custom',()=>newPort())
   on('apply',applyPort)
-  on('reset',()=>preview(editPort(state(),item.value,localId(own.value),null,frames),new Set([item.value]),btn('reset').textContent+'？'))
+  on('reset',()=>preview(editPort(state(),item.value,localId(own.value),null,frames),new Set([item.value]),i18n.source(btn('reset'))+'？'))
   on('place',()=>{
     if(placing){clear();return}
     clear();placing=true
@@ -777,11 +805,20 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
   on('cancel',cancelPreview)
   btn('skip').onclick=finish
   on('enter',()=>{clear();gizmo.detach();el('tutorial').hidden=true;btn('guide').setAttribute('aria-expanded','false');return interior.enter(item.value)})
-  on('simulate',()=>{
-    if(draft)throw Error('请先确认或取消预览')
-    const scenario=structuredClone(repo.current!)
-    window.dispatchEvent(new CustomEvent('station:simulate',{detail:scenario}))
-  })
+  on('simulate',simulate)
+  function currentPlan(){
+    if(draft){
+      report('请先确认或取消预览，再送入模拟')
+      btn('accept').focus({preventScroll:true})
+      return
+    }
+    if(busy||motion||gizmo.dragging||drag){
+      if(arms?.active())i18n.text(document.getElementById('arm-status')!, '请先退出机械臂操作，再送入模拟')
+      else report('请先完成当前操作，再送入模拟')
+      return
+    }
+    return repo.current
+  }
   on('robot',async()=>{
     const ticket=epoch
     arms=await getArm()
@@ -923,7 +960,7 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     const {group,hit,wing}=result
     if(measuring){
       if(overlay.distance(hit.point)){measuring=false;toggle(btn('ruler'),false)}
-      report(el('readout').textContent!)
+      report(i18n.source(el('readout'))!)
       return
     }
     if(placing){
@@ -941,8 +978,12 @@ export function builder(scene:Setup[0],groups:Setup[1],frames:Setup[2],load:Setu
     overlay.project(result)
     return result
   }
-  return {enter,leave,tick,displayCamera,currentPlan:()=>structuredClone(repo.current),
-    savedPlans:async()=>{await repo.ready;return structuredClone([...repo.files.values()])},
+  i18n.onLanguageChange(()=>{
+    if(!active||!repo.current||name.value!==proposedName)return
+    if(i18n.defaultDesignName(repo.current.name))name.value=proposedName=i18n.t(repo.current.name)
+  })
+  repo.onStatus(text=>{saved=text;showSave()})
+  return {enter,leave,tick,displayCamera,currentPlan,
     active:()=>active,objects:view.objects,updateGeometry:view.updateGeometry,animating:()=>!!motion,
     source:()=>active&&item.value?selected().model:null,
     visible:(id:ModuleId)=>active&&state().instances.some(i=>i.model===id)}

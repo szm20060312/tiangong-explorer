@@ -4,6 +4,7 @@ import type {Body,AttitudeMode} from './attitude.ts'
 import type {ResourceNetwork,Commodity,Fault} from './resources.ts'
 import type {InitialOrbit,ForceModel,Vector} from './trajectory.ts'
 import type {ParameterKey} from './properties.ts'
+import type {Comparison,ComparisonInput} from './comparison.ts'
 
 export const rates=[.1,1,5,10,60,600,3600]
 export type RunConfig={
@@ -52,6 +53,9 @@ export type WorkerRequest=
   |{type:'advance';seconds:number}
   |{type:'control';command:Command}
   |{type:'diagnostic';factor:number;key:ParameterKey;id:string}
+  |{type:'comparison';request:number;input:ComparisonInput}
 export type WorkerReply={type:'state';state:SimulationState;record?:Telemetry;command?:Command;simSeconds?:number;initialized?:boolean}
   |{type:'error';message:string;initializing?:boolean}
   |{type:'diagnostic';text:string}
+  |{type:'comparison';request:number;result:Comparison}
+  |{type:'comparison';request:number;error:string}

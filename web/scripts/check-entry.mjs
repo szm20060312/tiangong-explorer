@@ -2,8 +2,9 @@
 // own visibility/pagehide checkpoint handlers and recover in a fresh tab.
 import {chromium} from 'playwright'
 import {preview} from 'vite'
+import {saveReport} from './qa-report.mjs'
 import {execFileSync} from 'node:child_process'
-import {readFile,writeFile,mkdir} from 'node:fs/promises'
+import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import vallado from '../tests/support/vallado.json' with {type:'json'}
 import {fromGP,readGP,vector,sampleOrbit,kepler,initialState} from '../src/physics/trajectory.ts'
@@ -103,7 +104,6 @@ try{
   assert.ok(resumed.elapsed>before.elapsed)
   report.recovery={before:before.elapsed,after:after.elapsed,resumed:resumed.elapsed}
   assert.deepEqual(report.errors,[])
-  await mkdir('../docs/qa/v3.0',{recursive:true})
-  await writeFile('../docs/qa/v3.0/entry-'+revision+'.json',JSON.stringify(report,null,2)+'\n')
+  await saveReport('entry',report)
   console.log(report)
 }finally{await b.close();await server.close()}

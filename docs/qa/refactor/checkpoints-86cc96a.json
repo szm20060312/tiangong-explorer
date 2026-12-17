@@ -1,0 +1,260 @@
+{
+  "revision": "86cc96a",
+  "browser": "158.0.8127.108",
+  "date": "2026-12-17T07:04:26.242Z",
+  "steps": [
+    {
+      "time": 1,
+      "commands": 1,
+      "records": 2
+    },
+    {
+      "time": 2,
+      "commands": 2,
+      "records": 3
+    },
+    {
+      "time": 3,
+      "commands": 3,
+      "records": 4
+    },
+    {
+      "time": 4,
+      "commands": 4,
+      "records": 5
+    },
+    {
+      "time": 5,
+      "commands": 5,
+      "records": 6
+    },
+    {
+      "time": 6,
+      "commands": 6,
+      "records": 7
+    },
+    {
+      "time": 7,
+      "commands": 7,
+      "records": 8
+    },
+    {
+      "time": 8,
+      "commands": 8,
+      "records": 9
+    },
+    {
+      "time": 9,
+      "commands": 9,
+      "records": 10
+    },
+    {
+      "time": 10,
+      "commands": 10,
+      "records": 11
+    },
+    {
+      "time": 11,
+      "commands": 11,
+      "records": 12
+    },
+    {
+      "time": 12,
+      "commands": 12,
+      "records": 13
+    },
+    {
+      "time": 13,
+      "commands": 13,
+      "records": 14
+    },
+    {
+      "time": 14,
+      "commands": 14,
+      "records": 15
+    },
+    {
+      "time": 15,
+      "commands": 15,
+      "records": 16
+    },
+    {
+      "time": 16,
+      "commands": 16,
+      "records": 17
+    },
+    {
+      "time": 17,
+      "commands": 17,
+      "records": 18
+    },
+    {
+      "time": 18,
+      "commands": 18,
+      "records": 19
+    },
+    {
+      "time": 19,
+      "commands": 19,
+      "records": 20
+    },
+    {
+      "time": 20,
+      "commands": 20,
+      "records": 21
+    },
+    {
+      "time": 21,
+      "commands": 21,
+      "records": 22
+    },
+    {
+      "time": 22,
+      "commands": 22,
+      "records": 23
+    },
+    {
+      "time": 23,
+      "commands": 23,
+      "records": 24
+    },
+    {
+      "time": 24,
+      "commands": 24,
+      "records": 25
+    },
+    {
+      "time": 25,
+      "commands": 25,
+      "records": 26
+    },
+    {
+      "time": 26,
+      "commands": 26,
+      "records": 27
+    },
+    {
+      "time": 27,
+      "commands": 27,
+      "records": 28
+    },
+    {
+      "time": 28,
+      "commands": 28,
+      "records": 29
+    },
+    {
+      "time": 29,
+      "commands": 29,
+      "records": 30
+    },
+    {
+      "time": 30,
+      "commands": 30,
+      "records": 31
+    },
+    {
+      "time": 31,
+      "commands": 31,
+      "records": 32
+    },
+    {
+      "time": 32,
+      "commands": 32,
+      "records": 33
+    },
+    {
+      "time": 33,
+      "commands": 33,
+      "records": 34
+    },
+    {
+      "time": 34,
+      "commands": 34,
+      "records": 35
+    },
+    {
+      "time": 35,
+      "commands": 35,
+      "records": 36
+    },
+    {
+      "time": 36,
+      "commands": 36,
+      "records": 37
+    },
+    {
+      "time": 37,
+      "commands": 37,
+      "records": 38
+    },
+    {
+      "time": 38,
+      "commands": 38,
+      "records": 39
+    },
+    {
+      "time": 39,
+      "commands": 39,
+      "records": 40
+    },
+    {
+      "time": 40,
+      "commands": 40,
+      "records": 41
+    },
+    {
+      "time": 41,
+      "commands": 41,
+      "records": 42
+    },
+    {
+      "time": 42,
+      "commands": 42,
+      "records": 43
+    },
+    {
+      "time": 43,
+      "commands": 43,
+      "records": 44
+    },
+    {
+      "time": 44,
+      "commands": 44,
+      "records": 45
+    },
+    {
+      "time": 45,
+      "commands": 45,
+      "records": 46
+    },
+    {
+      "time": 46,
+      "commands": 46,
+      "records": 47
+    },
+    {
+      "time": 47,
+      "commands": 47,
+      "records": 48
+    },
+    {
+      "time": 48,
+      "commands": 48,
+      "records": 49
+    },
+    {
+      "time": 49,
+      "commands": 49,
+      "records": 50
+    },
+    {
+      "time": 50,
+      "commands": 50,
+      "records": 51
+    }
+  ],
+  "errors": [],
+  "workingTreeChanges": true,
+  "entrySHA256": "12e2017f8ceea4a9a84d70f78ce807b6075e337e6529b81513d3a165e416fae2"
+}

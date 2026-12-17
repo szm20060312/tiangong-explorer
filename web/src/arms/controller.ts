@@ -1,3 +1,4 @@
+import * as i18n from '../i18n/ui.ts'
 import * as T from 'three'
 import {OBB} from 'three/addons/math/OBB.js'
 import {matrix,pose,type Frames} from '../layout'
@@ -25,7 +26,7 @@ const slots=socketIds.map((key,i)=>[key,['货物气闸出口','舱外安装座',
 const armTitle={large:'天和大臂',small:'问天小臂',pair:'组合臂'}
 const bounded=(n:number,low:number,high:number)=>Math.max(low,Math.min(high,n))
 export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement,invalidate:()=>void){
-  document.getElementById('viewport')!.insertAdjacentHTML('beforeend',panel)
+  i18n.mount(document.getElementById('viewport')!, panel)
   const ui=el('panel'),root=new T.Group()
   const progress=el('stage') as HTMLProgressElement
   const scroll=ui.querySelector<HTMLElement>('.arm-scroll')!
@@ -38,8 +39,8 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
   scroll.addEventListener('scroll',()=>{
     const lower=scroll.scrollTop>scroll.clientHeight*.55
     if((jump.getAttribute('aria-controls')==='arm-automatic')===lower)return
-    jump.textContent=lower?'自动':'关节'
-    jump.title=lower?'定位自动作业':'定位关节控制'
+    i18n.text(jump, lower?'自动':'关节')
+    i18n.attr(jump, 'title', lower?'定位自动作业':'定位关节控制')
     jump.setAttribute('aria-controls',lower?'arm-automatic':'arm-articulation')
   },{passive:true})
   scene.add(root);root.visible=false
@@ -63,15 +64,15 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
   let wrist=false,grasping=false
   const fields=['位置 m','角度 °'].flatMap((text,k)=>{
     const row=document.createElement('div')
-    row.className='pose-row';row.append(text);el('pose').append(row)
+    row.className='pose-row';row.append(i18n.part(text));el('pose').append(row)
     return ['X','Y','Z'].map(axis=>{
       const wrap=document.createElement('label'),input=document.createElement('input')
-      input.type='number';input.step=k?'5':'.1';input.setAttribute('aria-label','末端'+text+axis)
+      input.type='number';input.step=k?'5':'.1';i18n.attr(input, 'aria-label', '末端'+text+axis)
       wrap.append(axis,input);row.append(wrap);return input
     })
   })
   function say(s:string,warning=false){
-    el('status').textContent=s
+    i18n.text(el('status'), s)
     el('status').classList.toggle('warning',warning)
     ctx?.notify?.(s)
   }
@@ -111,16 +112,16 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
     else if(movable&&far)tip=canCombine?'当前臂展不足，试用大小臂级联。':'目标超出臂展，请转移基座或调整构型。'
     else if(movable)tip=spot.role==='part'?'抓取后可调整舱段姿态，再释放。':'抓取后选择空安装座，即可转移载荷。'
     else tip='这是空安装座，请先选择并抓取载荷。'
-    el('tip').textContent=tip
+    i18n.text(el('tip'), tip)
     el('tip').classList.toggle('warning',!!occupied||far&&movable&&!grip)
-    el('load').textContent=grip?'抓取中 · '+item(grip).name:'末端空闲'
+    i18n.text(el('load'), grip?'抓取中 · '+item(grip).name:'末端空闲')
   }
   function basesAvailable(){
     return layout.instances.some(i=>i.model==='Tianhe')&&layout.instances.some(i=>i.model==='Wentian')
   }
   function cancel(){
     sequence=[];track=undefined;grasping=false
-    for(const row of angleFields)row.out.textContent=row.slider.value+'° · 0°/s'
+    for(const row of angleFields)i18n.text(row.out, row.slider.value+'° · 0°/s')
     syncActions()
   }
   function handle(fn:()=>void){
@@ -183,11 +184,11 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
     angleFields.forEach(({slider,out},i)=>{
       const angle=(state.angles[i]/rad).toFixed(1)
       if(!slider.matches(':active'))slider.value=angle
-      out.textContent=angle+'° · '+((velocity?.[i]??0)/rad).toFixed(1)+'°/s'
+      i18n.text(out, angle+'° · '+((velocity?.[i]??0)/rad).toFixed(1)+'°/s')
     })
     const p=position(base.clone().invert().multiply(frame.tip))
-    el('base').textContent=item(state.base).name+' · '+state.angles.length+' 轴'
-    el('position').textContent=p.toArray().map((v,i)=>'XYZ'[i]+' '+v.toFixed(2)).join('　')+' m'
+    i18n.text(el('base'), item(state.base).name+' · '+state.angles.length+' 轴')
+    i18n.text(el('position'), p.toArray().map((v,i)=>'XYZ'[i]+' '+v.toFixed(2)).join('　')+' m')
     if(!track)syncActions()
     invalidate()
   }
@@ -224,10 +225,10 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
     ]
     for(const {role,label} of groups){
       const group=document.createElement('optgroup')
-      group.label=label
+      i18n.attr(group, 'label', label)
       for(const [k,s] of spots)if(s.role===role){
         const suffix=role==='socket'&&Object.values(state.stations).includes(k)?'（已占用）':k===state.base?'（当前）':''
-        group.append(new Option(s.name+suffix,k))
+        group.append(i18n.option(s.name+suffix, k))
       }
       if(group.children.length)target.append(group)
     }
@@ -278,12 +279,12 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
     angleFields=chain(state.kind).map((joint,i)=>{
       const row=document.createElement('label'),slider=document.createElement('input')
       slider.type='range';slider.min=String(-joint.limit/rad);slider.max=String(joint.limit/rad);slider.step='.1'
-      slider.setAttribute('aria-label','关节 '+(i+1)+' 角度')
+      i18n.attr(slider, 'aria-label', '关节 '+(i+1)+' 角度')
       slider.disabled=state.fault===i
       const out=document.createElement('span'),desc=document.createElement('small')
-      desc.textContent='±'+Math.round(joint.limit/rad)+'° · 额定 '+(joint.speed/rad).toFixed(0)+'°/s'
+      i18n.text(desc, '±'+Math.round(joint.limit/rad)+'° · 额定 '+(joint.speed/rad).toFixed(0)+'°/s')
       const number=document.createElement('strong')
-      number.textContent='J'+(i+1)
+      i18n.text(number, 'J'+(i+1))
       row.append(number,slider,out,desc);list.append(row)
       slider.oninput=()=>handle(()=>{
         const q=state.angles.slice()
@@ -371,7 +372,7 @@ export function armControls(scene:T.Scene,frames:Frames,canvas:HTMLCanvasElement
       if(!sequence.length){
         persist({type:'move',key:state.kind})
         if(grasping)say(loads.has(held()!)?'已抓取 · 可选择目标安装座':'已抓取舱段 · 调整末端位姿后释放')
-        else if(!el('status').textContent?.includes('完成'))say('动作完成')
+        else if(!i18n.source(el('status'))?.includes('完成'))say('动作完成')
       }
       continueRoute()
     })

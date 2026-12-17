@@ -2,6 +2,7 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>天宫 v3.0 · 手机验收</title>
 <style>
+  html{background-color:#102031;color-scheme:dark}
   body{max-width:38rem;margin:auto;padding:1.25rem;color:#eaf6ff;background:#102031;font:1rem/1.65 system-ui}
   h1{font-size:1.35rem}h2{font-size:1.05rem;color:#a2ebdf;margin-top:1.3rem}
   ol{padding-left:1.3rem}li{margin:.55rem 0}a{display:block;padding:.7rem;background:#a8f1e4;color:#11283b;border-radius:.5rem;text-align:center;font-weight:600;text-decoration:none}
@@ -14,15 +15,15 @@
   <li>点下方按钮，在页面底部填写设备型号。保持默认 T 字全景，点“测量本机帧时”。</li>
   <li>保持前台 90 秒，期间不要触碰或旋屏。结束后点“下载测试记录”，保存 JSON。两台手机的记录请分别命名为 Android-v3 和 iPhone-v3。</li>
 </ol>
-<a href="./viewer/?benchmark=1">测量三轮帧时</a>
+<a href="./viewer/?benchmark=1&amp;quality=auto">测量三轮帧时</a>
 <h2>第二步　体验核心操作</h2>
 <ol>
-  <li>打开下方体验页，双指缩放、拖动画面、横竖屏各看一次。进入历史回放并跳转至另一节点。</li>
-  <li>进入自由建造，试着添加舱船，确认再撤销。打开机械臂，调整关节或切到末端相机，再退出作业。</li>
+  <li>打开下方体验页，双指缩放、拖动画面、横竖屏各看一次。打开构型数据并聚焦问天。打开知识库搜索“对接”。进入历史回放并跳转至另一节点。</li>
+  <li>进入自由建造，试着独立添加舱船，确认再撤销。再用“按接口接入”预览并取消。打开机械臂，调整关节或切到末端相机，再退出作业。</li>
   <li>进入天和，体验惯性漂浮、停止和设备开关。打开两侧门后穿到实验舱。退出舱内。</li>
-  <li>点“运行模拟”，选择标准 T 字构型，创建后运行、暂停、单步，打开地面轨迹。确认能保存检查点并从“新建或恢复”重新打开。</li>
+  <li>点“科学模拟”，选择标准 T 字构型，创建后运行、暂停、单步，打开地面轨迹。打开轨道对照实验，关闭全部摄动后计算差异。确认能保存检查点并从“新建或恢复”重新打开。</li>
   <li>新建任务 02，打开“交会”，按“自动接近”，倍率设为 5×，等待锁紧。到总览查看完成结果。</li>
 </ol>
-<a href="./viewer/">打开体验页</a>
+<a href="./viewer/?quality=auto">打开体验页</a>
 <p>请把两份 JSON 和操作结果发回原对话。出现异常请记下设备、环节和现象。无需登录，页面不会自动上传文件。</p>
 </html>

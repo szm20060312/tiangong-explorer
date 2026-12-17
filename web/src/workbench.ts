@@ -1,3 +1,4 @@
+import * as i18n from './i18n/ui.ts'
 import * as T from 'three'
 import type {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {instance,members,peer,portList,resolveLayout,parentId,templates,type LayoutV2} from './workspace'
@@ -65,14 +66,14 @@ export function overlays(scene:T.Scene,canvas:HTMLCanvasElement,frames:Frames,
     const b=document.createElement('button')
     b.type='button';b.className='port-symbol '+state
     b.innerHTML=icon(state)
-    b.title=title+' · '+states[state][0]
-    b.setAttribute('aria-label',b.title)
+    i18n.attr(b, 'title', title+' · '+states[state][0])
+    i18n.attr(b, 'aria-label', i18n.sourceAttr(b, 'title'))
     b.onclick=()=>choose(key)
     return b
   }
   function line(pair?:DockCandidate){
     clean(guide)
-    el('offset').textContent=pair?pair.distance.toFixed(3)+' m · 偏差 '+pair.angle.toFixed(1)+'°':''
+    i18n.text(el('offset'), pair?pair.distance.toFixed(3)+' m · 偏差 '+pair.angle.toFixed(1)+'°':'')
     if(pair)drawLine(guide,pair.start,pair.end,0x67eaff)
     invalidate()
   }
@@ -94,14 +95,14 @@ export function overlays(scene:T.Scene,canvas:HTMLCanvasElement,frames:Frames,
       const b=badge(k,kind,text+' · '+note),row=badge(k,kind,text+' · '+note)
       row.dataset.port=b.dataset.port=k
       const show=()=>{
-        hovered=b;caption.textContent=text+' · '+(other?'占用':states[kind][0]);caption.hidden=false
+        hovered=b;i18n.text(caption, text+' · '+(other?'占用':states[kind][0]));caption.hidden=false
         const point=b.getBoundingClientRect(),ref=plane.getBoundingClientRect()
         alignCaption(point.x+point.width/2-ref.x,point.y+point.height/2-ref.y)
       }
       const hide=()=>{if(hovered===b){hovered=undefined;caption.hidden=true}}
       b.onpointerenter=show;b.onpointerleave=hide;b.onfocus=show;b.onblur=hide
       const info=document.createElement('span'),description=document.createElement('small')
-      info.textContent=text;description.textContent=note
+      i18n.text(info, text);i18n.text(description, note)
       info.append(description);row.append(info)
       sheet.append(row)
       plane.append(b);dots.set(k,{button:b,point:position(frame)})
@@ -156,9 +157,9 @@ export function overlays(scene:T.Scene,canvas:HTMLCanvasElement,frames:Frames,
   }
   let anchor:T.Vector3|undefined
   function distance(p:T.Vector3){
-    if(!anchor){clean(ruler);anchor=p.clone();measure.textContent='再点一个表面点';return false}
+    if(!anchor){clean(ruler);anchor=p.clone();i18n.text(measure, '再点一个表面点');return false}
     drawLine(ruler,anchor,p,0xfcc76a)
-    measure.textContent=anchor.distanceTo(p).toFixed(3)+' m'
+    i18n.text(measure, anchor.distanceTo(p).toFixed(3)+' m')
     anchor=undefined;invalidate();return true
   }
   function size(state:LayoutV2,ids:Set<string>){
@@ -171,13 +172,13 @@ export function overlays(scene:T.Scene,canvas:HTMLCanvasElement,frames:Frames,
         }
       }
     }
-    measure.textContent='XYZ · '+bounds.getSize(new T.Vector3()).toArray().map(n=>n.toFixed(2)).join(' × ')+' m'
+    i18n.text(measure, 'XYZ · '+bounds.getSize(new T.Vector3()).toArray().map(n=>n.toFixed(2)).join(' × ')+' m')
     return bounds
   }
   return {project,refresh,line,conflict,distance,size,
     visible(active:boolean){guide.visible=warning.visible=ruler.visible=active;plane.hidden=!active||btn('marks').getAttribute('aria-pressed')!=='true'},
-    clearMeasure(){clean(ruler);anchor=undefined;measure.textContent='';invalidate()},
-    clear(){clean(guide);clean(warning);clean(ruler);anchor=undefined;measure.textContent='';dots.clear();plane.replaceChildren();sheet.replaceChildren();invalidate()}}
+    clearMeasure(){clean(ruler);anchor=undefined;i18n.text(measure, '');invalidate()},
+    clear(){clean(guide);clean(warning);clean(ruler);anchor=undefined;i18n.text(measure, '');dots.clear();plane.replaceChildren();sheet.replaceChildren();invalidate()}}
 }
 
 type Bookmark={name:string;eye:number[];aim:number[];up:number[];ortho:boolean}
@@ -204,7 +205,7 @@ export function projections(camera:T.PerspectiveCamera,controls:OrbitControls,cu
   }
   const list=menu('views')
   function populate(){
-    list.replaceChildren(new Option('已存视角',''),...bookmarks.map((b,i)=>new Option(b.name,String(i))))
+    list.replaceChildren(i18n.option('已存视角', ''),...bookmarks.map((b,i)=>i18n.option(b.name, String(i))))
   }
   function reset(key:string){
     if(key!==id){
@@ -238,13 +239,13 @@ export function structure(state:LayoutV2,selection:Set<string>,pick:(id:string,m
     const item=instance(state,id)
     const li=document.createElement('li'),row=document.createElement('button')
     row.type='button';row.className='station-tree-node'
-    row.textContent=item.name
+    i18n.text(row, item.name)
     row.setAttribute('aria-pressed',String(selection.has(id)))
     row.onclick=e=>pick(id,e.shiftKey||e.ctrlKey||e.metaKey)
     li.append(row)
     if(info){
       const small=document.createElement('small')
-      small.textContent=info;li.append(small)
+      i18n.text(small, info);li.append(small)
     }
     const children=document.createElement('ul')
     for(const edge of state.links){
@@ -258,7 +259,7 @@ export function structure(state:LayoutV2,selection:Set<string>,pick:(id:string,m
     return li
   }
   for(const root of Object.keys(state.roots))tree.append(branch(root))
-  el('summary').textContent=state.instances.length?state.instances.length+' 个舱船 · '+state.links.length+' 处连接 · 已选 '+selection.size:'空白构型。请从模型库添加舱船。'
+  i18n.text(el('summary'), state.instances.length?state.instances.length+' 个舱船 · '+state.links.length+' 处连接 · 已选 '+selection.size:'空白构型。请从模型库添加舱船。')
 }
 
 export function library(renderer:T.WebGLRenderer,models:Record<ModuleId,T.Object3D>,
@@ -330,7 +331,7 @@ export function library(renderer:T.WebGLRenderer,models:Record<ModuleId,T.Object
         }
       }catch{
         canvas.dataset.state='retry'
-        ctx.fillStyle='#bed6ec';ctx.font='23px sans-serif';ctx.fillText('点此重试',42,90)
+        ctx.fillStyle='#bed6ec';ctx.font='23px sans-serif';ctx.fillText(i18n.t('点此重试'),42,90)
         canvas.onclick=e=>{e.stopPropagation();canvas.onclick=null;void render()}
       }finally{pending.delete(id)}
     }
@@ -342,18 +343,18 @@ export function library(renderer:T.WebGLRenderer,models:Record<ModuleId,T.Object
     const ids=Array.from(menu('kind').options,o=>o.value as ModelId)
     for(const id of filter.value==='recent'?recent.filter(id=>ids.includes(id)):ids){
       const name=templates[id].name
-      if(!name.includes(query.value.trim())&&!id.toLowerCase().includes(query.value.trim().toLowerCase()))continue
+      if(![name,i18n.t(name),id].some(label=>label.toLowerCase().includes(query.value.trim().toLowerCase())))continue
       const type=(isExtra(id)?['optics','capsule'].includes(catalog[id].shape):!templates[id].interior)?'craft':'cabin'
       if(filter.value==='favorites'?!likes.has(id):filter.value&&filter.value!=='recent'&&filter.value!==type)continue
       const card=document.createElement('div'),add=document.createElement('button'),fav=document.createElement('button')
       add.type=fav.type='button'
-      add.title=isExtra(id)?catalog[id].description:'选择'+name+'并预览'
+      i18n.attr(add, 'title', isExtra(id)?catalog[id].description:'选择'+name+'并预览')
       const title=document.createElement('span')
-      title.textContent=name
+      i18n.text(title, name)
       add.append(thumb(id),title)
       add.onclick=()=>choose(id)
-      fav.setAttribute('aria-label','收藏 '+name)
-      fav.title=(likes.has(id)?'取消收藏 ':'收藏 ')+name
+      i18n.attr(fav, 'aria-label', '收藏 '+name)
+      i18n.attr(fav, 'title', (likes.has(id)?'取消收藏 ':'收藏 ')+name)
       fav.setAttribute('aria-pressed',String(likes.has(id)))
       fav.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.5 7 1.2-5 5 1.2 7.2L12 18.4l-6.2 3.5L7 14.7l-5-5 7-1.2Z"/></svg>'
       fav.onclick=e=>{
@@ -369,11 +370,12 @@ export function library(renderer:T.WebGLRenderer,models:Record<ModuleId,T.Object
     }
     if(!list.childElementCount){
       const empty=document.createElement('p')
-      empty.textContent=query.value.trim()?'没有找到匹配的型号。请尝试更短的关键词。':
-        filter.value==='favorites'?'点模型右上角的星标，即可收藏常用舱船。':'添加过的舱船会显示在这里。'
+      i18n.text(empty, query.value.trim()?'没有找到匹配的型号。请尝试更短的关键词。':
+        filter.value==='favorites'?'点模型右上角的星标，即可收藏常用舱船。':'添加过的舱船会显示在这里。')
       list.append(empty)
     }
   }
   query.oninput=filter.onchange=draw
+  i18n.onLanguageChange(()=>{if(query.value)draw()})
   return {draw,used(id:ModelId){recent=[id,...recent.filter(k=>k!==id)].slice(0,12);remember('recent',recent);draw()}}
 }

@@ -1,6 +1,10 @@
-import {Vector3,type Object3D,type PerspectiveCamera} from 'three'
-import {cabinIds,names,type ModuleId} from './layout.ts'
+import * as i18n from './i18n/ui.ts'
 const icons:Record<string,string>={
+  book:'<path d="M3 4.5q5-1.6 9 1.5 4-3.1 9-1.5v15q-5-1.6-9 1-4-2.6-9-1zM12 6v14.5"/>',
+  ruler:'<path d="M3 7h18v10H3zM7 7v5m3-5v3m4-3v5m3-5v3"/>',
+  clean:'<path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M5 12q7-10 14 0-7 10-14 0Z"/><circle cx="12" cy="12" r="1.7"/>',
+  axes:'<path d="M12 3v10l8 5m-8-5-8 5M9 6l3-3 3 3M8 19l-4-1 1-4m14 0 1 4-4 1"/>',
+  search:'<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/>',
   orbit:'<circle cx="12" cy="12" r="7.5"/><path d="M5.3 10C2 12 1 14.6 1.6 16.3c1.1 2.8 7.2 1.7 12.7-.9 6.1-2.9 9.2-6.2 8-8.1-.8-1.1-2.6-1.3-5.2-.8"/>',
   history:'<path d="M3 6v5h5M3 11a9 9 0 1 1 1.8 6M12 7v5l3.5 2.1"/>',
   build:'<path d="m12 2 8 4.5V16L12 21l-8-5V6.5zM4.1 6.7 12 11.4l8-4.7M12 11.4V21M8 4.3l8 4.9"/>',
@@ -46,12 +50,13 @@ export function drawIcons(root:ParentNode=document){
 const el=(key:string)=>document.getElementById(key)!
 export function workspaceUI(){
   const doc=document.documentElement
+  el('skip-to-view').onclick=event=>{event.preventDefault();el('view').focus({preventScroll:true})}
   const help=el('help-panel') as HTMLDialogElement
   const full=el('full-view')
   function fullLabel(){
     const active=!!document.fullscreenElement
-    full.title=active?'退出全屏':'进入全屏'
-    full.setAttribute('aria-label',full.title)
+    i18n.attr(full, 'title', active?'退出全屏':'进入全屏')
+    i18n.attr(full, 'aria-label', i18n.sourceAttr(full, 'title'))
     drawIcon(full,active?'exitFull':'fullscreen')
   }
   full.hidden=!document.fullscreenEnabled
@@ -59,11 +64,35 @@ export function workspaceUI(){
     try{
       if(document.fullscreenElement)await document.exitFullscreen()
       else await doc.requestFullscreen()
-    }catch{full.title='浏览器未允许全屏'}
+    }catch{i18n.attr(full, 'title', '浏览器未允许全屏')}
     fullLabel()
   }
   document.addEventListener('fullscreenchange',fullLabel)
-  el('help-open').onclick=()=>help.showModal()
+  let reader:ReturnType<typeof import('./knowledge/reader').createReader>|undefined
+  let opening=0
+  async function openGuide(search=false,topic?:string){
+    const ticket=++opening
+    help.showModal()
+    try{
+      const {createReader}=await import('./knowledge/reader')
+      if(!help.open||ticket!==opening)return
+      reader??=createReader(help)
+      reader(search,topic)
+    }catch{
+      if(ticket!==opening)return
+      i18n.text(el('guide-body'), '暂时无法载入知识库。请检查连接并重新打开，也可以使用下方资料。')
+    }
+  }
+  el('help-open').onclick=()=>void openGuide()
+  const guide=new URL(location.href).searchParams.get('guide')
+  if(guide!==null)void openGuide(false,guide)
+  help.onclose=()=>{
+    const url=new URL(location.href)
+    if(url.searchParams.has('guide')){
+      url.searchParams.delete('guide')
+      history.replaceState(history.state,'',url)
+    }
+  }
   el('help-close').onclick=()=>help.close()
   help.addEventListener('click',e=>{
     const r=help.getBoundingClientRect()
@@ -73,7 +102,10 @@ export function workspaceUI(){
   drawIcons()
   document.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey||e.target instanceof HTMLElement&&e.target.matches('input,select,textarea,[contenteditable]'))return
-    if(e.key==='?'&&!document.querySelector('dialog[open]')){e.preventDefault();help.showModal()}
+    if((e.key==='?'||e.key==='/')&&!e.isComposing&&!document.querySelector('dialog[open]')){
+      e.preventDefault()
+      void openGuide(e.key==='/')
+    }
     if(e.key==='Escape'&&!document.querySelector('dialog[open]')){
       const orbit=document.getElementById('orbit-panel')
       if(orbit&&!orbit.hidden)el('sky-close').click()
@@ -86,85 +118,13 @@ export function overviewStatus(raw:string){
   const target=el('status'),match=raw.match(/^(\d{4}-\d\d-\d\d) · (.+)$/)
   const free=raw.startsWith('自由拼装')
   const title=document.createElement('strong')
-  title.textContent=match?match[2].replace(' · 主舱段','构型').replace('神舟十五号对接前 · ','').replace('神舟十五号对接后 · ',''):free?'自由拼装':'构型提示'
+  i18n.text(title, match?match[2].replace(' · 主舱段','构型').replace('神舟十五号对接前 · ','').replace('神舟十五号对接后 · ',''):free?'自由拼装':'构型提示')
   target.replaceChildren(title)
-  if(match||raw!==title.textContent){
+  if(match||raw!==i18n.source(title)){
     const detail=document.createElement('span')
-    detail.textContent=match?match[1]:free?raw.slice(4).replace(/^ · /,''):raw
+    i18n.text(detail, match?match[1]:free?raw.slice(4).replace(/^ · /,''):raw)
     target.append(detail)
   }
   target.classList.toggle('problem',!free&&!match)
   target.classList.toggle('custom',free)
-}
-
-type Callout={node:HTMLButtonElement;line:SVGPolylineElement;marker:SVGCircleElement}
-const corePoints={Tianhe:[0,5.2,-.5],Wentian:[-7.5,0,0],Mengtian:[7.5,0,0]}
-export function annotations(camera:PerspectiveCamera,canvas:HTMLCanvasElement,groups:Record<ModuleId,Object3D>,invalidate:()=>void){
-  const root=el('module-names'),button=el('label-toggle')
-  const menu=el('module-select') as HTMLSelectElement
-  const ns='http://www.w3.org/2000/svg'
-  const svg=document.createElementNS(ns,'svg')
-  svg.setAttribute('aria-hidden','true')
-  const marks=new Map<string,Callout>()
-  root.append(svg)
-  for(const id of cabinIds){
-    const line=document.createElementNS(ns,'polyline'),marker=document.createElementNS(ns,'circle')
-    const node=document.createElement('button')
-    node.className='module-callout'
-    node.textContent=names[id]
-    node.setAttribute('aria-label','选择'+names[id])
-    node.onclick=()=>{menu.value=id;menu.dispatchEvent(new Event('change',{bubbles:true}));invalidate()}
-    marker.setAttribute('r','4.1')
-    svg.append(line,marker);root.append(node)
-    marks.set(id,{node,line,marker})
-  }
-  let enabled=true
-  try{enabled=localStorage.getItem('tiangong-annotations')!=='off'}catch{/* Preferences can be ephemeral. */}
-  button.setAttribute('aria-pressed',String(enabled))
-  button.onclick=()=>{
-    enabled=!enabled
-    button.setAttribute('aria-pressed',String(enabled))
-    try{localStorage.setItem('tiangong-annotations',enabled?'on':'off')}catch{/* The active setting still applies. */}
-    invalidate()
-  }
-  const point=new Vector3()
-  function update(visible:boolean){
-    const w=canvas.clientWidth,h=canvas.clientHeight
-    if(!visible||!enabled||w<590||h<335){root.hidden=true;return}
-    root.hidden=false
-    camera.updateMatrixWorld()
-    const occupied:{x:number;y:number}[]=[]
-    for(const id of cabinIds){
-      const {node,line,marker}=marks.get(id)!
-      const hide=(flag:boolean)=>{
-        node.hidden=flag
-        line.style.display=marker.style.display=flag?'none':''
-      }
-      const obj=groups[id]
-      if(!obj.visible){hide(true);continue}
-      obj.localToWorld(point.fromArray(corePoints[id]))
-      if(point.distanceTo(camera.position)<32){hide(true);continue}
-      point.project(camera)
-      const x=(point.x+1)*w*.5,y=(1-point.y)*h*.5
-      if(Math.abs(point.x)>.83||Math.abs(point.y)>.8||point.z<0||point.z>1){hide(true);continue}
-      const side=id==='Tianhe'?1:point.x<0?-1:1
-      const labelWidth=100
-      const offset=Math.min(w*.31,h*.535)
-      let edge=side>0?Math.min(w-190,Math.max(w/2+offset*.82,x+68)):
-        Math.max(126,Math.min(w/2-offset*.82,x-68))
-      if(id==='Tianhe')edge=Math.min(w-190,x+Math.min(h*.41,.3*w))
-      if((edge-x)*side<40){hide(true);continue}
-      const lift=Math.min(57,h*.078),cy=y+(id==='Tianhe'?lift*.52:-lift)
-      if(cy<54||cy>h-56||cy<175&&edge<270||occupied.some(p=>Math.abs(p.x-edge)<128&&Math.abs(p.y-cy)<48)){hide(true);continue}
-      occupied.push({x:edge,y:cy})
-      hide(false)
-      const selected=menu.value===id
-      node.setAttribute('aria-pressed',String(selected))
-      node.style.transform='translate3d('+Math.round(side>0?edge:edge-labelWidth)+'px,'+Math.round(cy-20)+'px,0)'
-      marker.setAttribute('cx',String(x));marker.setAttribute('cy',String(y))
-      const corner=x+side*Math.min(Math.abs(edge-x)*.58,lift)
-      line.setAttribute('points',x+','+y+' '+corner+','+cy+' '+edge+','+cy)
-    }
-  }
-  return update
 }

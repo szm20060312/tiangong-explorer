@@ -1,0 +1,51 @@
+{
+  "revision": "86cc96a",
+  "browser": "158.0.8127.108",
+  "date": "2026-12-17T07:03:31.636Z",
+  "input": [
+    {
+      "type": "tle",
+      "epoch": 1151264803.9801106,
+      "model": "sgp4",
+      "seconds": 1,
+      "positionM": 0,
+      "velocityMS": 1.3170893299838929e-9
+    },
+    {
+      "type": "omm",
+      "epoch": 1797069017.673795,
+      "model": "sgp4",
+      "seconds": 1,
+      "positionM": 1.862645149230957e-9,
+      "velocityMS": 9.094947017729282e-13
+    },
+    {
+      "type": "elements",
+      "epoch": 1797069017.673,
+      "model": "kepler",
+      "seconds": 1,
+      "positionM": 0,
+      "velocityMS": 0
+    },
+    {
+      "type": "state",
+      "epoch": 1797069017.673,
+      "model": "kepler",
+      "seconds": 1,
+      "positionM": 0,
+      "velocityMS": 0
+    }
+  ],
+  "hidden": [
+    "visibility/pagehide/visible",
+    "visibility/visibilitychange/hidden"
+  ],
+  "errors": [],
+  "recovery": {
+    "before": 4.1499999999999915,
+    "after": 4.1499999999999915,
+    "resumed": 5.050000000000004
+  },
+  "workingTreeChanges": true,
+  "entrySHA256": "12e2017f8ceea4a9a84d70f78ce807b6075e337e6529b81513d3a165e416fae2"
+}

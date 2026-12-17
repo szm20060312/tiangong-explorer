@@ -1,3 +1,4 @@
+import * as i18n from '../i18n/ui.ts'
 import * as T from 'three'
 import {DEG,earthFrame,earthRadius,ephemeris,geodetic,period,referenceOrbit,sunlight,type OrbitSample} from './earth.ts'
 import {planet} from './planet.ts'
@@ -14,7 +15,7 @@ export function environment(renderer:T.WebGLRenderer,scene:T.Scene,sun:T.Directi
   const el=(name:string)=>document.getElementById('sky-'+name)!
   const check=(name:string)=>el(name) as HTMLInputElement
   const viewport=document.querySelector('#viewport')!
-  viewport.insertAdjacentHTML('beforeend',panel)
+  i18n.mount(viewport, panel)
   const ui=document.getElementById('orbit-panel')!,map=el('map') as HTMLCanvasElement,brush=map.getContext('2d')!
   const camera=el('camera') as HTMLSelectElement
   const initial=sun.position.clone(),oldLight=sun.intensity,oldAmbient=ambient.intensity
@@ -22,7 +23,7 @@ export function environment(renderer:T.WebGLRenderer,scene:T.Scene,sun:T.Directi
   const stamps=new Map<string,HTMLElement>()
   for(const title of ['高度','速度','周期','轨道倾角','星下点纬度','星下点经度','直射光照']){
     const term=document.createElement('dt'),value=document.createElement('dd')
-    term.textContent=title;stamps.set(title,value);el('data').append(term,value)
+    i18n.text(term, title);stamps.set(title,value);el('data').append(term,value)
   }
   let utc=Date.UTC(2026,10,25,3,56)/1000,playing=false
   let feed:SkyFeed|undefined,world:Awaited<ReturnType<typeof planet>>|undefined
@@ -41,10 +42,10 @@ export function environment(renderer:T.WebGLRenderer,scene:T.Scene,sun:T.Directi
   })
   const discs=new WeakMap<T.Object3D,T.Group>()
   const active=()=>!!world&&check('enabled').checked
-  const message=(s:string)=>{el('message').textContent=s;el('retry').hidden=!s}
+  const message=(s:string)=>{i18n.text(el('message'), s);el('retry').hidden=!s}
   function refresh(){lastMap=last=-Infinity;invalidate()}
   const session=()=>feed?.sample()??referenceOrbit(utc)
-  function stop(){playing=false;el('play').textContent='运行'}
+  function stop(){playing=false;i18n.text(el('play'), '运行')}
   function reset(){
     stop()
     document.querySelector('main')!.classList.remove('space-view')
@@ -62,7 +63,7 @@ export function environment(renderer:T.WebGLRenderer,scene:T.Scene,sun:T.Directi
     if(!check('enabled').checked){el('settings').hidden=true;reset();return}
     if(loading)return
     if(!world){
-      loading=true;el('message').textContent='正在载入地表、云层和夜景…'
+      loading=true;i18n.text(el('message'), '正在载入地表、云层和夜景…')
       try{
         world=await planet(renderer,invalidate,message)
         globeImage.src=import.meta.env.BASE_URL+'orbit/2k_earth_daymap.jpg'
@@ -141,10 +142,10 @@ export function environment(renderer:T.WebGLRenderer,scene:T.Scene,sun:T.Directi
           (r.clone().cross(v).angleTo(new T.Vector3(0,0,1))/DEG).toFixed(3)+'°',
           location.lat.toFixed(3)+'°',location.lon.toFixed(3)+'°',light<=.0001?'地影':(light*100).toFixed(1)+'%']
         let i=0
-        for(const node of stamps.values())node.textContent=values[i++]
-        el('time').textContent=new Date(epoch*1000).toISOString().slice(0,19).replace('T',' ')+' UTC'
-        el('accuracy').textContent=(feed?.caption??'示例圆轨道 · 390 km / 41.5°，不代表实时在轨位置')+
-          ' · '+axes.quality+'。橙色为过去，青色为未来，紫色为地影。'
+        for(const node of stamps.values())i18n.text(node, values[i++])
+        i18n.text(el('time'), new Date(epoch*1000).toISOString().slice(0,19).replace('T',' ')+' UTC')
+        i18n.text(el('accuracy'), (feed?.caption??'示例圆轨道 · 390 km / 41.5°，不代表实时在轨位置')+
+          ' · '+axes.quality+'。橙色为过去，青色为未来，紫色为地影。')
         if(Number.isFinite(p)&&p<172800)mapTrack(frame,p)
         lastMap=now
       }
@@ -226,7 +227,7 @@ export function environment(renderer:T.WebGLRenderer,scene:T.Scene,sun:T.Directi
     else check('epoch').value=new Date(utc*1000).toISOString().slice(0,19)
   }
   el('step').onclick=()=>{stop();utc++;refresh()}
-  el('play').onclick=()=>{playing=!playing;el('play').textContent=playing?'暂停':'运行';refresh()}
+  el('play').onclick=()=>{playing=!playing;i18n.text(el('play'), playing?'暂停':'运行');refresh()}
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
   document.getElementById('camera-home')!.addEventListener('click',follow)
   return {draw,far,throughWindow,advance,follow,active,

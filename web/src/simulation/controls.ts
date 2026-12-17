@@ -1,3 +1,4 @@
+import * as i18n from '../i18n/ui.ts'
 export const el=(id:string)=>document.getElementById('sim-'+id)!
 export const field=(id:string)=>el(id) as HTMLInputElement
 export const menu=(id:string)=>el(id) as HTMLSelectElement
@@ -8,13 +9,13 @@ export function num(id:string){
   return Number(value(id))
 }
 export function set(id:string,text:string){
-  if(el(id).textContent!==text)el(id).textContent=text
+  if(i18n.source(el(id))!==text)i18n.text(el(id), text)
 }
 export function choices(id:string,options:string[][],preferred?:string){
   const node=menu(id),previous=preferred??node.value
   const signature=JSON.stringify(options)
   if(node.dataset.options!==signature){
-    node.replaceChildren(...options.map(([key,name])=>new Option(name,key)))
+    node.replaceChildren(...options.map(([key,name])=>i18n.option(name, key)))
     node.dataset.options=signature
   }
   if(options.some(row=>row[0]===previous))node.value=previous
@@ -22,7 +23,7 @@ export function choices(id:string,options:string[][],preferred?:string){
 export function numbers(id:string,labels:string[],initial:number[]){
   el(id).replaceChildren(...labels.map((name,i)=>{
     const label=document.createElement('label'),input=document.createElement('input')
-    label.textContent=name;input.type='number';input.step='any';input.value=String(initial[i])
+    i18n.text(label, name);input.type='number';input.step='any';input.value=String(initial[i])
     input.id='sim-'+id+i;label.append(input)
     return label
   }))

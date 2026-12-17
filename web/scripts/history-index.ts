@@ -1,4 +1,5 @@
-import {writeFile} from 'node:fs/promises'
+import {translate} from '../src/i18n/english.ts'
+import {readFile,writeFile} from 'node:fs/promises'
 import {describe,timeline,shipName} from '../src/missions.ts'
 import {portNames,type Port} from '../src/layout.ts'
 
@@ -73,6 +74,9 @@ header{background:var(--header);border-bottom:1px solid #233046}
 header .wrap,.brand,.back,.intro,.counts,footer,.replay,.year,.search,.jump{display:flex;align-items:center}
 header .wrap,.intro,.counts,footer,.year{justify-content:space-between}
 header .wrap{min-height:68px;gap:1rem}
+.archive-language{margin-inline-start:auto;display:inline-flex;align-items:center;min-height:44px;font-size:.9rem}
+:lang(en).brand{letter-spacing:0}
+@media(max-width:560px){header .wrap{gap:8px}.brand .logo{width:31px}.brand small{display:none}.brand{font-size:.9rem;gap:.35rem}.back{padding-inline:7px}.archive-language{font-size:.83rem}.back svg{display:none}html:lang(en) .brand span{display:none}html:lang(en) .vessel{white-space:normal}html:lang(en) footer{flex-wrap:wrap;gap:.5rem}html:lang(en) #search-tools{flex-wrap:wrap}}
 .brand{gap:.65rem;line-height:1.2;color:#f7fbff;font-size:1.17rem;font-weight:650;letter-spacing:.09em}
 .brand small{display:block;margin:5px 0 0 2px;font:600 10px/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.36em;color:#97b5cf}
 .back,.jump,.replay{gap:.43rem;min-height:44px;justify-content:center;font-size:.9rem}
@@ -206,17 +210,25 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 
 const filters=String.raw`
 (() => {
+  const en=document.documentElement.lang==='en'
+  const switcher=document.querySelector('.archive-language')
+  // Match the viewer's manual choice. A direct visit does not overwrite it.
+  switcher.addEventListener('click',event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+    try{localStorage.setItem('tiangong-language',en?'zh':'en')}catch{}
+  })
+  function syncLink(){const target=new URL(switcher.href);target.search=location.search;target.hash=location.hash;switcher.href=target.href}
   const byId=id=>document.getElementById(id)
   const bar=byId('filters'),search=byId('search'),include=byId('layout-search')
   const links=Array.from(bar.querySelectorAll('[data-year]'))
-  const clean=text=>text.normalize('NFKC').toLowerCase().replace(/(神舟|天舟|sz|tz)[\s-]+(\d+)/g,'$1$2')
+  const clean=text=>text.normalize('NFKC').toLowerCase().replace(/(神舟|天舟|shenzhou|tianzhou|sz|tz)[\s-]+(\d+)/g,'$1$2')
     .replace(/(\d{4})[-./年](\d{1,2})[-./月](\d{1,2})日?/g,(_,year,month,date)=>year+'-'+month.padStart(2,'0')+'-'+date.padStart(2,'0'))
   const years=Array.from(document.querySelectorAll('section[data-period]'),section=>({
     section,year:section.dataset.period,
     events:Array.from(section.querySelectorAll('article'),row=>{
       const content=['time','.event-name','.note'].map(selector=>row.querySelector(selector)?.textContent||'')
       const text=clean([...content,row.dataset.alias].join(' '))
-      return {row,text,expanded:text+' '+clean(row.querySelector('.layout').textContent)}
+      return {row,text,expanded:text+' '+clean(row.querySelector('.layout').textContent+' '+row.dataset.layoutAlias)}
     })
   }))
   let selected=''
@@ -235,7 +247,7 @@ const filters=String.raw`
       section.hidden=!showYear||matches===0
       if(showYear)total+=matches
       available+=matches
-      section.querySelector('h2 span').textContent=matches+' 条'
+      section.querySelector('h2 span').textContent=matches+(en?(matches===1?' event':' events'):' 条')
       links.find(a=>a.dataset.year===year).querySelector('.number').textContent=matches
     }
     for(const a of links){
@@ -243,7 +255,8 @@ const filters=String.raw`
       else a.removeAttribute('aria-current')
     }
     links[0].querySelector('.number').textContent=available
-    byId('count').textContent='共 '+total+' 条记录'
+    byId('count').textContent=en?total+(total===1?' result':' results'):'共 '+total+' 条记录'
+    syncLink()
     byId('filter-state').hidden=!(selected||terms.length||include.checked)
     byId('empty').hidden=total!==0
   }
@@ -297,53 +310,81 @@ const filters=String.raw`
 })()
 `
 
-const html=[
-  '<!doctype html>',
-  '<html lang="zh-CN">',
-  '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-  '<title>历史构型依据 · 中国空间站</title>',
-  '<link rel="icon" href="data:image/svg+xml,'+encodeURIComponent(wordmark)+'">',
-  '<style>'+css+'</style></head>',
-  '<body id="top">',
-  '<header><div class="wrap"><a class="brand" href="../">'+wordmark+'<span>中国空间站<small lang="en">TIANGONG</small></span></a>',
-  '<a class="back" href="../">'+arrow+'返回空间站</a></div></header>',
-  '<main class="wrap">',
-  '<div class="intro">',
-  '<div><h1>历史构型依据</h1><p>'+groups[0].year+'—'+groups.at(-1)!.year+' 年 · '+rows.length+' 条记录 · 北京时间</p></div>',
-  '<details><summary>记录说明</summary><p>'+summary+'</p>',
-  '<p>构型预览中的一字、L 字和 T 字只展示主舱段。点击事件名称可查看原始记录，选择“回放”可在三维模型中查看该节点的在站飞船和端口。</p></details>',
-  '</div>',
-  '<div id="archive" class="archive">',
-  '<aside id="filters" aria-label="查找记录">',
-  '<div id="search-tools" role="search" hidden>',
-  '<label class="search">'+magnifier+'<input id="search" type="search" aria-label="搜索历史事件" placeholder="飞船、事件或日期" autocomplete="off"></label>',
-  '<label class="scope"><input id="layout-search" type="checkbox" aria-label="同时搜索整站构型">含整站构型</label></div>',
-  '<nav aria-label="按年份查找">',
-  '<a class="year" data-year="" href="#records" aria-label="全部年份">全部<span class="number">'+rows.length+'</span></a>',
-  ...groups.map(({year,count})=>'<a class="year" data-year="'+year+'" href="#y'+year+'" aria-label="'+year+' 年"><span>'+year+'<span class="suffix"> 年</span></span><span class="number">'+count+'</span></a>'),
-  '</nav><div id="filter-state" class="counts" hidden><output id="count" aria-live="polite"></output><button id="reset" type="button">清空筛选</button></div>',
-  '</aside>',
-  '<div id="records"><div id="empty" hidden><h2>没有匹配的记录</h2><p>试试其他年份或更短的关键词，也可以勾选“含整站构型”。</p></div>'
-]
-for(const [i,row] of rows.entries()){
-  const {when,event,title,vessels}=row,year=when.slice(0,4)
-  const configuration=vessels.map((name,k)=>'<span class="vessel">'+escapeHtml(name)+(k<vessels.length-1?'、':'')+'</span>').join('')
-  if(rows[i-1]?.when.slice(0,4)!==year){
-    if(i)html.push('</section>')
-    html.push('<section data-period="'+year+'" aria-labelledby="y'+year+'">',
-      '<h2 id="y'+year+'">'+year+' 年 <span>'+groups.find(g=>g.year===year)!.count+' 条</span></h2>')
+function historyPage(en:boolean){
+  const copy = (zh:string, english:string)=>en?english:zh
+  const title=copy('历史构型依据','Station history')
+  const brand=copy('中国空间站','China Space Station')
+  // Both archives must override an earlier preference, including without JS.
+  const home='../?lang='+copy('zh','en')
+  const other=copy('history.en.html','history.html')
+  const back=copy('返回空间站','Back to station')
+  const recordCount=copy(' 条',' events')
+  const yearSuffix=copy(' 年','')
+  const headerNote=copy(summary,'All times use Beijing time (UTC+8). Launches use ignition time, the Tianzhou 2 flyaround uses separation time and tests show the configuration on completion. Crews and vehicles retain their own mission numbers. Paths, timing, vehicle models and solar array angles are illustrative.')
+  const englishActions={launch:'launch orbit',dock:'rendezvous docking',depart:'departure undock',transfer:'relocation transfer',relocate:'redocking flyaround',test:'test redock'}
+  const page=[
+    '<!doctype html>',
+    '<html lang="'+copy('zh-CN','en')+'">',
+    '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+    '<title>'+title+' · '+brand+'</title>',
+    '<link rel="icon" href="data:image/svg+xml,'+encodeURIComponent(wordmark)+'">',
+    '<style>'+css+'</style></head>',
+    '<body id="top">',
+    '<header><div class="wrap"><a class="brand" href="'+home+'">'+wordmark+'<span>'+brand+'<small lang="en">TIANGONG</small></span></a>',
+    '<a class="archive-language" hreflang="'+copy('en','zh-CN')+'" lang="'+copy('en','zh-CN')+'" href="./'+other+'">'+copy('English','中文')+'</a>',
+    '<a class="back" href="'+home+'">'+arrow+back+'</a></div></header>',
+    '<main class="wrap">',
+    '<div class="intro">',
+    '<div><h1>'+title+'</h1><p>'+groups[0].year+'—'+groups.at(-1)!.year+yearSuffix+' · '+rows.length+copy(' 条记录 · 北京时间',' events · Beijing time (UTC+8)')+'</p></div>',
+    '<details><summary>'+copy('记录说明','About these records')+'</summary><p>'+headerNote+'</p>',
+    '<p>'+copy('构型预览中的一字、L 字和 T 字只展示主舱段。点击事件名称可查看原始记录，选择“回放”可在三维模型中查看该节点的在站飞船和端口。','The in-line, L and T presets show the main modules. Open an event title for the original source, or select Replay to inspect the vehicles and ports in 3D.')+'</p></details>',
+    '</div>',
+    '<div id="archive" class="archive">',
+    '<aside id="filters" aria-label="'+copy('查找记录','Find records')+'">',
+    '<div id="search-tools" role="search" hidden>',
+    '<label class="search">'+magnifier+'<input id="search" type="search" aria-label="'+copy('搜索历史事件','Search history')+'" placeholder="'+copy('飞船、事件或日期','Vehicle, event or date')+'" autocomplete="off"></label>',
+    '<label class="scope"><input id="layout-search" type="checkbox" aria-label="'+copy('同时搜索整站构型','Include the full layout')+'">'+copy('含整站构型','Include layout')+'</label></div>',
+    '<nav aria-label="'+copy('按年份查找','Browse by year')+'">',
+    '<a class="year" data-year="" href="#records" aria-label="'+copy('全部年份','All years')+'">'+copy('全部','All')+'<span class="number">'+rows.length+'</span></a>',
+    ...groups.map(({year,count})=>'<a class="year" data-year="'+year+'" href="#y'+year+'" aria-label="'+year+yearSuffix+'"><span>'+year+'<span class="suffix">'+yearSuffix+'</span></span><span class="number">'+count+'</span></a>'),
+    '</nav><div id="filter-state" class="counts" hidden><output id="count" aria-live="polite"></output><button id="reset" type="button">'+copy('清空筛选','Reset filters')+'</button></div>',
+    '</aside>',
+    '<div id="records"><div id="empty" hidden><h2>'+copy('没有匹配的记录','No matches')+'</h2><p>'+copy('试试其他年份或更短的关键词，也可以勾选“含整站构型”。','Try another year, a shorter keyword or Include layout.')+'</p></div>'
+  ]
+  for(const [i,row] of rows.entries()){
+    const {when,event,vessels}=row,year=when.slice(0,4)
+    const eventName=escapeHtml(en?translate(row.title):row.title)
+    // Keep active searches useful after changing language. Layout names
+    // still participate only when the visitor asks to include the layout.
+    const alternate=(value:string)=>en?value:translate(value)
+    const terms=[aliases(row),englishActions[event.kind],alternate(row.title),alternate(event.note??'')].join(' ')
+    const layoutAlias=vessels.map(alternate).join(' ')
+    const configuration=vessels.map((name,k)=>'<span class="vessel">'+escapeHtml(en?translate(name):name)+(k<vessels.length-1?copy('、',', '):'')+'</span>').join('')
+    if(rows[i-1]?.when.slice(0,4)!==year){
+      if(i)page.push('</section>')
+      page.push('<section data-period="'+year+'" aria-labelledby="y'+year+'">',
+        '<h2 id="y'+year+'">'+year+yearSuffix+' <span>'+groups.find(g=>g.year===year)!.count+recordCount+'</span></h2>')
+    }
+    const note=event.note??''
+    page.push(
+      '<article id="event-'+i+'" data-alias="'+escapeHtml(terms)+'" data-layout-alias="'+escapeHtml(layoutAlias)+'">',
+      '<time datetime="'+escapeHtml(event.time)+'">'+when.slice(0,10)+' <span>'+when.slice(11)+'</span></time>',
+      '<div><h3><a class="origin" '+external(event.src)+'><span class="event-name">'+eventName+'</span><span class="original" aria-hidden="true">'+copy('原文','Source')+source+'</span></a></h3>',
+      (note||event.portSource?'<p class="note">'+escapeHtml(en?translate(note):note)+
+        (event.portSource?'<a class="supplement" '+external(event.portSource)+'>'+copy('端口依据','Port source')+source+'</a>':'')+'</p>':''),
+      '<p class="layout"><span class="lead">'+copy('事件后构型','After the event')+'</span>'+configuration+'</p></div>',
+      '<a class="replay" aria-label="'+copy('回放','Replay ')+eventName+'" href="'+home+'&amp;event='+i+'">'+play+copy('回放','Replay')+'</a></article>')
   }
-  html.push(
-    '<article id="event-'+i+'" data-alias="'+escapeHtml(aliases(row))+'">',
-    '<time datetime="'+escapeHtml(event.time)+'">'+when.slice(0,10)+' <span>'+when.slice(11)+'</span></time>',
-    '<div><h3><a class="origin" '+external(event.src)+'><span class="event-name">'+escapeHtml(title)+'</span><span class="original" aria-hidden="true">原文'+source+'</span></a></h3>',
-    (event.note||event.portSource?'<p class="note">'+escapeHtml(event.note??'')+
-      (event.portSource?'<a class="supplement" '+external(event.portSource)+'>端口依据'+source+'</a>':'')+'</p>':''),
-    '<p class="layout"><span class="lead">事件后构型</span>'+configuration+'</p></div>',
-    '<a class="replay" aria-label="回放'+escapeHtml(title)+'" href="../?event='+i+'">'+play+'回放</a></article>')
+  page.push('</section></div></div>',
+    '<footer><a href="'+home+'">'+back+'</a><a href="./README'+copy('','.en')+'.txt">'+copy('模型署名','Model credits')+'</a><a href="#top" class="jump">'+up+copy('回到顶部','Top')+'</a></footer>',
+    '</main><script>'+filters+'</script></body></html>')
+  return page.join('\n')+'\n'
 }
-html.push('</section></div></div>',
-  '<footer><a href="../">返回空间站</a><a href="./README.txt">模型署名</a><a href="#top" class="jump">'+up+'回到顶部</a></footer>',
-  '</main><script>'+filters+'</script></body></html>')
-if(!process.argv.includes('--html-only'))await writeFile(new URL('../../docs/历史事件清单.md',import.meta.url),md.join('\n')+'\n')
-await writeFile(new URL('../public/tiangong/history.html',import.meta.url),html.join('\n')+'\n')
+if(!process.argv.includes('--html-only')&&!process.argv.includes('--check'))await writeFile(new URL('../../docs/历史事件清单.md',import.meta.url),md.join('\n')+'\n')
+for (const en of [false,true]) {
+  const target=new URL('../public/tiangong/history'+(en?'.en':'')+'.html',import.meta.url)
+  const html=historyPage(en)
+  if(process.argv.includes('--check')){
+    if((await readFile(target,'utf8')).replaceAll('\r\n','\n')!==html)throw Error('Regenerate '+target.pathname)
+  }else await writeFile(target,html)
+}

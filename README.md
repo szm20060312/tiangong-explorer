@@ -1,20 +1,48 @@
 # 天宫 · 中国空间站交互模拟系统
 
-[在线体验 v3.0.0](https://szm20060312.github.io/tiangong-explorer/) · [建造与舱内操作](docs/v3.0建造与操作.md) · [模拟任务指南](docs/v3.0任务与设备操作指南.md) · [开发与发布进度](docs/v3.0开发进度.md) · [正式版本](https://github.com/szm20060312/tiangong-explorer/tree/v3.0.0) · [发布验证](https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811)
+**简体中文** · [English](README.en.md)
 
-首页保留 T 字全景。点舱体或标注选舱，拖动画面环绕，滚轮或双指缩放。可直接进入天和，也可以选中问天或梦天后进入实验舱。点击右上角问号查看操作提示和资料。
+[项目知识库](docs/知识库/README.md) · [操作指南](docs/操作指南.md) · [开发手册](docs/开发手册.md) · [重构与验收记录](docs/重构记录.md) · [在线体验](https://szm20060312.github.io/tiangong-explorer/?lang=zh)
 
-![T 字全景与舱段选择](docs/qa/v3.0/ui/panorama.png)
+从天和、问天和梦天组成的 T 字全景出发，观察舱段、回放建设历程、搭建自己的空间站，再用构型副本做轨道和资源实验。项目采用 TypeScript、Three.js 和 WebGL 2，模拟在浏览器内运行，无需账号。
+
+![中文版模型观察界面，显示三舱、长度标注和地球背景](docs/qa/bilingual/zh/panorama.png)
+
+[打开中文版](https://szm20060312.github.io/tiangong-explorer/?lang=zh) · [Open in English](https://szm20060312.github.io/tiangong-explorer/?lang=en) · [流畅模式](https://szm20060312.github.io/tiangong-explorer/?lang=zh&quality=lite) · [轨道实验指南](https://szm20060312.github.io/tiangong-explorer/?lang=zh&guide=experiment)
+
+## 选择语言
+
+默认显示简体中文。点右上角 **EN** 切换英文，点 **中文** 切回。当前的视角、选舱、建造预览和模拟任务会保留。浏览器会记住手动选择，网址中明确指定的语言优先。知识库内也可切换语言。
+
+| 打开方式 | 加在站点地址后的参数 |
+| --- | --- |
+| 中文 / 英文 | `?lang=zh` / `?lang=en` |
+| 英文流畅模式 | `?lang=en&quality=lite` |
+| 英文轨道实验指南 | `?lang=en&guide=experiment` |
+| 中文梦天转位事件 | `?lang=zh&event=18` |
+
+## 从模型开始
+
+拖动画面环绕，滚轮或双指缩放。点舱体或标注选舱，打开构型数据，或进入舱内。点书本图标查看[当前模式的指南](docs/qa/bilingual/zh/knowledge.png)，按 `/` 搜索。另见[手机全景](docs/qa/bilingual/zh/narrow.png)和[手机模拟仪表](docs/qa/bilingual/zh/narrow-flight.png)。
 
 | 模式 | 可以做什么 |
 | --- | --- |
-| [历史回放](docs/qa/v3.0/ui/history.png) | 从天和入轨到神舟二十四号对接，按年份和任务查阅 [52 个事件](docs/历史事件清单.md)，查看每次变动的来源、端口和在站舱船 |
-| [自由建造](docs/qa/v3.0/ui/builder.png) | 从空白或历史构型开始，添加、拖动和对接舱段，使用[机械臂](docs/v3.0机械臂.md)抓取、转移和安装载荷 |
-| [运行模拟](docs/qa/v3.0/ui/flight.png) | 以独立副本自由运行或执行十个任务。观察[地球与轨道](docs/qa/v3.0/ui/orbit.png)，调整姿态和轨道，管理电力、生命保障、故障与补给 |
+| [模型观察](web/knowledge/observe.md) | 切换全景、背地侧、向地侧和侧面，读取[舱船数据](docs/qa/refactor/ui/data.png)，进入舱内或按 `V` 专注观察 |
+| [历史回放](web/knowledge/history.md) | 从天和入轨到神舟二十四号对接，在 [52 个事件](docs/历史事件清单.md)中按日期、编号或端口检索，查看[事件依据和构型变化](docs/qa/bilingual/zh/history.png) |
+| [自由建造](web/knowledge/build.md) | 从空白或现有构型开始，独立添加、拖动或[按接口接入](docs/qa/bilingual/zh/attach.png)，使用[机械臂](web/knowledge/cabin.md)移载 |
+| [科学模拟](web/knowledge/simulate.md) | 使用构型副本自由运行或执行十个任务，管理姿态、电力、生命保障与补给。可做[轨道对照实验](web/knowledge/experiment.md)，暂停后复制当前布局回建造 |
 
-方案与检查点自动保存在本机。换设备前请导出 JSON，见[存档与迁移](docs/v3.0存档与迁移.md)。站点无需账号，计算在浏览器里完成。仿真含推导值、估算参数与概念构型，供研究和科普使用，不能用于实际飞行控制。
+## 做一次完整练习
+
+1. 在全景点“复制到自由建造”。选择天舟货运飞船，展开“按接口接入”，选择天和后向端口，预览并确认。
+2. 点“科学模拟”，核对起始构型是 4 个舱船、3 处连接。保持自由运行和内置轨道，创建任务。
+3. 从[仪表总览](docs/qa/bilingual/zh/flight.png)打开[轨道对照实验](docs/qa/bilingual/zh/experiment.png)，先关闭全部摄动计算一圈，再单独启用 J₂ 比较。仓库另有标准三舱构型的[采样 CSV](docs/qa/refactor/orbit-comparison.csv) 和[实验 JSON](docs/qa/refactor/orbit-comparison.json)供复算。
+
+方案与检查点自动保存在当前浏览器中。换设备、域名或端口前请[导出 JSON](web/knowledge/files.md)。中英文共用同一份存档格式。仿真含[推导值、估算参数与概念构型](web/knowledge/evidence.md)，供研究和科普使用，不能用于实际飞行控制。
 
 ## 本地运行
+
+维护者请先查看[本地开发与版本管理](docs/开发手册.md#本地开发与版本管理)和[项目归档与恢复](docs/开发手册.md#项目归档与恢复)。
 
 安装 Node.js 26 后，在仓库根目录打开 PowerShell，运行下面三条命令。
 
@@ -24,9 +52,19 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-用支持 WebGL 2 的浏览器打开终端显示的地址。
+用支持 WebGL 2 的浏览器打开终端显示的地址。[本地冷启动测试](docs/重构记录.md#2026-12-17--双语验收)中，中文版高清首屏传输约 39.51 MB，流畅版约 3.73 MB。网络较慢时可点“先用流畅模型”，或给网址加 `?quality=lite`。构建静态站点请在 `web/` 运行 `npm.cmd run build`，输出位于 `web/dist/`。
 
 ## 开发与验收
+
+[架构与数据流](docs/知识库/架构与数据流.md) · [双语界面维护](docs/知识库/双语界面.md) · [模型口径与复现](docs/知识库/模型口径与实验复现.md) · [按改动选择测试](docs/知识库/变更与验收.md)
+
+在 `web/` 执行 `npm.cmd run docs:check`、`npm.cmd test` 和 `npm.cmd run build`。操作知识以 [web/knowledge](web/knowledge) 内的 Markdown 为源，站内阅读器按需载入。开发约定和验证记录保存在 [docs](docs)。
+
+用 `npm.cmd run docs:search -- 轨道 对照` 在本地查找相关章节。用 `npm.cmd run experiment:verify -- ../docs/qa/refactor/orbit-comparison.json` 复算样例。子目录部署前可运行 `npm.cmd run test:subpath -- --workers=1`。
+
+## v3.0 发布基线
+
+[正式版本](https://github.com/szm20060312/tiangong-explorer/tree/v3.0.0) · [发布验证](https://github.com/szm20060312/tiangong-explorer/actions/runs/49118124811) · [建造与舱内操作](docs/v3.0建造与操作.md) · [模拟任务指南](docs/v3.0任务与设备操作指南.md)
 
 [v3.0 完整开发计划](docs/v3.0完整开发计划.md) · [节点进度](docs/v3.0开发进度.md) · [工程仿真设计手册](docs/v3.0工程仿真系统设计手册.md) · [任务操作](docs/v3.0任务与设备操作指南.md)
 

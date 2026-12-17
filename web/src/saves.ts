@@ -29,7 +29,12 @@ export async function transaction<T>(db:IDBDatabase,action:(s:IDBObjectStore)=>I
 
 // Changes are committed in memory first. Failed writes remain exportable.
 // Each action supplies a complete immutable snapshot, including all root poses.
-export function plans(frames:Frames,notify:(status:string)=>void){
+export function plans(frames:Frames){
+  let listener:((status:string)=>void)|undefined,latest=''
+  function notify(status:string){
+    latest=status
+    listener?.(status)
+  }
   const files=new Map<string,SaveFile>()
   const unsaved=new Set<string>()
   let db:IDBDatabase|undefined
@@ -114,6 +119,11 @@ export function plans(frames:Frames,notify:(status:string)=>void){
     save({...current,updatedAt:now(),layout})
   }
   return {ready,open,create,commit,travel,files,
+    onStatus(receive:(status:string)=>void){
+      listener=receive
+      if(latest)receive(latest)
+    },
+    async list(){await ready;return structuredClone([...files.values()])},
     get current(){return current},
     get undoable(){return past.length>0},
     get redoable(){return future.length>0},

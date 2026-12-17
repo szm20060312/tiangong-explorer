@@ -1,3 +1,4 @@
+import * as i18n from './i18n/ui.ts'
 import * as THREE from 'three'
 
 import { names as moduleNames, owner, portNames, type ModuleId, type Link } from './layout'
@@ -28,7 +29,7 @@ export function bindModuleSelection(
     return marked
   }
   for (const id of ids) {
-    menu.add(new Option(moduleNames[id], id))
+    menu.add(i18n.option(moduleNames[id], id))
   }
   function highlight(id: ModuleId, enabled: boolean) {
     groups[id].traverse(object => {
@@ -54,23 +55,23 @@ export function bindModuleSelection(
       selected = next
     }
     menu.value = selected ?? ''
-    const current=[...menu.options].map(o=>[o.value,o.text,o.disabled])
+    const current=[...menu.options].map(o=>[o.value,i18n.source(o),o.disabled])
     if(source.dataset.list!==JSON.stringify(current)){
-      source.replaceChildren(...[...menu.options].filter(o=>!o.disabled).map(o=>new Option(o.text,o.value)))
+      source.replaceChildren(...[...menu.options].filter(o=>!o.disabled).map(o=>i18n.option(i18n.source(o), o.value)))
       source.dataset.list=JSON.stringify(current)
     }
     source.value=menu.value
     selectedEntrance.hidden=selected!=='Wentian'&&selected!=='Mengtian'
-    if(!selectedEntrance.hidden)selectedEntrance.textContent=selected==='Wentian'?'进入问天':'进入梦天'
+    if(!selectedEntrance.hidden)i18n.text(selectedEntrance, selected==='Wentian'?'进入问天':'进入梦天')
     if (!selected) {
-      info.value = '点选舱体或太阳翼'
+      i18n.text(info, '点选舱体或太阳翼')
     } else {
       const ends = connections.flatMap(link => {
         if (owner(link.host) === selected) return [portNames[link.host] + '连接' + moduleNames[owner(link.guest)]]
         if (owner(link.guest) === selected) return ['连接' + moduleNames[owner(link.host)] + '的' + portNames[link.host]]
         return []
       })
-      info.value = moduleNames[selected] + ' · ' + (ends.join('，') || '尚未连接')
+      i18n.text(info, moduleNames[selected] + ' · ' + (ends.join('，') || '尚未连接'))
     }
     onSelect(selected)
   }

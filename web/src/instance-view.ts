@@ -16,7 +16,8 @@ const highlights=new WeakMap<T.Material,T.Material>()
 const originals=new WeakMap<T.Mesh,T.Material>()
 function surfaceColor(node:T.Object3D,selected:boolean,ghost:boolean){
   node.traverse(m=>{
-    if(!(m instanceof T.Mesh)||Array.isArray(m.material))return
+    // Wait for the actual material before caching a selection tint.
+    if(!(m instanceof T.Mesh)||Array.isArray(m.material)||!m.geometry.attributes.position?.count)return
     if(!originals.has(m))originals.set(m,m.material)
     const normal=originals.get(m)!
     if(!highlights.has(normal)&&selected){
@@ -100,9 +101,10 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
     return node
   }
   function updateGeometry(){
-    for(const node of Object.values(objects)){
+    for(const node of [...Object.values(objects),...preview.children]){
       const src=sources.get(node.userData.model)!
       geometry.get(node)!.forEach((mesh,i)=>{mesh.geometry=src[i].geometry})
+      surfaceColor(node,node.userData.selected,node.parent===preview)
     }
   }
   function poseNode(node:T.Object3D,item:ModuleInstance,layout:LayoutV2,world:T.Matrix4){
@@ -159,7 +161,7 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
       }
       node.userData.label=item.name
       poseNode(node,item,state,world.get(item.id)!)
-      surfaceColor(node,item.id===selected||!!extras?.has(item.id),false)
+      node.userData.selected=item.id===selected||!!extras?.has(item.id)
     }
     updateGeometry()
     invalidate()

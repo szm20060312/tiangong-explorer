@@ -7,10 +7,21 @@ main.history:not(.inside):has(#time-panel:not([hidden])) #view{width:calc(100% -
 }
 #time-panel>.panel-title{position:sticky;top:0;z-index:1;background:var(--panel);padding-block:12px 8px}
 #time-panel .panel-title button{display:inline-flex;align-items:center;gap:3px;color:var(--muted);padding-inline:5px;min-height:34px}
+#time-panel .panel-title h2{margin-right:auto}
+#time-panel #time-find{justify-content:center;min-height:40px;min-width:40px}
+#time-panel #time-find[aria-expanded=true]{background:#173650;color:var(--accent)}
+#time-panel #time-search{width:100%}
+#time-search::placeholder{color:var(--muted)}
+#time-panel #time-matches{font-size:.8rem}
+#time-results{list-style:none;padding:0;margin:0;max-height:min(230px,33dvh);overflow:auto;overscroll-behavior:contain}
+#time-results button{display:grid;gap:3px;width:100%;text-align:left;background:transparent;padding:8px 3px;border:0;border-bottom:1px solid var(--stroke);border-radius:0;font-size:.85rem;outline-offset:-2px}
+#time-results button:hover{background:var(--surface)}
+#time-results time{font-size:.78rem;color:var(--accent);font-variant-numeric:tabular-nums}
+#time-panel:has(#time-search-panel:not([hidden]))>.panel-row:not(.references,.time-enter-row,.time-secondary){display:none}
 #time-panel select{padding-right:26px;background-color:#152438;font-size:.85rem;cursor:pointer}
 #time-panel .panel-row{margin:.5rem 0}
-#time-panel #time-date{border-top:1px solid var(--stroke);padding-top:16px;margin:18px 0 0;color:#8bd5ff;font-weight:550;font-size:.82rem;letter-spacing:.025em}
-#time-panel #time-title{font-size:1.18rem;line-height:1.45;font-weight:640;letter-spacing:.012em;margin:.45rem 0 .5rem}
+#time-panel #time-title{border-top:1px solid var(--stroke);padding-top:16px;margin:18px 0 .35rem;font-size:1.18rem;line-height:1.45;font-weight:640;letter-spacing:.012em}
+#time-panel #time-date{margin:0 0 .7rem;color:var(--muted);font-size:.82rem;letter-spacing:.015em}
 #time-panel #time-note{line-height:1.74;font-size:.875rem;color:#bdcde0}
 #time-panel .references a{display:inline-flex;align-items:center;gap:.26rem;text-decoration:none;font-size:.83rem;padding-block:4px}
 #time-panel .references a:hover{text-decoration:underline}
@@ -79,7 +90,7 @@ main.history footer #time-range{width:100%;min-width:0;appearance:none;backgroun
   #time-panel>.panel-title{padding-block:4px}
   #time-panel .panel-title h2{font-size:1rem}
   #time-panel .panel-row{margin:.35rem 0}
-  #time-panel #time-date{margin-top:13px;padding-top:10px}
+  #time-panel #time-title{margin-top:13px;padding-top:10px}
   #time-bar.toolbar:not([hidden]){gap:9px}
   #time-bar button{font-size:.8rem}
   #time-bar :is(#time-prev,#time-next){min-width:40px}

@@ -137,7 +137,8 @@ export function integrate(initial:OrbitState,seconds:number,surface:Surface,forc
     const error=Math.max(...high.map((val,i)=>Math.abs(val-lower[i])/((i<3?1e-5:1e-8)+1e-11*Math.max(Math.abs(y[i]),Math.abs(val)))))
     if(!Number.isFinite(error)||Math.abs(h)<1e-8&&error>1)throw Error('积分不收敛')
     if(error<=1){y=high;elapsed+=h}
-    h*=Math.min(4,Math.max(.2,.91*Math.max(1e-15,error)**(-.2)))
+    const factor=Math.min(4,Math.max(.2,.91*Math.max(1e-15,error)**(-.2)))
+    h=Math.sign(h)*Math.min(45,Math.abs(h)*factor)
   }
   return {utc:initial.utc+seconds,position:y.slice(0,3) as Vector,velocity:y.slice(3) as Vector}
 }

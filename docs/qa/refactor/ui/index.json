@@ -1,0 +1,114 @@
+{
+  "revision": "86cc96a",
+  "workingTreeChanges": true,
+  "entrySHA256": "12e2017f8ceea4a9a84d70f78ce807b6075e337e6529b81513d3a165e416fae2",
+  "shots": [
+    {
+      "name": "panorama",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "data",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "knowledge",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "orbit",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "history",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "builder",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "attach",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "robot",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "cabin",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "setup",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "flight",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "experiment",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "attitude",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "narrow",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "narrow-data",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "narrow-history",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "narrow-builder",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "narrow-setup",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "narrow-flight",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "narrow-experiment",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "narrow-knowledge",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "browser": "158.0.8127.108",
+  "date": "2026-12-17T07:07:11.572Z"
+}

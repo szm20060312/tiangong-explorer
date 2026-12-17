@@ -1,3 +1,4 @@
+import * as i18n from '../i18n/ui.ts'
 import type {Command,SimulationState} from '../physics/contracts.ts'
 import {validateValue} from '../physics/engine.ts'
 import {parameter,units,type ParameterKey,type ParameterSource} from '../physics/properties.ts'
@@ -54,8 +55,8 @@ function provenance(defaults:ParameterSource,current:ParameterSource,k:Parameter
   const details=el('reference-details')
   const row=(name:string,...values:(string|HTMLElement)[])=>{
     const p=document.createElement('p'),label=document.createElement('strong')
-    label.textContent=name
-    p.append(label,...values)
+    i18n.text(label, name)
+    p.append(label,...values.map(v=>typeof v==='string'?i18n.part(v):v))
     details.append(p)
   }
   details.replaceChildren()
@@ -64,7 +65,7 @@ function provenance(defaults:ParameterSource,current:ParameterSource,k:Parameter
   if(url.startsWith('https://')){
     const a=document.createElement('a')
     a.href=url
-    a.textContent=url.includes('nasa.gov')?'NASA 技术报告':'中国载人航天工程网'
+    i18n.text(a, url.includes('nasa.gov')?'NASA 技术报告':'中国载人航天工程网')
     a.rel='noopener';a.target='_blank'
     row('默认来源',a)
     if(formula.length)row('推导依据',formula.join(' · '))
@@ -72,7 +73,7 @@ function provenance(defaults:ParameterSource,current:ParameterSource,k:Parameter
   row('收录日期',defaults.date)
   row('适用限制',defaults.uncertainty)
   if(current.grade==='D'){
-    const source=current.date.includes('T')?new Date(current.date).toLocaleString('zh-CN'):'任务初值'
+    const source=current.date.includes('T')?new Date(current.date).toLocaleString(i18n.languageTag()):'任务初值'
     row('副本输入',source+' · '+current.uncertainty)
   }
 }
@@ -122,14 +123,14 @@ export function instruments(ctx:EditorContext){
     for(const k of allKeys){
       const [group,label]=fields[k]
       if(onlyEdited&&!modified(s,id,k))continue
-      if(q&&!normalized([group,label,k,unit(k)].join(' ')).includes(q))continue
+      if(q&&!normalized([group,label,k,unit(k),i18n.t(group),i18n.t(label),i18n.t(unit(k))].join(' ')).includes(q))continue
       let node=groups.get(group)
       if(!node){
         node=document.createElement('optgroup')
-        node.label=group
+        i18n.attr(node, 'label', group)
         groups.set(group,node)
       }
-      node.append(new Option(label,k))
+      node.append(i18n.option(label, k))
     }
     keyMenu.replaceChildren(...groups.values())
     const length=keyMenu.options.length
@@ -200,7 +201,7 @@ export function instruments(ctx:EditorContext){
       const time=span(event.time)
       return {event,match,k,label,group,time}
     }).filter(({event,label,group,time})=>(level==='all'||level===group)&&
-      (!q||normalized([time,event.message,label].join(' ')).includes(q)))
+      (!q||normalized([time,event.message,label,i18n.t(event.message),i18n.t(label)].join(' ')).includes(q)))
     const shown=history.slice(0,limit)
     const filtering=!!q||level!=='all'
     button('clear-log-filter').hidden=!filtering
@@ -209,7 +210,7 @@ export function instruments(ctx:EditorContext){
     el('events').replaceChildren(...shown.map(({event,match,k,label,time})=>{
       const li=document.createElement('li'),stamp=document.createElement('time')
       li.dataset.level=event.level
-      stamp.textContent=time;stamp.dateTime='PT'+event.time+'S'
+      i18n.text(stamp, time);stamp.dateTime='PT'+event.time+'S'
       li.append(stamp)
       if(match&&k){
         const items=s.layout.instances.filter(item=>item.name===match[1])
@@ -217,17 +218,17 @@ export function instruments(ctx:EditorContext){
           const a=document.createElement('button')
           a.type='button';a.className='sim-log-link'
           const reading=unit(k)?match[3]:match[3].replace(/ 1$/,'')
-          a.textContent=match[1]+' · '+label+' '+reading
+          i18n.text(a, match[1]+' · '+label+' '+reading)
           a.append(icon('forward'))
-          a.setAttribute('aria-label',a.textContent+'，查看当前参数')
-          a.title='查看当前参数'
+          i18n.attr(a, 'aria-label', i18n.source(a)+'，查看当前参数')
+          i18n.attr(a, 'title', '查看当前参数')
           a.onclick=()=>selectParameter(items[0].id,k)
           li.append(a)
           return li
         }
       }
       const text=document.createElement('span')
-      text.textContent=event.message
+      i18n.text(text, event.message)
       li.append(text)
       return li
     }))
@@ -242,6 +243,10 @@ export function instruments(ctx:EditorContext){
   }
   button('show-older').onclick=()=>{limit+=100;renderLog()}
   return {
+    refreshLanguage(){
+      logSignature=''
+      if(ctx.id()&&search.value)filter(key(),true)
+    },
     reset(){
       search.value='';onlyEdited=false;lastId='';limit=100;logSignature=''
       menu('level').value='all';logSearch.value=''

@@ -1,3 +1,4 @@
+import * as i18n from '../i18n/ui.ts'
 import * as T from 'three'
 import {baseSettings,devices,equipmentFor,interlock,type CabinState,type DeviceId,type DeviceBridge} from './devices.ts'
 import {cabinAudio} from './audio.ts'
@@ -82,37 +83,37 @@ export function cabinEquipment(camera:T.Camera,ambient:T.HemisphereLight,key:T.D
     const s=state()
     const select=el<HTMLSelectElement>('device')
     const k=select.value as DeviceId
-    btn('toggle').textContent=s[k]?'关闭 / 收回':'开启 / 展开'
+    i18n.text(btn('toggle'), s[k]?'关闭 / 收回':'开启 / 展开')
     btn('toggle').setAttribute('aria-pressed',String(!!s[k]))
-    el('tip').textContent=devices[k][1]+' · '+(s[k]?'已开':'已关')
+    i18n.text(el('tip'), devices[k][1]+' · '+(s[k]?'已开':'已关'))
     for(const prop of ['brightness','resistance']){
       const field=el<HTMLInputElement>(prop)
       if(!field.matches(':active'))field.value=String(Number(s[prop])*100)
-      el(prop+'-value').textContent=field.value+'%'
-      field.setAttribute('aria-valuetext',field.value+'%')
+      i18n.text(el(prop+'-value'), field.value+'%')
+      i18n.attr(field, 'aria-valuetext', field.value+'%')
     }
     el('training').hidden=currentModel!=='Tianhe'
     btn('sound').setAttribute('aria-pressed',String(sound))
-    btn('sound').textContent=sound?'关闭音效':'启用音效'
+    i18n.text(btn('sound'), sound?'关闭音效':'启用音效')
     btn('take').disabled=active.mode==='held'
     btn('drop').disabled=active.mode!=='held'
-    el('object').textContent=active.mode==='free'?'水瓶漂浮中':active.mode==='held'?'已拿起水瓶':'水瓶已固定'
+    i18n.text(el('object'), active.mode==='free'?'水瓶漂浮中':active.mode==='held'?'已拿起水瓶':'水瓶已固定')
     speaker.mix(sound&&!!s.power,!!s.fan,!!(s.experiment||s.exercise||s.heater||s.fluid))
   }
   function enter(key:string,model:string,label:string){
     id=key;currentModel=model;name=label
     active=hardware.get(id)!
     const select=el<HTMLSelectElement>('device')
-    select.replaceChildren(...equipmentFor(model).map(k=>new Option(devices[k][0],k)))
+    select.replaceChildren(...equipmentFor(model).map(k=>i18n.option(devices[k][0], k)))
     select.onchange=updatePanel
     updatePanel()
   }
   btn('toggle').onclick=()=>{
     const k=el<HTMLSelectElement>('device').value as DeviceId,s=state(),value=!s[k]
     const blocked=bridge?.blocked?.(id,k)??interlock(s,k,value,opened(id))
-    if(blocked){el('tip').textContent=blocked;return}
+    if(blocked){i18n.text(el('tip'), blocked);return}
     if(k==='airlock'&&value&&currentModel==='Mengtian'&&!s.platform){
-      el('tip').textContent='请先将载荷平台送到气闸端';return
+      i18n.text(el('tip'), '请先将载荷平台送到气闸端');return
     }
     write(k,value)
     speaker.click(k==='airlock');updatePanel()
@@ -120,8 +121,8 @@ export function cabinEquipment(camera:T.Camera,ambient:T.HemisphereLight,key:T.D
   for(const prop of ['brightness','resistance']){
     const input=el<HTMLInputElement>(prop)
     input.oninput=()=>{
-      el(prop+'-value').textContent=input.value+'%'
-      input.setAttribute('aria-valuetext',input.value+'%')
+      i18n.text(el(prop+'-value'), input.value+'%')
+      i18n.attr(input, 'aria-valuetext', input.value+'%')
     }
     input.onchange=()=>write(prop,input.valueAsNumber/100)
   }
@@ -133,7 +134,7 @@ export function cabinEquipment(camera:T.Camera,ambient:T.HemisphereLight,key:T.D
   }
   btn('take').onclick=()=>{
     if(!active)return
-    if(active.item.position.distanceTo(camera.position)>1.6){el('object').textContent='水瓶较远，先定位物品';return}
+    if(active.item.position.distanceTo(camera.position)>1.6){i18n.text(el('object'), '水瓶较远，先定位物品');return}
     active.mode='held';updatePanel()
   }
   btn('drop').onclick=()=>{
@@ -159,8 +160,9 @@ export function cabinEquipment(camera:T.Camera,ambient:T.HemisphereLight,key:T.D
     active.panelLights.forEach(m=>m.emissiveIntensity=level)
     active.indicatorLights.forEach(m=>m.emissiveIntensity=powered ? .72 : 0)
     active.deviceLight.emissiveIntensity=powered&&s.screen ? .8 : 0
-    const text=powered&&s.screen?name+'\n'+(bridge?.info?.(id)??('通风 '+(s.fan?'运行':'停止')+'   照明 '+Math.round(level*100)+'%'))+
+    const caption=powered&&s.screen?name+'\n'+(bridge?.info?.(id)??('通风 '+(s.fan?'运行':'停止')+'   照明 '+Math.round(level*100)+'%'))+
       '\n'+(s.heater?'加热器运行 ':s.exercise?'锻炼 '+Math.round(Number(s.resistance)*100)+'% ':s.experiment||s.fluid?'实验运行 ':'待机 ')+(s.water?'水箱监测开启':''):''
+    const text=i18n.t(caption)
     if(text!==active.desc||!active.screen.version){
       active.desc=text
       const brush=active.screen.image.getContext('2d')!
@@ -212,7 +214,7 @@ export function cabinEquipment(camera:T.Camera,ambient:T.HemisphereLight,key:T.D
     selectContext(key:string,adapter?:DeviceBridge){scope=key;bridge=adapter},
     door(key:string,open:boolean){
       const problem=bridge?.blocked?.(id,'hatch')
-      if(problem||open&&state().airlock){note.value=problem??'先关闭外舱门';return false}
+      if(problem||open&&state().airlock){i18n.text(note, problem??'先关闭外舱门');return false}
       speaker.click(true);bridge?.door?.(key,open);return true
     },
     locate(){

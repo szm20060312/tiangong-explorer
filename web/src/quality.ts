@@ -1,7 +1,8 @@
-import {BufferGeometry, Camera, Mesh, Object3D, Texture, Vector3, WebGLRenderer} from 'three'
+import * as i18n from './i18n/ui.ts'
+import {BufferGeometry, Camera, Float32BufferAttribute, LoadingManager, Mesh, MeshStandardMaterial, Object3D, Texture, Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
-import {type Frames, type ModuleId, type Port, owner} from './layout.ts'
+import {type Frames, type ModuleId, type Port, isCraft, owner} from './layout.ts'
 import {installDockGuides} from './docking-guides.ts'
 import {fitSocket} from './dock-contacts.ts'
 import {wingRig} from './mechanism.ts'
@@ -13,14 +14,34 @@ const tasks=new Map<ExtensionId,Promise<void>>()
 export function assetsFor(groups:Record<ModuleId,Object3D>,id:ModelId){
   return isExtra(id)?pool.get(id)!:groups[id]
 }
+// Some batches in build_extensions.py only exist at full resolution. Reserve
+// their places before cloning so the hull and moving wings switch together.
+const emptyPart=new BufferGeometry().setAttribute('position',new Float32BufferAttribute([],3))
+export function prepareExtensionParts(group:Object3D){
+  for(const name of ['Hull_foil','Hull_tiles','Wings_stripe']){
+    if(group.getObjectByName(name))continue
+    const mesh=new Mesh(emptyPart,new MeshStandardMaterial())
+    mesh.name=name
+    group.getObjectByName(name.split('_')[0])!.add(mesh)
+  }
+}
+export function extensionDetail(meshes:Mesh[],scene:Object3D){
+  return meshes.map(mesh=>{
+    const part=scene.getObjectByName(mesh.name)
+    if(!(part instanceof Mesh))throw Error('缺少高清分组 '+mesh.name)
+    if(mesh.geometry===emptyPart&&mesh.material instanceof MeshStandardMaterial)
+      mesh.material.copy(part.material)
+    return part.geometry
+  })
+}
 export function prepareExtension(id:ExtensionId){
   if(!tasks.has(id))tasks.set(id,displayLoader().loadAsync(import.meta.env.BASE_URL+'tiangong/extensions/'+id+'-lite.glb')
-    .then(({scene})=>{pool.set(id,scene)})
+    .then(({scene})=>{prepareExtensionParts(scene);pool.set(id,scene)})
     .catch(e=>{tasks.delete(id);throw e}))
   return tasks.get(id)!
 }
-export function displayLoader(){
-  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+export function displayLoader(manager?:LoadingManager){
+  return new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder)
 }
 
 // The display asset generator retains primitive order across both resolutions.
@@ -53,30 +74,35 @@ type Detail={
   lastUsed:number
 }
 
-export function displayQuality(assets:string,groups:Record<ModuleId,Object3D>,frames:Frames,
-  renderer:WebGLRenderer,camera:Camera,resize:()=>void,invalidate:()=>void){
+export function qualityMenu(){
   const menu=document.querySelector<HTMLSelectElement>('#quality')!
+  const requested=new URLSearchParams(location.search).get('quality')
+  if(requested && ['auto','lite','high'].includes(requested))menu.value=requested
+  return menu
+}
+
+export function displayQuality(assets:string,groups:Record<ModuleId,Object3D>,frames:Frames,
+  menu:HTMLSelectElement,camera:Camera,resize:()=>void,invalidate:()=>void){
   const label=document.querySelector<HTMLOutputElement>('#quality-status')!
   const retry=document.querySelector<HTMLButtonElement>('#quality-retry')!
   const select=document.querySelector<HTMLSelectElement>('#module-select')!
-  const requested=new URLSearchParams(location.search).get('quality')
-  if(requested && ['auto','lite','high'].includes(requested))menu.value=requested
-  menu.disabled=false
   const records=new Map<ModelId,Detail>()
   const mobile=matchMedia('(pointer:coarse)').matches
-  const normal=Math.min(window.devicePixelRatio,1.5)
   const point=new Vector3()
   let throttled=false,lastRefresh=-Infinity,slow=0,fast=0,lastDraw=0
   let count=0,elapsed=0
-  function ratio(){
-    const limit=menu.value==='lite'||(menu.value==='auto'&&throttled)?1:normal
-    if(renderer.getPixelRatio()!==limit){renderer.setPixelRatio(limit);resize()}
+  function pixelRatio(width:number,height:number){
+    if(menu.value==='lite')return 1
+    if(menu.value==='auto')return throttled?1:Math.min(window.devicePixelRatio,1.5)
+    // Supersample thin trusses and handrails even on 1x displays. Limit the
+    // multisampled framebuffer to roughly 4K on large windows.
+    const limit=Math.sqrt(3840*2160/(width*height))
+    return Math.max(1,Math.min(Math.max(2,window.devicePixelRatio),3,limit))
   }
   function reset(){
     throttled=false;slow=fast=count=elapsed=0
     lastRefresh=-Infinity
-    ratio()
-    invalidate()
+    resize()
   }
   menu.onchange=reset
   retry.onclick=()=>{
@@ -97,60 +123,82 @@ export function displayQuality(assets:string,groups:Record<ModuleId,Object3D>,fr
     slow=average>33.3?slow+1:0
     fast=average<23?fast+1:0
     count=elapsed=0
-    if(slow>=2||fast>=5){
+    if((!throttled&&slow>=2)||(throttled&&fast>=5)){
       throttled=slow>=2
       slow=fast=0
-      ratio()
+      resize()
     }
   }
-  async function fetchDetail(id:ModelId,entry:Detail){
+  function record(id:ModelId,group:Object3D){
+    let entry=records.get(id)
+    if(!entry){
+      const meshes=surfaces(group)
+      entry={meshes,lite:meshes.map(m=>m.geometry),active:false,pending:false,failed:false,lastUsed:performance.now()}
+      records.set(id,entry)
+    }
+    return entry
+  }
+  function apply(entry:Detail,active:boolean){
+    const next=active?entry.high!:entry.lite
+    entry.meshes.forEach((mesh,i)=>{mesh.geometry=next[i]})
+    entry.active=active
+  }
+  async function fetchDetail(id:ModelId,entry:Detail,progress?:(event:ProgressEvent)=>void,signal?:AbortSignal){
     entry.pending=true
+    const manager=new LoadingManager()
+    const abort=()=>manager.abort()
+    signal?.addEventListener('abort',abort,{once:true})
     try{
-      const loader=displayLoader()
+      const loader=displayLoader(manager)
       // Only the geometry changes. Avoid decoding another set of decals.
       loader.register(()=>({name:'SharedDisplayTextures',loadTexture:async()=>new Texture()}))
-      const {scene}=await loader.loadAsync(assets+(isExtra(id)?'extensions/':'detail/')+id+'.glb')
+      const {scene}=await loader.loadAsync(assets+(isExtra(id)?'extensions/':'detail/')+id+'.glb',progress)
       const model=scene.getObjectByName(id)??scene
-      const high=isExtra(id)?entry.meshes.map(mesh=>{
-        const part=scene.getObjectByName(mesh.name)
-        if(!(part instanceof Mesh))throw Error('缺少高清分组 '+mesh.name)
-        return part.geometry
-      }):prepareDetail(model,id,frames)
+      const high=isExtra(id)?extensionDetail(entry.meshes,scene):prepareDetail(model,id,frames)
       if(high.length!==entry.meshes.length)throw Error('模型层级不一致')
       entry.high=high
     }catch(error){
+      if(signal?.aborted)return
       entry.failed=true
       console.warn('高清模型加载失败',id,error)
     }finally{
+      signal?.removeEventListener('abort',abort)
       entry.pending=false
       lastRefresh=-Infinity
     }
   }
-  function update(now:number,locked:boolean,workspace:{
+  // Called once per new template, before the first frame or an arrival
+  // animation. Both levels keep the same materials and moving joints.
+  async function prepare(id:ModuleId,progress?:(event:ProgressEvent)=>void,signal?:AbortSignal){
+    if(menu.value!=='high')return
+    const entry=record(id,groups[id])
+    await fetchDetail(id,entry,progress,signal)
+    // The initial update switches the cabins after the player has prepared
+    // the lightweight folding wing. New ships can go straight into playback.
+    if(isCraft(id)&&entry.high&&menu.value==='high')apply(entry,true)
+  }
+  function update(now:number,locked:boolean,workspace?:{
     active():boolean;visible(id:ModelId):boolean;source():ModelId|null;updateGeometry():void
     objects:Record<string,Object3D>
   }){
     if(locked||now-lastRefresh<180)return
     lastRefresh=now
     let high=0,loading=0,failed=0
+    const current=workspace?.active()?workspace:undefined
+    const selectedModel=current?current.source():select.value
+    const instances=current?Object.values(current.objects):[]
     for(const id of modelIds){
       const group=assetsFor(groups,id)
       if(!group?.children.length)continue
-      let entry=records.get(id)
-      if(!entry){
-        const meshes=surfaces(group)
-        entry={meshes,lite:meshes.map(m=>m.geometry),active:false,pending:false,failed:false,lastUsed:now}
-        records.set(id,entry)
-      }
-      const building=workspace.active()
+      const entry=record(id,group)
       let distance=Infinity
-      if(building){
-        for(const obj of Object.values(workspace.objects))if(obj.userData.model===id)
+      if(current){
+        for(const obj of instances)if(obj.userData.model===id)
           distance=Math.min(distance,camera.position.distanceTo(obj.getWorldPosition(point)))
       }else distance=camera.position.distanceTo(group.getWorldPosition(point))
-      const selected=building?workspace.source()===id:select.value===id
+      const selected=selectedModel===id
       const near=distance<(selected?65:28)+(entry.active?6:0)
-      const visible=building?workspace.visible(id):!isExtra(id)&&group.visible
+      const visible=current?current.visible(id):!isExtra(id)&&group.visible
       const wanted=visible&&(menu.value==='high'||(menu.value==='auto'&&!throttled&&near))
       if(wanted){
         entry.lastUsed=now
@@ -158,27 +206,26 @@ export function displayQuality(assets:string,groups:Record<ModuleId,Object3D>,fr
         if(entry.pending)loading++
         if(entry.failed)failed++
       }
-      const active=wanted&&!!entry.high
-      if(active)high++
+      // Keep loaded templates detailed in high mode, including between
+      // layouts. A hidden vessel may next appear during a locked animation.
+      const active=!!entry.high&&(wanted||menu.value==='high')
+      if(active&&visible)high++
       if(active!==entry.active){
-        const next=active?entry.high!:entry.lite
-        entry.meshes.forEach((mesh,i)=>{mesh.geometry=next[i]})
-        entry.active=active
-        if(building)workspace.updateGeometry()
+        apply(entry,active)
+        current?.updateGeometry()
         invalidate()
       }
-      if(!wanted&&entry.high&&(menu.value==='lite'||now-entry.lastUsed>20000)){
+      if(!active&&entry.high&&(menu.value==='lite'||now-entry.lastUsed>20000)){
         for(const g of entry.high)g.dispose()
         entry.high=undefined
       }
     }
     const text=failed?'高清加载失败，保留流畅模型':loading?'正在加载高清细节…':
       high?'高清细节已就绪':throttled&&menu.value==='auto'?'已自动降低画质':''
-    if(label.value!==text)label.value=text
+    if(i18n.source(label)!==text)i18n.text(label, text)
     retry.hidden=!failed
     if(high&&!loading&&!failed&&!performance.getEntriesByName('station-detail-ready').length)
       performance.mark('station-detail-ready')
   }
-  reset()
-  return {sample,update}
+  return {sample,update,prepare,pixelRatio}
 }

@@ -1,3 +1,4 @@
+import * as i18n from './i18n/ui.ts'
 import * as THREE from 'three'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -44,13 +45,13 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
   }
   function refresh() {
     invalidate()
-    el('assembly-title').textContent=selected?names[selected]+' · 选择接口后调整连接':'请从画面或舱段列表中选择要操作的舱段'
+    i18n.text(el('assembly-title'), selected?names[selected]+' · 选择接口后调整连接':'请从画面或舱段列表中选择要操作的舱段')
     const current=own.value, dest=target.value
     own.replaceChildren(); target.replaceChildren()
     for (const p of ports.filter(p=>state.present.includes(owner(p)))) {
       const edge=state.links.find(l=>l.host===p || l.guest===p)
       const occupant=edge && owner(edge.host===p?edge.guest:edge.host)
-      const option=new Option(names[owner(p)]+' · '+portNames[p]+(occupant?'（'+names[occupant]+'占用）':''),p)
+      const option=i18n.option(names[owner(p)]+' · '+portNames[p]+(occupant?'（'+names[occupant]+'占用）':''), p)
       if (owner(p)===selected) own.add(option)
       else target.add(option)
     }
@@ -74,10 +75,10 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
     state=next
     render(state)
     refresh()
-    message.value=notice
+    i18n.text(message, notice)
   }
   function run(action:()=>void) {
-    try { action() } catch(error) { cancel(); message.value=error instanceof Error?error.message:String(error) }
+    try { action() } catch(error) { cancel(); i18n.text(message, error instanceof Error?error.message:String(error)) }
   }
   function step(direction:number,rotate:boolean) {
     const root=movableRoot()
@@ -150,13 +151,15 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
     }
     draft=next
     btn('confirm').disabled=btn('cancel').disabled=false
-    message.value='青色模型显示接合后的姿态'
+    i18n.text(message, '青色模型显示接合后的姿态')
   })
   btn('confirm').onclick=()=>run(()=>{ if (draft) commit(propose().next,'已接合，端口占用已更新') })
-  function cancelFeedback() { cancel();message.value='选择接口后可预览' }
+  function cancelFeedback() { cancel();i18n.text(message, '选择接口后可预览') }
   btn('cancel').onclick=cancelFeedback
   for (const control of [own,target,menu('roll')]) control.onchange=()=>{cancelFeedback();refresh()}
-  window.addEventListener('keydown',e=>{if(e.key==='Escape' && draft) cancelFeedback()})
+  window.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && draft && !document.querySelector('dialog[open]')) cancelFeedback()
+  })
   btn('tools').disabled=false
   btn('tools').onclick=()=>{
     panel.hidden=!panel.hidden
@@ -164,6 +167,12 @@ export function assemblyEditor(station:THREE.Object3D, groups:Record<ModuleId,TH
     cancel();refresh()
   }
   return {
+    ready(){
+      if(!draft)return true
+      i18n.text(message, '请先确认或取消对接预览')
+      btn('confirm').focus()
+      return false
+    },
     suspend() {cancel();gizmo.detach()},
     inside(active:boolean) { gizmo.enabled=!active },
     select(id:ModuleId|null) {

@@ -1,0 +1,50 @@
+{
+  "revision": "08d1330",
+  "language": "zh",
+  "workingTreeChanges": true,
+  "entrySHA256": "f5b6b2e58c57c40ba698f75eb9074b02458583d0555cf50093cb97fd37d59c05",
+  "shots": [
+    {
+      "name": "panorama",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "knowledge",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "history",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "attach",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "flight",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "experiment",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "narrow",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "narrow-flight",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "browser": "159.0.8154.59",
+  "date": "2026-12-17T10:08:42.381Z"
+}

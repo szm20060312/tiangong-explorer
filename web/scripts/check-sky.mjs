@@ -2,7 +2,7 @@
 // the cabin checks. All changes to the clock and camera use visible controls.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {writeFile,mkdir} from 'node:fs/promises'
+import {saveReport} from './qa-report.mjs'
 import {chromium} from 'playwright'
 import {preview} from 'vite'
 const revision=execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim()
@@ -111,9 +111,8 @@ try{
   await select('globe')
   await page.waitForFunction(()=>window.skySnapshot().texture===2048)
   assert.deepEqual(errors,[])
-  await mkdir('../docs/qa/v3.0',{recursive:true})
   const report={revision,browser:browser.version(),date:new Date().toISOString(),firstFiles,files:[...files],globe,
     plane:plane.camera,previous:previous.samples,upcoming:upcoming.samples,hidden,eclipse,partial,full,detail,errors}
-  await writeFile('../docs/qa/v3.0/sky-'+revision+'.json',JSON.stringify(report,null,2)+'\n')
+  await saveReport('sky',report)
   console.log('stars',globe.stars,'track',globe.samples,'direct light',eclipse.direct,partial.direct,full.direct,'detail',detail.texture)
 }finally{await browser.close();await server.close()}

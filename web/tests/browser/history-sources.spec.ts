@@ -10,7 +10,7 @@ test('无脚本的历史资料保留逐站时间、原文、端口依据、构�
     const url=new URL(path,baseURL!)
     await page.goto(url.href)
     await expect(page.locator('#search')).toBeHidden()
-    await expect(page.locator('header .back')).toHaveAttribute('href','../')
+    await expect(page.locator('header .back')).toHaveAttribute('href','../?lang=zh')
     await expect(page.locator('footer a[href="./README.txt"]')).toBeVisible()
     const records=await page.locator('article').evaluateAll(nodes=>nodes.map(row=>({
       id:row.id,time:row.querySelector('time')!.dateTime,displayed:row.querySelector('time')!.textContent,
@@ -24,7 +24,7 @@ test('无脚本的历史资料保留逐站时间、原文、端口依据、构�
       id:'event-'+i,time:event.time,displayed:event.time.slice(0,16).replace('T',' '),title:describe(event),source:event.src,
       note:event.note??null,port:event.portSource??null,
       layout:['天和核心舱',...layout.links.map(l=>shipName(l.guest.split('/')[0])+'（'+portNames[l.host as Port]+'）')].join('、'),
-      replay:'../?event='+i
+      replay:'../?lang=zh&event='+i
     })))
     await page.locator('nav a[href="#y2024"]').click()
     await expect(page).toHaveURL(url.href+'#y2024')
@@ -56,7 +56,7 @@ test('历史资料可定位事件，年份和搜索可组合，清空后恢复�
   await expect(page.locator('#empty')).toBeVisible()
   await page.locator('[data-year="2026"]').click()
   await expect(records).toHaveCount(1)
-  await expect(records.locator('.replay')).toHaveAttribute('href','../?event=51')
+  await expect(records.locator('.replay')).toHaveAttribute('href','../?lang=zh&event=51')
   await query.fill('梦天')
   await expect(records).toHaveCount(0)
   await page.check('#layout-search')

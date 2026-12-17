@@ -1,3 +1,4 @@
+import * as i18n from '../i18n/ui.ts'
 import {Quaternion,Vector3} from 'three'
 import type {Telemetry} from '../physics/contracts.ts'
 import {el,fmt,span} from './controls.ts'
@@ -35,8 +36,8 @@ function connect(node:HTMLCanvasElement){
   node.tabIndex=0
   node.setAttribute('role','slider')
   node.setAttribute('aria-valuemin','0')
-  node.setAttribute('aria-description','滑动或使用方向键查看采样，按 End 返回最新值。')
-  node.title='滑动或用方向键查看历史采样'
+  i18n.attr(node, 'aria-description', '滑动或使用方向键查看采样，按 End 返回最新值。')
+  i18n.attr(node, 'title', '滑动或用方向键查看历史采样')
   const select=(index?:number)=>{
     if(!graph.rows.length)return
     graph.selected=index===undefined?undefined:clamp(index,0,graph.rows.length-1)
@@ -81,17 +82,17 @@ function draw(node:HTMLCanvasElement,graph:Graph){
   const sample=rows[index]
   const labels=pick.map((fn,i)=>{
     const label=graph.labels[i],value=fmt(fn(sample),2)
-    if(label.textContent!==value)label.textContent=value
-    return label.parentElement!.textContent
+    if(i18n.source(label)!==value)i18n.text(label, value)
+    return i18n.source(label.parentElement!)
   })
   node.setAttribute('aria-valuemax',String(rows.length-1))
   node.setAttribute('aria-valuenow',String(index))
-  node.setAttribute('aria-valuetext',span(sample.time)+' · '+labels.join('，'))
+  i18n.attr(node, 'aria-valuetext', span(sample.time)+' · '+labels.join('，'))
   pen.font='12px system-ui'
   if(end===start){
     pen.textAlign='center'
     pen.fillStyle='#adc1d1'
-    pen.fillText('运行或单步后显示变化曲线',width/2,height/2+4)
+    pen.fillText(i18n.t('运行或单步后显示变化曲线'),width/2,height/2+4,width-12)
     return
   }
   let high=-Infinity,low=Infinity
@@ -115,13 +116,13 @@ function draw(node:HTMLCanvasElement,graph:Graph){
     pen.strokeStyle='#24384e';pen.lineWidth=1;pen.beginPath();pen.moveTo(left,at);pen.lineTo(right,at);pen.stroke()
   }
   if(graph.selected===undefined){
-    pen.fillText(span(end),right,height-6)
-    pen.textAlign='left';pen.fillText(span(start),left,height-6)
+    pen.fillText(i18n.t(span(end)),right,height-6)
+    pen.textAlign='left';pen.fillText(i18n.t(span(start)),left,height-6)
   }else{
     const axisLabel='T+'+span(sample.time)
     const half=pen.measureText(axisLabel).width/2
     pen.textAlign='center';pen.fillStyle='#e9f6ff'
-    pen.fillText(axisLabel,clamp(x(sample.time),half+4,width-half-4),height-6)
+    pen.fillText(i18n.t(axisLabel),clamp(x(sample.time),half+4,width-half-4),height-6)
     pen.beginPath();pen.moveTo(x(sample.time),top);pen.lineTo(x(sample.time),bottom)
     pen.strokeStyle='#98b0c8';pen.lineWidth=1;pen.stroke()
   }

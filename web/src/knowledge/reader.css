@@ -1,0 +1,72 @@
+/* A fixed search field and chapter list keep the reader's position stable. */
+dialog#help-panel[open] {
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; width:min(880px,calc(100vw - 28px));
+  height:min(705px,90dvh); max-height:calc(100dvh - 28px); padding:0; overflow:hidden;
+  background:var(--panel); border:1px solid #3b5068; border-radius:15px; color:var(--paper)
+}
+#help-panel .panel-title { padding:12px 18px 8px 24px }
+#help-panel h2 { display:inline-flex; align-items:center; gap:10px; margin:0; font-size:1.14rem }
+#guide-title i { color:var(--accent) }
+#guide-body { display:grid; grid-template-rows:auto minmax(0,1fr); min-height:0 }
+#guide-body>p { margin:15px 24px }
+.guide-find { display:flex; align-items:center; gap:12px; padding:0 24px 16px; border-bottom:1px solid var(--stroke) }
+.guide-find label { display:flex; align-items:center; position:relative; flex:1; min-width:0 }
+.guide-find label i { position:absolute; left:12px; color:var(--muted); pointer-events:none }
+#guide-search {
+  width:100%; height:44px; border:1px solid #415a73; font:inherit; padding:0 10px 0 41px;
+  color:var(--paper); background:#081321; border-radius:8px; min-width:0
+}
+#guide-search::placeholder { color:var(--muted) }
+#guide-search::-webkit-search-cancel-button { display:none }
+#guide-clear { display:grid; place-items:center; width:40px; padding:0; color:var(--sub) }
+#guide-count { color:var(--muted); font-size:.82rem; font-variant-numeric:tabular-nums }
+.guide-grid { min-height:0; display:grid; grid-template-columns:182px minmax(0,1fr) }
+#guide-topics, #guide-entries { overflow:auto; overscroll-behavior:contain; min-height:0; scrollbar-gutter:stable }
+#guide-topics {
+  position:relative; display:flex; flex-direction:column; gap:3px;
+  padding:16px 10px 16px 14px; border-right:1px solid var(--stroke); background:#0b1524
+}
+#guide-topics button {
+  flex:none; text-align:left; border:0; padding:0 11px; background:transparent;
+  min-height:44px; color:var(--sub); white-space:nowrap; font-size:.88rem
+}
+#guide-topics button:hover { background:var(--surface) }
+#guide-topics button[aria-pressed=true] { font-weight:650; color:var(--active); background:#183650 }
+#guide-entries { padding:20px 27px 30px; outline-offset:-3px; font-size:.94rem; line-height:1.85; overflow-wrap:anywhere }
+#guide-entries section + section { margin-top:24px; padding-top:20px; border-top:1px solid var(--stroke) }
+#guide-entries h3 { margin:0 0 7px; font-size:1.03rem; line-height:1.55 }
+#guide-entries :is(p,ol,ul) { margin:7px 0 0; color:var(--sub) }
+#guide-entries :is(ol,ul) { padding-left:1.4em }
+#guide-entries li + li { margin-top:6px }
+#guide-entries li::marker { color:var(--accent) }
+#guide-entries strong { font-weight:600; color:var(--paper); padding-inline:.14em }
+#guide-entries .guide-empty { margin:9vh auto; color:var(--muted); max-width:23em }
+#help-panel nav { margin:0; border-top:1px solid var(--stroke); padding:8px 24px; gap:20px }
+#help-panel nav a { font-size:.83rem; min-height:36px }
+#help-panel kbd { font-size:.81rem; line-height:1.55; margin-inline:2px }
+@media (max-width:670px), (max-height:500px) {
+  dialog#help-panel[open] { width:calc(100vw - 16px); height:calc(100dvh - 22px); max-height:calc(100dvh - 22px) }
+  #help-panel .panel-title { padding:6px 10px 4px 16px }
+  #help-panel h2 { font-size:1.03rem }
+  .guide-find { padding:0 14px 11px; gap:8px }
+  #guide-search { font-size:1rem }
+  #guide-count { font-size:.76rem; max-width:5.5em }
+  .guide-grid { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) }
+  #guide-topics { flex-direction:row; padding:5px 10px; border-right:none; border-bottom:1px solid var(--stroke); scrollbar-gutter:auto }
+  #guide-topics button { font-size:.86rem; padding:0 9px; min-height:40px }
+  #guide-entries { padding:12px 15px 25px; font-size:.9rem }
+  #guide-entries h3 { font-size:1rem }
+  #help-panel nav { flex-wrap:nowrap; justify-content:space-between; padding:6px 12px; gap:6px }
+  #help-panel nav a { font-size:min(3.65vw,.81rem); white-space:nowrap }
+}
+@media (max-width:480px) {
+  #guide-count { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+}
+@media (max-height:500px) and (min-width:561px) {
+  dialog#help-panel[open] { grid-template-rows:minmax(0,1fr) auto }
+  #help-panel .panel-title { position:absolute; top:6px; right:3px; padding:0 }
+  #guide-title { position:absolute; width:1px; overflow:hidden; clip-path:inset(50%) }
+  .guide-find { padding:6px 54px 6px 14px }
+  #guide-search { height:39px }
+  #help-panel nav { padding-block:0 }
+}

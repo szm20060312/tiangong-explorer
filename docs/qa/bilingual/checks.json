@@ -1,0 +1,281 @@
+{
+  "date": "2026-12-17",
+  "branch": "main",
+  "revision": "b00dace99e7f2216932f9caa31e6528ab0a855fe",
+  "webTree": "f48ec9c17d20125287a7a257bf66283c8413512a",
+  "platform": "Windows",
+  "node": "v26.13.1",
+  "npm": "11.20.0",
+  "build": {
+    "command": "npm run build",
+    "sourceFilesVerified": 535,
+    "cleanInstall": "npm ci --offline --no-audit --no-fund --ignore-scripts",
+    "direct": {
+      "fileCount": 76,
+      "treeSHA256": "726656a15c33fd39bbf22780d51ccfcd7194f91c01ee08eac388e9e8404de59c",
+      "entrySHA256": "26b318c3bffb9dab3716fc3a1bea4d29c46c89b52f1350a949d778550e54068e",
+      "workerSHA256": "8ca24f25ebc3f604106cbbe756862c117aec89136be745fb5ef454d9e45b2af8"
+    },
+    "cleanExportMatches": true,
+    "junction": {
+      "fileCount": 76,
+      "treeSHA256": "7a879b2bdd21a35cfce2a3cdbb96a65c0f2a3ae823a98801fa03448f45e98e08",
+      "entrySHA256": "f5b6b2e58c57c40ba698f75eb9074b02458583d0555cf50093cb97fd37d59c05",
+      "workerSHA256": "8ca24f25ebc3f604106cbbe756862c117aec89136be745fb5ef454d9e45b2af8"
+    },
+    "checksumFormat": "SHA-256 of LF-terminated lines of <lowercase file SHA-256>  ./<relative path>, sorted by relative path"
+  },
+  "nodeTests": {
+    "tests": 102,
+    "suites": 0,
+    "pass": 102,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 64753.8148
+  },
+  "localSubpath": "/tiangong-explorer/",
+  "browsers": {
+    "chrome": {
+      "version": "159.0.8154.59",
+      "flows": {
+        "passed": 97,
+        "failed": 0,
+        "duration": "1.5m",
+        "files": {
+          "assets.spec.ts": 1,
+          "build.spec.ts": 6,
+          "camera.spec.ts": 6,
+          "construction-ui.spec.ts": 3,
+          "device-workflow.spec.ts": 3,
+          "exploration.spec.ts": 2,
+          "history-sources.spec.ts": 2,
+          "history.spec.ts": 2,
+          "instruments.spec.ts": 3,
+          "interface.spec.ts": 5,
+          "interior.spec.ts": 2,
+          "language.spec.ts": 12,
+          "model-load.spec.ts": 1,
+          "playback.spec.ts": 6,
+          "quality.spec.ts": 4,
+          "release.spec.ts": 2,
+          "simulation.spec.ts": 5,
+          "stability.spec.ts": 1,
+          "viewer.spec.ts": 6,
+          "visitor-playback.spec.ts": 5,
+          "visitors.spec.ts": 2,
+          "workbench.spec.ts": 4,
+          "workflows.spec.ts": 14
+        }
+      },
+      "audit": {
+        "passed": 13,
+        "failed": 0,
+        "duration": "13.8s",
+        "files": {
+          "assembly.spec.ts": 1,
+          "builder.spec.ts": 2,
+          "interior.spec.ts": 5,
+          "rendering.spec.ts": 2,
+          "visitor.spec.ts": 3
+        }
+      },
+      "swiftshader": {
+        "passed": 12,
+        "failed": 0,
+        "duration": "1.0m",
+        "files": {
+          "language.spec.ts": 12
+        }
+      }
+    },
+    "edge": {
+      "version": "159.0.4402.55",
+      "flows": {
+        "passed": 97,
+        "failed": 0,
+        "duration": "1.4m",
+        "files": {
+          "assets.spec.ts": 1,
+          "build.spec.ts": 6,
+          "camera.spec.ts": 6,
+          "construction-ui.spec.ts": 3,
+          "device-workflow.spec.ts": 3,
+          "exploration.spec.ts": 2,
+          "history-sources.spec.ts": 2,
+          "history.spec.ts": 2,
+          "instruments.spec.ts": 3,
+          "interface.spec.ts": 5,
+          "interior.spec.ts": 2,
+          "language.spec.ts": 12,
+          "model-load.spec.ts": 1,
+          "playback.spec.ts": 6,
+          "quality.spec.ts": 4,
+          "release.spec.ts": 2,
+          "simulation.spec.ts": 5,
+          "stability.spec.ts": 1,
+          "viewer.spec.ts": 6,
+          "visitor-playback.spec.ts": 5,
+          "visitors.spec.ts": 2,
+          "workbench.spec.ts": 4,
+          "workflows.spec.ts": 14
+        }
+      },
+      "audit": {
+        "passed": 13,
+        "failed": 0,
+        "duration": "14.5s",
+        "files": {
+          "assembly.spec.ts": 1,
+          "builder.spec.ts": 2,
+          "interior.spec.ts": 5,
+          "rendering.spec.ts": 2,
+          "visitor.spec.ts": 3
+        }
+      }
+    }
+  },
+  "startup": {
+    "browser": "159.0.8154.59",
+    "viewport": [
+      1280,
+      800
+    ],
+    "renderer": "D3D11",
+    "network": "10 Mbps, 100 ms, cold cache, Vite preview under /tiangong-explorer/",
+    "runs": [
+      {
+        "quality": "lite",
+        "lang": "zh",
+        "firstFrameMs": 3933,
+        "detailMs": null,
+        "transferBytes": 3733441,
+        "englishBytes": 0,
+        "glbRequests": 1,
+        "switchModels": 0
+      },
+      {
+        "quality": "lite",
+        "lang": "en",
+        "firstFrameMs": 3783,
+        "detailMs": null,
+        "transferBytes": 3774611,
+        "englishBytes": 41170,
+        "glbRequests": 1,
+        "switchModels": 0
+      },
+      {
+        "quality": "high",
+        "lang": "zh",
+        "firstFrameMs": 32628,
+        "detailMs": 32536,
+        "transferBytes": 39507341,
+        "englishBytes": 0,
+        "glbRequests": 4,
+        "switchModels": 0
+      },
+      {
+        "quality": "high",
+        "lang": "en",
+        "firstFrameMs": 32777,
+        "detailMs": 32684,
+        "transferBytes": 39548511,
+        "englishBytes": 41170,
+        "glbRequests": 4,
+        "switchModels": 0
+      }
+    ]
+  },
+  "activeMission": {
+    "languageChanges": 7,
+    "motions": [
+      {
+        "lang": "zh-CN",
+        "elapsed": "T+00:00:03",
+        "control": "暂停"
+      },
+      {
+        "lang": "en",
+        "elapsed": "T+00:00:05",
+        "control": "Pause"
+      },
+      {
+        "lang": "zh-CN",
+        "elapsed": "T+00:00:07",
+        "control": "暂停"
+      },
+      {
+        "lang": "en",
+        "elapsed": "T+00:00:09",
+        "control": "Pause"
+      },
+      {
+        "lang": "zh-CN",
+        "elapsed": "T+00:00:11",
+        "control": "暂停"
+      },
+      {
+        "lang": "en",
+        "elapsed": "T+00:00:13",
+        "control": "Pause"
+      },
+      {
+        "lang": "zh-CN",
+        "elapsed": "T+00:00:15",
+        "control": "暂停"
+      },
+      {
+        "lang": "en",
+        "elapsed": "T+00:00:17",
+        "control": "Pause"
+      }
+    ],
+    "workerRetained": true,
+    "canvasRetained": true,
+    "newModels": 0,
+    "originalUserName": true,
+    "commands": [
+      "warp",
+      "play",
+      "pause"
+    ],
+    "elapsed": 17.59999999999997
+  },
+  "screenshots": {
+    "zh": {
+      "index": "zh/index.json",
+      "count": 8
+    },
+    "en": {
+      "index": "en/index.json",
+      "count": 8
+    }
+  },
+  "limitations": [
+    "Local desktop Chrome and Edge on Windows. Phone and touch checks used emulated viewports. No physical phone or Safari run.",
+    "Local subpath builds. No deployment to the public site.",
+    "One cold-cache sample per profile and language. Timing is illustrative."
+  ],
+  "flight": {
+    "file": "missions-en-3cd52e7.json",
+    "revision": "3cd52e7",
+    "language": "en",
+    "completed": 10,
+    "errors": 0,
+    "finalMissionSeconds": 2592000,
+    "telemetryRecords": 3601,
+    "powerLossCheck": "state.powerLoss === 0",
+    "changedStaticFilesAfterRunStarted": [
+      "tiangong/history.en.html",
+      "tiangong/history.html"
+    ]
+  },
+  "documentation": {
+    "documents": 50,
+    "links": 981,
+    "topics": 8,
+    "zh": 32,
+    "en": 32
+  }
+}

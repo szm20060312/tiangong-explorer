@@ -16,17 +16,26 @@
   </div>
 </div>
 <aside id="time-panel" class="station-panel" aria-label="历史回放" hidden>
-  <div class="panel-title"><h2>空间站建设历程</h2><button id="time-fold" title="收起任务记录">收起<i data-ico="right"></i></button></div>
+  <div class="panel-title">
+    <h2>空间站建设历程</h2>
+    <button id="time-find" aria-label="查找历史事件" title="查找历史事件" aria-expanded="false" aria-controls="time-search-panel"><i data-ico="search"></i></button>
+    <button id="time-fold" title="收起任务记录">收起<i data-ico="right"></i></button>
+  </div>
+  <section id="time-search-panel" aria-label="检索历史事件" hidden>
+    <input type="search" id="time-search" aria-label="搜索历史事件" aria-controls="time-results" placeholder="如 2022-11、神舟15、转位" autocomplete="off">
+    <p id="time-matches" role="status"></p>
+    <ul id="time-results"></ul>
+  </section>
   <div class="panel-row">
     <select id="time-year" aria-label="任务年份"></select>
     <select id="time-mission" aria-label="按任务筛选"></select>
   </div>
   <div class="panel-row"><select id="time-event" aria-label="选择历史事件"></select></div>
-  <p id="time-date"></p>
   <h3 id="time-title"></h3>
+  <p id="time-date"></p>
   <p id="time-note"></p>
   <div class="panel-row references">
-    <a id="time-index" href="./tiangong/history.html" target="_blank" rel="noopener">历史资料<i data-ico="list"></i></a>
+    <a id="time-index" data-history-link href="./tiangong/history.html" target="_blank" rel="noopener">历史资料<i data-ico="list"></i></a>
     <a id="time-source" target="_blank" rel="noopener">查看任务记录<i data-ico="external"></i></a>
     <a id="time-extra" target="_blank" rel="noopener" hidden>停靠口依据</a>
   </div>

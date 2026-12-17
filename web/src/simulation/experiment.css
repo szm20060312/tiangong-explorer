@@ -1,0 +1,64 @@
+#sim-panel .experiment-link {
+  width:100%; color:var(--accent); background:#102b42; border:1px solid #345975; margin-block:6px 13px
+}
+#sim-panel .experiment-link:hover:enabled { background:#183b57 }
+dialog#lab {
+  width:min(945px,calc(100vw - 26px)); max-height:min(90dvh,850px); padding:0;
+  color:var(--paper); background:var(--panel); border:1px solid #364a61; border-radius:15px;
+  font-size:.9rem; line-height:1.6; font-variant-numeric:tabular-nums; overflow:hidden
+}
+#lab::backdrop { background:#020813cc }
+#lab[open] { display:grid; grid-template-rows:auto minmax(0,1fr) }
+.lab-header,.lab-metric,#lab figcaption { display:flex; justify-content:space-between; gap:12px; align-items:center }
+.lab-header { border-bottom:1px solid var(--stroke); padding:12px 24px }
+#lab h2,#lab h3,#lab p { margin:0 }
+#lab h2 { font-size:1.18rem }
+#lab h3 { font-size:1rem }
+#lab p { color:var(--sub) }
+#lab button,#lab select { font-size:.9rem; min-height:42px }
+#lab select { min-width:0; background-color:#081423; border-color:#3e566d }
+.lab-scroll { overflow:auto; padding:18px 24px 22px; overscroll-behavior:contain; scroll-padding:12px }
+#lab #lab-summary { margin-bottom:18px; overflow-wrap:anywhere }
+.lab-layout { display:grid; grid-template-columns:minmax(218px, 31%) minmax(0,1fr); gap:24px }
+#lab-form { padding-right:23px; border-right:1px solid var(--stroke) }
+#lab-form>label, #lab legend { font-weight:600 }
+#lab-form p { font-size:.86rem; margin:5px 0 14px }
+#lab-time { margin:6px 0 14px; width:100% }
+#lab fieldset { min-width:0; margin:0; padding:0; border:none }
+#lab legend { margin-bottom:3px; padding:0 }
+#lab fieldset label { display:flex; align-items:center; gap:10px; min-height:36px; cursor:pointer }
+#lab input { accent-color:var(--accent); cursor:pointer }
+#lab input[type=checkbox] { width:17px; height:17px; margin:0 }
+.lab-presets,.lab-exports { display:grid; gap:8px; grid-template-columns:1fr 1fr }
+.lab-presets { margin-top:9px }
+#lab-run { margin-top:9px; width:100%; background:var(--accent); font-weight:650; color:var(--ink); border:none }
+#lab-run:hover:enabled { background:#b6e9ff }
+#lab #lab-status { font-size:.87rem; color:var(--muted); margin-bottom:12px }
+#lab-figure { margin:12px 0 0; background:#081423; border-radius:8px; padding:9px }
+#lab-plot { display:block; width:100%; cursor:crosshair; max-height:244px }
+#lab-plot text { fill:var(--sub); font-size:13px }
+#lab figcaption { padding-inline:6px; color:var(--sub) }
+#lab-reading { color:var(--paper); font-weight:650; font-size:1rem; overflow-wrap:anywhere }
+#lab-cursor { height:30px; width:100%; margin:2px 0 0; display:block }
+#lab dl { font-size:.86rem; display:grid; grid-template-columns:auto minmax(0,1fr); gap:7px 14px; margin:10px 0 14px }
+#lab dt { color:var(--muted) }
+#lab dd { margin:0; text-align:right; overflow-wrap:anywhere }
+#lab-evidence { margin-top:20px; border-top:1px solid var(--stroke); padding-top:10px }
+#lab-evidence summary { cursor:pointer; color:var(--accent); padding:6px 0; font-weight:550 }
+#lab-evidence p { margin-top:10px; line-height:1.8 }
+@media (max-width:760px) {
+  dialog#lab { width:calc(100vw - 16px); max-height:calc(100dvh - 20px) }
+  .lab-header { padding:6px 13px }
+  #lab h2 { font-size:1rem }
+  .lab-scroll { padding:13px }
+  .lab-layout { grid-template-columns:minmax(0,1fr); gap:16px }
+  #lab-form { padding-right:0; border-right:none }
+  #lab fieldset { display:grid; grid-template-columns:1fr 1fr }
+  #lab fieldset label { min-height:44px; font-size:.86rem; gap:7px }
+  #lab #lab-figure { padding:8px 2px }
+  #lab-plot text { font-size:17px }
+  #lab dl { font-size:.83rem; gap:8px }
+  #lab-input dt { max-width:8em }
+  #lab-cursor { height:40px }
+  .lab-output { min-width:0 }
+}

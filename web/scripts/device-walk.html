@@ -30,7 +30,7 @@ input[type=checkbox]{height:20px;width:20px;vertical-align:middle}
 <dialog id="list">
   <section><h1>手机操作核验</h1><button id="resume">返回模型</button></section>
   <p>用同一部手机操作。清单只记录本次页面观察到的操作与界面状态，实际画面请在下方确认。无需重新测帧时，结果保存在本机。</p>
-  <a href="../double-wentian.json" download="double-wentian.json">先下载电脑导出的双问天方案</a>
+  <a href="../double-wentian.json" download="double-wentian.json">先下载双问天示例方案</a>
   <ol id="steps"></ol>
   <h2>补充测试条件</h2>
   <label>机型<input id="device" maxlength="80" placeholder="例如 vivo X100"></label>
@@ -132,13 +132,16 @@ frame.onload=()=>{
     if(key==='cross'&&el('room-port').value==='Tianhe/forward')origin=el('room-name').textContent
   },true)
   function check(){
-    if(!el('time-list')||!el('build-item'))return
-    if(skipped&&el('time-skip').disabled&&el('time-list').children.length>1)record('history')
+    if(skipped&&el('time-skip')?.disabled&&el('time-list')?.children.length>1)record('history')
+    if(!el('build-item'))return
     if(folded&&!el('build-panel').hidden)record('drawer')
     if(el('build-item').value==='Wentian'&&el('build-actions').hidden){
       if(requested==='build-split'&&el('build-split').disabled)record('detach')
-      if(hits.detach&&requested==='build-join'&&el('build-target').value==='Tianhe/forward'
-        &&el('build-target').selectedOptions[0]?.textContent.includes('问天实验舱占用'))record('dock')
+      // The target selector switches to the next free port on commit.
+      // Verify the actual occupied option and the connected guest instead.
+      const forward=[...el('build-target').options].find(o=>o.value==='Tianhe/forward')
+      if(hits.detach&&requested==='build-join'&&!el('build-split').disabled
+        &&forward?.disabled&&forward.textContent.includes('问天实验舱占用'))record('dock')
     }
     if(hits.dock&&inside()&&origin.includes('天和')&&el('room-name').textContent.includes('问天'))record('cross')
     if(filesBefore&&el('build-files').options.length>filesBefore&&el('build-item').value==='Wentian-1'

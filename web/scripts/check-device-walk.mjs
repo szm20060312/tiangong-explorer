@@ -6,8 +6,8 @@ import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 
-const server=spawn(process.execPath,['scripts/device-preview.mjs','127.0.0.1','--compare','--current'],
-  {env:{...process.env,PREVIEW_PORT:'5198'},stdio:['ignore','pipe','inherit']})
+const server=spawn(process.execPath,['scripts/device-preview.mjs','127.0.0.1','--walk'],
+  {env:{...process.env,PREVIEW_PORT:process.env.PREVIEW_PORT??'5198'},stdio:['ignore','pipe','inherit'],windowsHide:true})
 const endpoint=await Promise.race([
   once(server.stdout,'data').then(([chunk])=>chunk.toString().trim()),
   once(server,'exit').then(()=>{throw Error('Preview exited before startup')})
@@ -33,8 +33,10 @@ async function rotate(width,height){
     const rect=button.getBoundingClientRect()
     const outer=iframe.getBoundingClientRect()
     const x=rect.x+rect.width/2,y=rect.y+rect.height/2
+    // The default HD profile supersamples even at deviceScaleFactor=1.
+    const ratio=Math.max(1,Math.min(2,Math.sqrt(3840*2160/(canvas.clientWidth*canvas.clientHeight))))
     return innerWidth===width&&innerHeight===height&&iframe.contentWindow.innerWidth===width
-      &&Math.abs(canvas.width-canvas.clientWidth)<=1&&Math.abs(canvas.height-canvas.clientHeight)<=1
+      &&Math.abs(canvas.width-canvas.clientWidth*ratio)<=1&&Math.abs(canvas.height-canvas.clientHeight*ratio)<=1
       &&document.elementFromPoint(outer.x+x,outer.y+y)===iframe&&doc.elementFromPoint(x,y)===button
   },{width,height})
 }
@@ -67,7 +69,6 @@ async function drag(pinch=false){
 }
 try{
   await p.goto(endpoint)
-  await p.getByRole('link',{name:/只补操作/}).tap()
   await p.tap('#resume')
   await app.locator('#enter:enabled').waitFor()
   await drag(true)
@@ -108,7 +109,7 @@ try{
   await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
   await tap('exit')
   await app.locator('#build-library summary').tap()
-  const sample=await p.request.get(endpoint+'double-wentian.json')
+  const sample=await p.request.get(new URL('../double-wentian.json',endpoint).toString())
   assert.equal(sample.status(),200)
   await app.locator('#build-file').setInputFiles({name:'double-wentian.json',mimeType:'application/json',buffer:await sample.body()})
   await app.locator('#build-item option[value="Wentian-1"]').waitFor({state:'attached'})

@@ -28,7 +28,7 @@ export const portNames = {
   'Shenzhou15/dock':'载人船对接口','Tianzhou5/dock':'货运船对接口',
 }
 export type Port = keyof typeof portNames
-const homePorts:Record<CraftId,Port>={
+export const homePorts:Record<CraftId,Port>={
   Shenzhou14:'Tianhe/nadir', Tianzhou5:'Tianhe/aft', Shenzhou15:'Tianhe/forward',
 }
 export type CabinPort = 'Tianhe/forward'|'Tianhe/wentianSide'|'Tianhe/mengtianSide'|'Wentian/dock'|'Mengtian/dock'

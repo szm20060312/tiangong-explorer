@@ -1,3 +1,4 @@
+import * as i18n from './i18n/ui.ts'
 import { Matrix4, Object3D, Vector3 } from 'three'
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { owner, type Frames, type ModuleId, type Port } from './layout'
@@ -26,7 +27,7 @@ export function installHatches(
   document.querySelector<HTMLButtonElement>('#inspect')!.onclick = () => {
     const port = ownPort.value as Port
     if (!frames[port]) {
-      notice.value = '请先选择要查看的对接口'
+      i18n.text(notice, '请先选择要查看的对接口')
       return
     }
     if (overview.hidden) {
@@ -43,7 +44,7 @@ export function installHatches(
     const eye = new Vector3(2.8, 1.45, 4.1).transformDirection(frame).multiplyScalar(5.2)
     camera.position.copy(controls.target).add(eye)
     controls.update()
-    notice.value = '已定位原作对接环。分离并移开舱段后可观察两个端面'
+    i18n.text(notice, '已定位原作对接环。分离并移开舱段后可观察两个端面')
   }
   overview.onclick = () => {
     camera.position.copy(savedEye)

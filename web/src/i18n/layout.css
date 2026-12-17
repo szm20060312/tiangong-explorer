@@ -1,0 +1,136 @@
+/* Locale controls stay available on both the station and the reader. */
+#language-switch,#guide-language{font-weight:650;font-size:min(.87rem,4vw);font-variant-numeric:tabular-nums;min-width:42px}
+#guide-language{margin-left:auto}
+#language-error:not(:empty){position:absolute;right:12px;top:100%;max-width:min(350px,95vw);white-space:normal;padding:12px;background:var(--panel);color:var(--warning)}
+#app-header #language-switch {font-weight:650;border-color:var(--stroke);font-size:min(.82rem,3.8vw);margin-inline:3px}
+html[lang=en] #app-header .wordmark {letter-spacing:.01em}
+html[lang=en] #app-header .wordmark small {letter-spacing:.3em}
+html[lang=en] #model-scale::after {content:"Target plane"}
+html[lang=en] .playing .craft-group:has([aria-busy=true])::before {content:"Select to cancel"}
+html[lang=en] #build-bar .build-long {display:none}
+html[lang=en] #module-names button {letter-spacing:0;white-space:nowrap}
+html[lang=en] #viewport #room-panel .room-doors button {white-space:normal;line-height:1.25}
+html[lang=en] main.inside #selection-status{display:none!important}
+html[lang=en] main.inside footer .preview-actions{display:none}
+html[lang=en] #sim-panel #sim-sections button {white-space:nowrap}
+html[lang=en] #sim-panel #sim-sections {grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+html[lang=en] #sim-panel #sim-scroll .sim-row button {white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+html[lang=en] #sim-panel #sim-scroll .sim-row button .sim-symbol {flex-shrink:0}
+html[lang=en] #sim-bar #sim-back {white-space:nowrap}
+html[lang=en] #time-bar .time-sequence {min-width:0}
+html[lang=en] #time-bar .time-status {min-width:0}
+html[lang=en] #time-bar #time-phase {min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+html[lang=en] select {text-overflow:ellipsis}
+@media(min-width:671px) and (min-height:501px) {
+  html[lang=en] #help-panel .guide-grid {grid-template-columns:min(218px,30vw) minmax(0,1fr)}
+  html[lang=en] #guide-topics button {white-space:normal;line-height:1.4;padding-block:6px}
+}
+html[lang=en] #build-panel .panel-row button {white-space:normal;line-height:1.25}
+html[lang=en] #build-panel .pose-row,html[lang=en] #arm-panel .pose-row {grid-template-columns:minmax(4.5rem,auto) repeat(3,minmax(0,1fr))}
+html[lang=en] #build-panel .pose-row input,html[lang=en] #arm-panel .pose-row input{min-width:0}
+html[lang=en] #arm-speed {min-width:0}
+@media(max-width:1250px) {
+  html[lang=en] #app-header #help-open span{display:none}
+  html[lang=en] #app-header #orbit-open span,html[lang=en] #app-header #orbit-open i:last-child{display:none}
+  html[lang=en] #app-header #orbit-open{padding-inline:0;margin:0}
+  html[lang=en] #app-header .wordmark{font-size:1.05rem;gap:6px}
+}
+@media(max-width:1160px){#app-header #help-open span{display:none}}
+@media(max-width:980px){
+  html[lang=en] #app-header .station-name{display:none}
+  html[lang=en] #app-header .wordmark small{display:block;color:var(--paper);font-size:min(.95rem,4.3vw);font-weight:660;letter-spacing:.09em;margin:0}
+  html[lang=en] #app-header #mode-tabs button{gap:4px}
+  html[lang=en] .scene-dock button {font-size:.8rem}
+  html[lang=en] .scene-dock .craft-group .ui-glyph {display:none}
+}
+@media(max-width:850px), (max-height:500px) {
+  html[lang=en] #sim-panel #sim-sections button {min-height:38px;font-size:.82rem}
+  html[lang=en] #sim-panel .sim-heading {padding-block:.35rem}
+  html[lang=en] #sim-panel #sim-scroll {padding-block:.6rem}
+  html[lang=en] #sim-bar .sim-view-tools button{font-size:.8rem}
+  html[lang=en] #sim-panel #sim-quick {gap:.45rem;margin:.6rem 0}
+  html[lang=en] #sim-panel #sim-quick dt{font-size:.76rem}
+  html[lang=en] #sim-panel #sim-quick dd{font-size:.87rem}
+  html[lang=en] #sim-panel #sim-intro {margin:.3rem 0;font-size:.83rem}
+}
+@media(min-width:671px) and (max-width:1024px) {
+  html[lang=en] #app-header .wordmark{max-width:100%}
+  html[lang=en] #enter {font-size:.82rem;padding-inline:9px;min-height:42px}
+  html[lang=en] #enter i:last-child {display:none}
+  html[lang=en] .observation-actions{gap:5px}
+  html[lang=en] #data-open {min-height:42px;padding-inline:10px}
+  html[lang=en] #data-open span {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+}
+@media(max-width:760px) {
+  #app-header #orbit-open span{display:none}
+  html[lang=en] #app-header #mode-tabs {gap:5px}
+  html[lang=en] .scene-dock .preset-buttons .ui-glyph {display:none}
+  html[lang=en] #time-panel .panel-title{gap:3px}
+}
+@media(max-width:670px){
+  #app-header .header-actions{gap:2px}
+  #app-header #language-switch{margin:0}
+  html[lang=en] #app-header #mode-tabs button {font-size:min(3.8vw,.9rem)}
+  html[lang=en] #status strong {font-size:min(4.35vw,1.13rem);line-height:1.25;letter-spacing:0}
+  html[lang=en] #enter {white-space:nowrap;padding-inline:8px;font-size:min(3.45vw,.84rem)}
+  html[lang=en] .overview-caption .observation-actions {gap:5px}
+  html[lang=en] #data-open {padding-inline:10px}
+  html[lang=en] #data-open i {display:inline-flex}
+  html[lang=en] #data-open span {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  html[lang=en] #module-select {font-size:min(.82rem,4vw);padding-left:10px;width:min(9.4rem,45vw)}
+  html[lang=en] #data-open .ui-glyph{width:19px;height:19px}
+  html[lang=en] #model-scale {font-size:min(.78rem,3.5vw)}
+  html[lang=en] #model-scale::after {font-size:min(.75rem,3.5vw)}
+  html[lang=en] .scene-meta #quality-tools:has(#quality-retry:not([hidden])) #quality-status {position:absolute;bottom:calc(100% + 4px);right:12px;width:max-content;background:var(--panel);padding:4px 6px;border-radius:4px}
+  html[lang=en] .scene-meta #quality-tools:has(#quality-retry:not([hidden])) label{display:none}
+  html[lang=en] .scene-meta #quality-retry{font-size:.8rem;padding:0 6px}
+  html[lang=en] .module-choice i {display:none}
+  html[lang=en] #selection-status{line-height:1.35}
+  html[lang=en] #enter-selected{font-size:min(.8rem,3.3vw)}
+  html[lang=en] .scene-dock .craft-group button{font-size:min(.8rem,3.14vw)}
+  html[lang=en] main:not(.inside,.playing) .preset-buttons .ui-glyph {display:block}
+  html[lang=en] #time-bar .time-sequence {max-width:100%}
+  html[lang=en] #time-bar #time-play {min-width:54px}
+  html[lang=en] #time-bar #time-step {flex-shrink:0}
+  html[lang=en] #build-panel #build-tutorial #build-hint {font-size:.78rem}
+  html[lang=en] #sim-setup .sim-confirm #sim-advice {font-size:.76rem;line-height:1.45}
+  html[lang=en] #sim-setup .sim-confirm #sim-create svg {display:none}
+  html[lang=en] #sim-setup .sim-confirm #sim-create {font-size:.86rem;padding-inline:.68rem}
+  html[lang=en] #sim-setup #sim-heading {font-size:1rem}
+  html[lang=en] #viewport #room-panel .room-head button {padding-inline:5px;font-size:.77rem}
+  html[lang=en] #viewport #room-panel .room-head {padding-inline:8px;gap:5px}
+  html[lang=en] #viewport #room-panel .room-head svg{display:none}
+}
+@media(max-height:500px) and (min-width:561px) and (max-width:800px) {
+  html[lang=en] .preset-group .preset-buttons{display:grid;grid-template-columns:minmax(55px,auto) 36px 36px}
+  html[lang=en] .scene-dock .preset-buttons button{padding-inline:3px;min-width:0}
+  html[lang=en] main:not(.inside,.playing) .scene-dock .preset-buttons i {display:none}
+  html[lang=en] .scene-dock .craft-group button {font-size:.74rem;padding-inline:6px}
+  html[lang=en] .scene-dock .craft-group {gap:4px}
+}
+@media(max-height:500px) and (min-width:520px) and (max-width:619px) {
+  html[lang=en] main.simulating:not(.inside,.operating-arm):has(#sim-panel:not([hidden])) #view {width:50%;height:100%}
+  html[lang=en] main.simulating #sim-panel:not([hidden]) {inset:0 0 0 auto;width:50%;height:100%;border:0;border-left:1px solid var(--stroke)}
+  html[lang=en] #sim-panel #sim-sections button {font-size:.73rem;min-height:36px}
+  html[lang=en] #sim-bar #sim-play svg,html[lang=en] #sim-bar #sim-utc {display:none}
+  html[lang=en] #sim-bar {display:flex;gap:4px}
+  html[lang=en] #sim-bar #sim-play {min-width:42px}
+  html[lang=en] #sim-bar .sim-transport button,html[lang=en] #sim-bar .sim-view-tools button {padding-inline:4px;font-size:.76rem}
+  html[lang=en] #sim-bar #sim-rate,html[lang=en] #sim-bar #quality {width:65px;padding-inline:5px 18px;background-position:right 4px center}
+}
+@media(max-width:400px) {
+  html[lang=en] #sim-bar .sim-view-tools button{font-size:.76rem;white-space:normal;padding-inline:5px}
+  html[lang=en] #sim-bar #sim-back {white-space:normal;line-height:1.1}
+  html[lang=en] #sim-bar .sim-transport button {font-size:.78rem;padding-inline:5px}
+  html[lang=en] #sim-bar #sim-step svg {display:none}
+  html[lang=en] #build-bar button{font-size:min(3.1vw,.76rem)}
+}
+@media(max-width:360px) {
+  #app-header .header-actions button,#app-header #orbit-open,#app-header #language-switch {min-width:36px}
+  html[lang=en] #app-header .wordmark small {font-size:.83rem}
+  html[lang=en] #app-header #mode-tabs button {font-size:.77rem}
+  html[lang=en] #enter i:first-child {display:none}
+  html[lang=en] #subject-summary {font-size:.73rem}
+  html[lang=en] #sim-panel #sim-sections button{font-size:.75rem}
+  html[lang=en] #sim-panel .sim-row {flex-wrap:wrap}
+}

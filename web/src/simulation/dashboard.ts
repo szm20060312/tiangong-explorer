@@ -1,3 +1,4 @@
+import * as i18n from '../i18n/ui.ts'
 import {DEG,day,eop,geodetic,mu,period} from '../orbit/earth.ts'
 import {modelIds,isExtra,type ModelId} from '../catalog.ts'
 import {instance,portList,peer,parentId,templates} from '../workspace.ts'
@@ -30,8 +31,8 @@ function dl(id:string,rows:Record<string,string>){
   const node=el(id)
   if(node.childElementCount!==Object.keys(rows).length*2)node.replaceChildren(...Object.keys(rows).flatMap(()=>[document.createElement('dt'),document.createElement('dd')]))
   Object.entries(rows).forEach(([k,v],i)=>{
-    if(node.children[2*i].textContent!==k)node.children[2*i].textContent=k
-    if(node.children[2*i+1].textContent!==v)node.children[2*i+1].textContent=v
+    if(i18n.source(node.children[2*i])!==k)i18n.text(node.children[2*i], k)
+    if(i18n.source(node.children[2*i+1])!==v)i18n.text(node.children[2*i+1], v)
   })
 }
 function quickReadings(data:Record<string,string>){
@@ -39,21 +40,21 @@ function quickReadings(data:Record<string,string>){
   if(node.childElementCount!==entries.length){
     node.replaceChildren(...entries.map(([label])=>{
       const pair=document.createElement('div'),term=document.createElement('dt')
-      term.textContent=label
+      i18n.text(term, label)
       pair.append(term,document.createElement('dd'))
       return pair
     }))
   }
   entries.forEach(([,val],i)=>{
     const field=node.children[i].lastElementChild!
-    if(field.textContent!==val)field.textContent=val
+    if(i18n.source(field)!==val)i18n.text(field, val)
   })
 }
 function list(id:string,rows:string[]){
   const target=el(id),signature=rows.join('\n')
   if(target.dataset.items===signature)return
   target.dataset.items=signature
-  target.replaceChildren(...rows.map(text=>{const item=document.createElement('li');item.textContent=text;return item}))
+  target.replaceChildren(...rows.map(text=>{const item=document.createElement('li');i18n.text(item, text);return item}))
 }
 export function sourceTable(s:SimulationState){
   return s.layout.instances.map(({id,name,model})=>({id,name,model,
@@ -80,13 +81,15 @@ function nextStep(s:SimulationState):Shortcut|undefined{
   }
 }
 type Context={
+  experiment:()=>void
+  copyToBuild:()=>void
   control:(command:Command)=>void;newRun:(restore?:boolean)=>void;exit:()=>void;save:(name:string)=>void
   select:(id:string)=>void;showMap:()=>void;arm:()=>void;enter:(id:string)=>void
   diagnostic:(id:string,key:ParameterKey,factor:number)=>void;exportRun:()=>ReturnType<typeof checkpoint>
 }
 export function dashboard(ctx:Context){
-  document.getElementById('viewport')!.insertAdjacentHTML('beforeend',panel)
-  document.querySelector('footer')!.insertAdjacentHTML('beforeend',bar)
+  i18n.mount(document.getElementById('viewport')!, panel)
+  i18n.mount(document.querySelector('footer')!, bar)
   decorate({hide:'hide',room:'suit','open-arm':'arm','open-map':'map',ground:'map',checkpoint:'save',
     new:'newRun',show:'panel',back:'home',next:'forward',recover:'resume',save:'save'})
   const sections=[...document.querySelectorAll<HTMLElement>('[data-sim-page]')]
@@ -106,13 +109,13 @@ export function dashboard(ctx:Context){
   function expand(open:boolean){
     el('panel').hidden=!open
     button('show').setAttribute('aria-expanded',String(open))
-    button('show').title=open?'收起仪表':'展开仪表'
+    i18n.attr(button('show'), 'title', open?'收起仪表':'展开仪表')
     if(open)render()
   }
   function view(name:string){
     page=name
     sections.forEach(section=>section.hidden=section.dataset.simPage!==name)
-    for(const t of el('sections').querySelectorAll('button'))t.setAttribute('aria-pressed',String(t.textContent===name))
+    for(const t of el('sections').querySelectorAll('button'))t.setAttribute('aria-pressed',String(t.dataset.pageKey===name))
     el('scroll').scrollTop=0
     el('panel').scrollTop=0
     expand(true)
@@ -120,9 +123,10 @@ export function dashboard(ctx:Context){
   for(const section of sections){
     const b=document.createElement('button'),name=section.dataset.simPage!
     section.id='sim-page-'+pages[name]
-    section.setAttribute('aria-label',name)
+    i18n.attr(section, 'aria-label', name)
     b.setAttribute('aria-controls',section.id)
-    b.append(icon(pages[name]),name)
+    b.dataset.pageKey=name
+    b.append(icon(pages[name]),i18n.part(name))
     b.onclick=()=>view(name)
     b.onkeydown=e=>{
       if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return
@@ -200,13 +204,20 @@ export function dashboard(ctx:Context){
     el('page-layout').classList.toggle('sim-blank',!s.reference)
     button('open-arm').disabled=button('arm').disabled=!s.layout.instances.some(p=>p.model==='Tianhe'||p.model==='Wentian')
     button('open-map').disabled=!s.reference
+    button('lab').disabled=button('lab-orbit').disabled=!s.reference
     for(const k of ['key','custom','apply','minus','plus'])field(k).disabled=!id()
-    for(const b of el('sections').querySelectorAll('button'))b.disabled=!id()&&!['构型','总览','记录'].includes(b.textContent!)
+    for(const b of el('sections').querySelectorAll('button'))b.disabled=!id()&&!['构型','总览','记录'].includes(b.dataset.pageKey!)
     selectedModule()
   }
   function overview(){
     const mission=missions[s.mission.index],r=telemetry(s)
     set('mission',mission.name)
+    const name=el('run-name')
+    if(i18n.source(name)!==s.config.name){
+      i18n.text(name, s.config.name)
+      i18n.attr(name, 'title', s.config.name)
+    }
+    name.hidden=s.config.name===mission.name
     set('result',s.mission.index?s.mission.result:s.playing?'运行中':s.elapsed?'已暂停':'待运行')
     el('result').dataset.state=s.mission.result
     const help=!s.reference?'先到“构型”页添加舱船，再启动模拟。':
@@ -221,7 +232,7 @@ export function dashboard(ctx:Context){
       const status=i<s.mission.steps.length?'已完成':i===s.mission.steps.length?'当前':'待办'
       if(li.getAttribute('data-stage')!==status){
         li.setAttribute('data-stage',status)
-        li.setAttribute('aria-label',status+' · '+mission.required[i])
+        i18n.attr(li, 'aria-label', status+' · '+mission.required[i])
         li.querySelector('svg')?.remove()
         if(status==='已完成')li.prepend(icon('normal'))
       }
@@ -236,7 +247,7 @@ export function dashboard(ctx:Context){
     const warning=!!s.alarms.length
     if(el('alarm-box').dataset.warning!==String(warning)){
       el('alarm-box').dataset.warning=String(warning)
-      el('alarm-title').replaceChildren(icon(warning?'alert':'normal'),'告警中心')
+      el('alarm-title').replaceChildren(icon(warning?'alert':'normal'),i18n.part('告警中心'))
     }
     list('alerts',warning?s.alarms:['暂无告警'])
     if(!s.reference){el('quick').replaceChildren();return}
@@ -313,12 +324,12 @@ export function dashboard(ctx:Context){
         b.onclick=()=>send({type:'device',id:id(),key:k,value:!s.stores[id()].settings[k]})
         row.append(document.createElement('span'),document.createElement('small'),b);node.append(row)
       }
-      row.children[0].textContent=d.name
-      row.children[1].textContent=d.state+' · '+compact(d.watts)+' W'
+      i18n.text(row.children[0], d.name)
+      i18n.text(row.children[1], d.state+' · '+compact(d.watts)+' W')
       const b=row.children[2] as HTMLButtonElement
-      b.textContent=typeof r.settings[k]==='boolean'?(r.settings[k]?'关闭':'开启'):'自动'
+      i18n.text(b, typeof r.settings[k]==='boolean'?(r.settings[k]?'关闭':'开启'):'自动')
       b.disabled=typeof r.settings[k]!=='boolean'||['故障','维修中'].includes(d.state)
-      b.setAttribute('aria-label',b.textContent+' '+d.name)
+      i18n.attr(b, 'aria-label', i18n.source(b)+' '+d.name)
       row.dataset.status=d.state
     }
   }
@@ -328,8 +339,8 @@ export function dashboard(ctx:Context){
     const flux=(line:Element,key:string)=>{
       const b=s.buses[key],last=b.lastTransfer
       const display=(n:number,unit:string)=>Math.abs(n)<.005?'0 '+unit:(n>0?'→ ':'← ')+fmt(Math.abs(n),2)+' '+unit
-      line.textContent=display((b.watts??0)/1000,'kW')+'   '+display((b.gas??0)*1000,'g/s')+
-        (last?'   '+commodityNames[last.key]+display(last.kg,'kg')+' · '+span(last.time):'')
+      i18n.text(line, display((b.watts??0)/1000,'kW')+'   '+display((b.gas??0)*1000,'g/s')+
+        (last?'   '+commodityNames[last.key]+display(last.kg,'kg')+' · '+span(last.time):''))
     }
     if(node.dataset.structure===sig){
       s.layout.links.forEach((l,i)=>flux(node.children[i].children[2],l.host))
@@ -340,16 +351,16 @@ export function dashboard(ctx:Context){
       const row=document.createElement('div'),title=document.createElement('strong'),flow=document.createElement('p')
       const line=document.createElement('div');line.className='sim-row'
       const a=instance(s.layout,parentId(l.host)),b=instance(s.layout,parentId(l.guest))
-      title.textContent=a.name+' ↔ '+b.name
+      i18n.text(title, a.name+' ↔ '+b.name)
       const name=(k:string,p:typeof a)=>portList(p).find(port=>port.key===k)?.name??k
-      flow.textContent=name(l.host,a)+' ↔ '+name(l.guest,b)
-      flow.title=l.host+' ↔ '+l.guest
+      i18n.text(flow, name(l.host,a)+' ↔ '+name(l.guest,b))
+      i18n.attr(flow, 'title', l.host+' ↔ '+l.guest)
       const walk=portList(a).some(k=>k.key===l.host&&k.walkable)&&portList(b).some(k=>k.key===l.guest&&k.walkable)
       for(const route of ['power','materials','air'] as const){
         const item=document.createElement('button')
         const current=route==='air'?[l.host,l.guest].every(k=>s.doors.includes(k)):s.buses[l.host][route]
         item.disabled=route==='air'&&!walk
-        item.textContent=item.disabled?'无通道':({power:'电力',materials:'物资',air:'舱门'}[route]+(current?' 通':' 断'))
+        i18n.text(item, item.disabled?'无通道':({power:'电力',materials:'物资',air:'舱门'}[route]+(current?' 通':' 断')))
         item.setAttribute('aria-pressed',String(current))
         item.onclick=()=>send(route==='air'?{type:'door',port:l.host,open:!current,paired:true}:{type:'bus',route,port:l.host,value:!current})
         line.append(item)
@@ -357,7 +368,7 @@ export function dashboard(ctx:Context){
       const net=document.createElement('output');flux(net,l.host)
       row.append(title,flow,net,line);node.append(row)
     }
-    if(!s.layout.links.length)node.textContent='尚无连接'
+    if(!s.layout.links.length)i18n.text(node, '尚无连接')
   }
   function configuration(){
     connections()
@@ -373,15 +384,18 @@ export function dashboard(ctx:Context){
   }
   function render(){
     if(!s)return
+    button('copy-build').disabled=s.playing||!s.reference
+    set('copy-note',!s.reference?'请先在构型页添加舱船。':
+      s.playing?'暂停后可将当前构型复制到建造。':'新建独立方案，保留连接、几何与设备设置。轨道、库存和任务记录留在检查点中。')
     lastRender=performance.now()
     set('title',s.config.name===missions[s.mission.index].name?'运行仪表':s.config.name)
     set('elapsed','T+'+span(s.elapsed));set('utc',utc(s.utc).slice(0,19).replace('T',' ')+' UTC')
     set('play-label',s.playing?'暂停':'运行')
     el('bar').dataset.running=String(s.playing)
     el('bar').dataset.warning=String(!!s.alarms.length||s.mission.result==='失败')
-    button('play').title=s.playing?'暂停运行':'开始或继续运行'
+    i18n.attr(button('play'), 'title', s.playing?'暂停运行':'开始或继续运行')
     set('status',s.playing?(s.guidance?.phase??(s.alarms.length?s.alarms[0]:'运行中')):s.pausedBy||'已暂停')
-    el('status').title=el('status').textContent??''
+    i18n.attr(el('status'), 'title', i18n.source(el('status'))??'')
     menu('rate').value=String(s.rate)
     button('step').disabled=s.playing||!s.reference;button('play').disabled=!s.reference
     if(el('panel').hidden)return
@@ -416,13 +430,15 @@ export function dashboard(ctx:Context){
   on('show',()=>expand(!!el('panel').hidden))
   on('hide',()=>{expand(false);button('show').focus()})
   on('play',()=>send({type:s.playing?'pause':'play'}));on('step',()=>send({type:'step'}))
-  on('reset',()=>{if(confirm('从起点重新运行？初始舱船的故障计划和已保存的检查点都会保留。'))send({type:'reset'})})
+  on('reset',()=>{if(confirm(i18n.t('从起点重新运行？初始舱船的故障计划和已保存的检查点都会保留。')))send({type:'reset'})})
   on('back',ctx.exit);on('new',()=>ctx.newRun());on('recover',()=>ctx.newRun(true))
   on('room',()=>ctx.enter(id()));on('arm',ctx.arm);on('open-arm',ctx.arm)
   on('ground',ctx.showMap);on('open-map',ctx.showMap)
+  on('lab',ctx.experiment);on('lab-orbit',ctx.experiment)
+  on('copy-build',ctx.copyToBuild)
   on('save',()=>ctx.save(value('save-name')));on('checkpoint',()=>ctx.save(s.config.name+' · '+span(s.elapsed)))
-  on('json',()=>download(s.config.name,ctx.exportRun()));on('csv',()=>download(s.config.name+'-遥测',csv(rows),'csv'))
-  on('sources',()=>download(s.config.name+'-参数',sourceTable(s)))
+  on('json',()=>download(s.config.name,ctx.exportRun()));on('csv',()=>download(s.config.name+i18n.t('-遥测'),csv(rows),'csv'))
+  on('sources',()=>download(s.config.name+i18n.t('-参数'),sourceTable(s)))
   on('orient',()=>send({type:'mode',id:body().id,mode:value('mode') as AttitudeMode}))
   on('slew',()=>send({type:'attitude',id:body().id,rate:vectorFields('turn')}))
   on('forecast',()=>send({type:'predict',id:body().id,dv:vectorFields('dv')}))
@@ -444,6 +460,19 @@ export function dashboard(ctx:Context){
   on('master',()=>send({type:'device',id:id(),key:'power',value:!s.stores[id()].settings.power}))
   on('wings',()=>send({type:'wing',id:id(),deployed:selected().deployed===false}))
   on('add',()=>send({type:'insert',model:value('add-type') as ModelId,at:vectorFields('at')}))
+  let suggestedCheckpoint=''
+  function checkpointName(){
+    const input=field('save-name')
+    const next=i18n.t(s.config.name)+' · '+i18n.t('检查点')
+    if(!suggestedCheckpoint||input.value===suggestedCheckpoint)input.value=next
+    suggestedCheckpoint=next
+  }
+  i18n.onLanguageChange(()=>{
+    if(!s||el('bar').hidden)return
+    checkpointName()
+    inspectors?.refreshLanguage()
+    render()
+  })
   let initialAxis=0
   return {module,notice,select(key:string){module.value=key;selectedModule()},
     active(flag:boolean){
@@ -458,7 +487,8 @@ export function dashboard(ctx:Context){
         resetPlots()
         const initial=initialState(s.config.initial,s.config.epoch)
         initialAxis=elements(vector(initial.position),vector(initial.velocity)).a
-        field('save-name').value=s.config.name+' · 检查点'
+        suggestedCheckpoint=''
+        checkpointName()
         set('local','自动检查点将保存在此浏览器。');field('twist').value=String(s.guidance?.twist??0)
         page=s.reference?'总览':'构型'
       }

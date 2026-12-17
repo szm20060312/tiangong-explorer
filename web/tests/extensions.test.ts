@@ -8,6 +8,7 @@ import {pose,preset} from '../src/layout.ts'
 import {portsInSpace,position,forward,candidates,nearestSnap,selectedGroup,moved,safeMove} from '../src/construction.ts'
 import {Interference,obstacles} from '../src/clearance.ts'
 import {readAsset,part} from '../scripts/asset-geometry.ts'
+import {extensionDetail,prepareExtensionParts,surfaces} from '../src/quality.ts'
 import {assemblyStats} from '../src/physics/properties.ts'
 import {wingMatrix,wingName} from '../src/physics/wings.ts'
 
@@ -94,5 +95,24 @@ test('每种新型号的高清与轻量翼片分组可用，跟踪绕铰链旋�
     const hinge=new Vector3(0,catalog[id].hinge,0)
     assert.ok(hinge.clone().applyMatrix4(m).distanceTo(hinge)<1e-6)
     if(catalog[id].roomLength)assert.ok((await readAsset('interior/'+id+'.glb')).children.length)
+  }
+})
+
+test('五种扩展型号切到高清时保留独有的翼片细线、覆层及其原始材质',async()=>{
+  for(const id of extraIds){
+    const template=await readAsset('extensions/'+id+'-lite.glb')
+    const high=await readAsset('extensions/'+id+'.glb')
+    prepareExtensionParts(template)
+    const meshes=surfaces(template)
+    const clone=surfaces(template.clone())
+    const detail=extensionDetail(meshes,high)
+    assert.equal(detail.length,surfaces(high).length,id)
+    for(const [i,mesh] of clone.entries()){
+      const original=surfaces(high).find(m=>m.name===mesh.name)!
+      assert.equal(mesh.parent!.name,original.parent!.name)
+      assert.equal(detail[i],original.geometry)
+      assert.equal(mesh.material.name,original.material.name)
+      assert.ok(mesh.material.color.equals(original.material.color))
+    }
   }
 })

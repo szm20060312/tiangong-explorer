@@ -15,7 +15,9 @@ import {asSample,kepler} from '../physics/trajectory.ts'
 import {wingName,wingMatrix} from '../physics/wings.ts'
 import {faulty} from '../physics/resources.ts'
 import {setup} from './setup.ts'
+import * as i18n from '../i18n/ui.ts'
 import {dashboard} from './dashboard.ts'
+import {experiment} from './experiment.ts'
 import {fmt,set} from './controls.ts'
 
 type Options={
@@ -23,6 +25,7 @@ type Options={
   loadCraft:(id:CraftId)=>Promise<void>;invalidate:()=>void;navigation:ReturnType<typeof exteriorCamera>
   interior:ReturnType<typeof interiorViewer>;getArm:()=>Promise<ReturnType<typeof armControls>>
   loadEnvironment:()=>Promise<ReturnType<typeof environment>>;plans:()=>Promise<SaveFile[]>
+  copyToBuild:(layout:LayoutV2,name:string)=>void
   activate:()=>void;exit:()=>void
 }
 type StateReply=Extract<WorkerReply,{type:'state'}>
@@ -39,6 +42,7 @@ export function simulation(options:Options){
   let active=false,busy=false,lag=0,now=0,blend=0,interval=0,epoch=0,wasSky=false
   let signature='',fileId='',lastSave=0,broken=false
   const transmit=(req:WorkerRequest)=>worker?.postMessage(req)
+  let lab:ReturnType<typeof experiment>|undefined
   const exportRun=(name=s.config.name,id?:string)=>checkpoint(s,rows,commands,name,id)
   async function save(name?:string){
     if(!active||!s)return
@@ -49,7 +53,7 @@ export function simulation(options:Options){
     try{
       await files.save(record)
       if(active){
-        set('local','最近保存于 '+new Date(record.updatedAt).toLocaleTimeString('zh-CN'))
+        set('local','最近保存于 '+new Date(record.updatedAt).toLocaleTimeString(i18n.languageTag()))
         if(!automatic)ui.notice('检查点已保存 · '+name)
       }
     }catch{
@@ -91,6 +95,17 @@ export function simulation(options:Options){
     }catch(e){ui.notice((e as Error).message)}
   }
   const ui=dashboard({control,exit:options.exit,save:name=>void save(name),select,arm:()=>void openArm(),
+    copyToBuild(){
+      if(s.playing||busy)throw Error('请暂停运行，等待当前步完成')
+      if(!s.layout.instances.length)throw Error('请先添加舱船')
+      options.copyToBuild(structuredClone(s.layout),i18n.t('模拟副本')+' · '+s.config.name.slice(0,65)+' · T+'+s.elapsed.toFixed(1)+' s')
+    },
+    experiment(){
+      if(broken)throw Error('请先恢复检查点')
+      if(s.playing)control({type:'pause'})
+      lab??=experiment(transmit,frames)
+      lab.open(s)
+    },
     newRun(restore){control({type:'pause'});void choose(undefined,restore)},
     showMap(){sky?.open();void sky?.activate()},
     enter(id){
@@ -146,6 +161,7 @@ export function simulation(options:Options){
   }
   function receive(reply:WorkerReply){
     if(!active)return
+    if(reply.type==='comparison'){lab?.receive(reply);return}
     if(reply.type==='error'){
       busy=false;ui.notice(reply.message)
       if(s.playing)control({type:'pause'})
@@ -212,6 +228,7 @@ export function simulation(options:Options){
       worker.onmessage=({data}:MessageEvent<WorkerReply>)=>receive(data)
       worker.onerror=e=>{
         broken=true;busy=false;s.playing=false;s.pausedBy='计算中断，请恢复检查点'
+        lab?.fail()
         ui.show(s,rows,false);ui.notice(e.message||s.pausedBy)
       }
       ui.active(true);receive(reply)
@@ -228,6 +245,7 @@ export function simulation(options:Options){
     if(!active)return
     void save();epoch++;active=false
     worker?.terminate();worker=undefined
+    lab?.close()
     arm?.close();sky?.close();sky?.setFeed()
     if(!wasSky)sky?.disable()
     ui.active(false);view.clear();main.classList.remove('simulating')

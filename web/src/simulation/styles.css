@@ -224,6 +224,11 @@ main.simulating:is(.inside,.operating-arm) :is(footer,#sim-panel),main.simulatin
 #sim-preview strong {color:#d8efff;font-weight:600}
 #sim-summary {color:var(--sim-dim);line-height:1.6;max-height:5rem;overflow:auto;overflow-wrap:anywhere}
 #sim-gp-box {display:grid;gap:.5rem}
+#sim-initial dl {display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin:12px 0 16px}
+#sim-initial dt {color:var(--sim-dim);font-size:.78rem}
+#sim-initial dd {color:var(--sim-ink);margin:2px 0 0;font-size:.86rem;font-weight:600}
+#sim-setup #sim-initial-note {color:var(--sim-attention);font-size:.8rem}
+#sim-panel #sim-copy-build {margin-bottom:0}
 #sim-setup #sim-gp-box input[type=file] {padding:.35rem;font-size:.8rem}
 #sim-orbit-file::file-selector-button {
   min-height:2rem;
@@ -326,6 +331,7 @@ main.simulating:has(#sim-panel:not([hidden])):not(.inside,.operating-arm) #camer
 #sim-panel :is(ul,ol) {list-style:none;margin:.3rem 0 .65rem;padding:0}
 #sim-panel #sim-mission {margin:0}
 #sim-panel #sim-result {color:var(--sim-blue);font-size:.81rem;font-weight:600}
+#sim-run-name {display:none}
 #sim-panel #sim-result[data-state=完成],#sim-panel #sim-conclusion,#sim-panel #sim-phase[data-ready=true] {color:var(--sim-good)}
 #sim-goals:has(#sim-result[data-state=失败]) :is(#sim-result,#sim-conclusion) {color:var(--sim-attention)}
 #sim-panel #sim-steps {display:grid;gap:.3rem;counter-reset:task}
@@ -346,7 +352,14 @@ main.simulating:has(#sim-panel:not([hidden])):not(.inside,.operating-arm) #camer
 #sim-panel #sim-steps li[data-stage=当前]::before {border-color:var(--sim-blue);color:var(--sim-blue)}
 #sim-panel #sim-steps li[data-stage=已完成] {color:var(--sim-good)}
 #sim-panel #sim-next {flex-direction:row-reverse;margin:-.25rem 0 -.25rem -.58rem}
-#sim-panel #sim-goals details {border-bottom:1px solid var(--sim-line);margin-top:0}
+#sim-panel .sim-goal-tools {
+  display:flex; align-items:flex-start; flex-wrap:wrap; gap:.5rem;
+  border-bottom:1px solid var(--sim-line); padding:.3rem 0 .6rem
+}
+#sim-panel #sim-goals details {flex:1 0 auto;margin-top:0;max-width:100%}
+#sim-panel #sim-goals details[open] {flex-basis:100%}
+#sim-panel .sim-goal-tools summary {width:fit-content;gap:.8rem}
+#sim-panel #sim-lab {width:auto;flex:0 0 auto;margin:0;padding:0 .65rem;font-size:.84rem}
 #sim-panel #sim-quick {
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:.72rem .48rem;
@@ -464,6 +477,11 @@ main.simulating footer {min-width:0;container:clock / inline-size;grid-template-
   main #sim-panel:not([hidden]) {inset:auto 0 0;width:100%;height:57%;border:0;border-top:1px solid var(--sim-line);border-radius:0}
   #sim-panel .sim-heading {padding:.46rem .76rem .38rem}
   #sim-panel .sim-heading .sim-titlebar {display:none}
+  #sim-panel #sim-run-name:not([hidden]) {
+    display:block;min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font-size:.8rem;color:var(--sim-dim)
+  }
+  #sim-panel .sim-mission-heading :is(h3,#sim-result) {flex-shrink:0;margin:0}
   #sim-panel .sim-select {margin:0 0 .32rem}
   #sim-panel .sim-select select,#sim-panel .sim-select button{min-height:40px}
   #sim-sections {grid-template-columns:repeat(8,minmax(0,1fr));gap:0}
@@ -617,8 +635,10 @@ main.simulating footer {min-width:0;container:clock / inline-size;grid-template-
   #sim-bar #sim-elapsed {font-size:.84rem}
 }
 @container setup (max-width:46em) {
-  #sim-setup-body {grid-template-columns:minmax(0,1fr);gap:1.2rem;padding:1rem}
-  #sim-setup-body > div {border-left:0;border-top:1px solid var(--sim-line);padding:1rem 0 0}
+  #sim-setup-body {grid-template-columns:minmax(0,1fr);gap:.9rem;padding:1rem}
+  #sim-setup-body > div {border-left:0;border-top:1px solid var(--sim-line);padding:.8rem 0 0}
+  #sim-setup #sim-preview {min-height:5.3rem;padding-block:.38rem;margin:.65rem 0}
+  #sim-setup #sim-plan {max-width:35%}
   #sim-setup #sim-to-files {display:inline-flex}
 }
 @container setup (max-width:23em) {

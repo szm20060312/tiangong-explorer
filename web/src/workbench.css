@@ -202,6 +202,13 @@ main.building #build-save-status {
 main.building #build-save-status[data-warning=true]{position:static;line-height:1.55;color:#ffc489;padding-bottom:.5rem}
 main.building #build-save-status[data-pending=true]:not([data-warning=true]){color:#ffd28a}
 main.building #build-panel .build-quick-add {border-top:1px solid var(--build-line);padding-block:.8rem;margin:0}
+main.building #build-panel .build-quick-add:has(+ #build-attach:not([hidden])){padding-bottom:.25rem}
+main.building #build-panel #build-attach{border:0}
+main.building #build-panel #build-attach summary{color:var(--build-accent)}
+main.building #build-panel #build-attach .build-icon{color:inherit}
+main.building #build-panel #build-attach-preview{width:100%;color:var(--build-accent);border-color:var(--build-outline)}
+main.building #build-panel #build-attach-hint{margin-top:0}
+main.building #build-free-count{font-size:.78rem;color:var(--build-dim);font-variant-numeric:tabular-nums;font-weight:400}
 main.building #build-panel :is(#build-new,#build-add) {flex:0 0 6.7rem;padding-inline:.35rem}
 main.building #build-panel #build-edit {min-width:0;padding-top:.3rem;border-top:1px solid var(--build-line)}
 main.building #build-panel .build-current {

@@ -1,3 +1,4 @@
+import * as i18n from './i18n/ui.ts'
 import type { WebGLRenderer } from 'three'
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
@@ -6,33 +7,33 @@ export function setupBenchmark(renderer:WebGLRenderer, controls:OrbitControls) {
   if (!new URLSearchParams(location.search).has('benchmark')) return
   const footer=document.querySelector('footer')!
   const button=document.createElement('button')
-  button.textContent='测量本机帧时（3 × 30 秒）'
+  i18n.text(button, '测量本机帧时（3 × 30 秒）')
   const result=document.createElement('output')
   result.setAttribute('aria-live','polite')
   const download=document.createElement('a')
-  download.textContent='下载测试记录'
+  i18n.text(download, '下载测试记录')
   download.download='tiangong-performance.json'
   download.hidden=true
   const hardware=document.createElement('input')
-  hardware.placeholder='设备型号'
-  hardware.setAttribute('aria-label','设备型号')
+  i18n.attr(hardware, 'placeholder', '设备型号')
+  i18n.attr(hardware, 'aria-label', '设备型号')
   const conditions=document.createElement('details')
   const summary=document.createElement('summary')
-  summary.textContent='测试条件'
+  i18n.text(summary, '测试条件')
   conditions.append(summary)
   const fields=Object.entries({
     refreshHz:'刷新率（Hz）',power:'电源模式',network:'网络与限速',cache:'缓存状态',revision:'版本号'
   }).map(([key,title])=>{
     const field=document.createElement('input')
-    field.placeholder=title
-    field.setAttribute('aria-label',title)
+    i18n.attr(field, 'placeholder', title)
+    i18n.attr(field, 'aria-label', title)
     field.name=key
     if(key==='revision')field.value=new URL(import.meta.url).pathname.split('/').pop()??''
     conditions.append(field)
     return field
   })
   const resourceButton=document.createElement('button')
-  resourceButton.textContent='记录资源计数'
+  i18n.text(resourceButton, '记录资源计数')
   const resourceOutput=document.createElement('output')
   resourceOutput.id='resource-count'
   resourceButton.onclick=()=>{
@@ -62,7 +63,7 @@ export function setupBenchmark(renderer:WebGLRenderer, controls:OrbitControls) {
     document.addEventListener('visibilitychange',visibility)
     try {
       for(let round=1;round<=3;round++) {
-        result.value='第 '+round+' / 3 轮，保持页面在前台'
+        i18n.text(result, '第 '+round+' / 3 轮，保持页面在前台')
         const times:number[]=[]
         const start=performance.now()
         let last=start
@@ -95,8 +96,8 @@ export function setupBenchmark(renderer:WebGLRenderer, controls:OrbitControls) {
         detailReadyMs:performance.getEntriesByName('station-detail-ready')[0]?.startTime??null,runs}
       download.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}))
       download.hidden=false
-      result.value='P95 帧时 '+runs.map(r=>r.p95Ms.toFixed(1)).join(' / ')+' ms'
-    } catch(error) { result.value=String(error) }
+      i18n.text(result, 'P95 帧时 '+runs.map(r=>r.p95Ms.toFixed(1)).join(' / ')+' ms')
+    } catch(error) { i18n.text(result, String(error)) }
     finally {
       document.removeEventListener('visibilitychange',visibility)
       controls.autoRotate=oldAuto; controls.autoRotateSpeed=oldSpeed

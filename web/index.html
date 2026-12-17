@@ -7,113 +7,11 @@
   <meta name="theme-color" content="#0b1422">
   <meta name="description" content="探索中国空间站的三维构型和舱内空间，回放建设历程，自由拼装舱船，体验轨道、姿态、能源与驻留任务模拟。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23101e30'/%3E%3Cpath stroke='%238ae7df' stroke-width='6' d='M8 15H40M24 15V38'/%3E%3Cpath stroke='%2365a5ed' stroke-width='4' d='M9 5V25M39 5V25'/%3E%3C/svg%3E">
-  <style>
-    :root { color-scheme:dark; --surface:#182433; --stroke:#435970; --muted:#acc0d2; --active:#c9edff; }
-    * { box-sizing:border-box; }
-    body { margin: 0; color: #edf3fa; background: #101721; font: 1rem/1.5 system-ui, sans-serif; }
-    main { height: 100dvh; display: grid; grid-template-rows:auto minmax(0,1fr) auto; }
-header { border-bottom:1px solid #26394a; }
-    h1 { margin:0; white-space:nowrap; }
-    #camera-tools:not([hidden]) { display:flex;align-items:center;font-size:.88rem; }
-    #camera-tools button {padding:0}
-    #camera-info {color:var(--muted);font-size:.82rem;pointer-events:none}
-    #viewport { position:relative; min-height:0; min-width:0; }
-    #camera-pad:not([hidden]) { position:absolute; inset:auto clamp(.45rem,2vw,1.25rem) .6rem; display:flex; justify-content:space-between; pointer-events:none; }
-    #camera-pad div { display:grid; gap:4px; }
-    #camera-pad div:first-child { grid-template-columns:repeat(3,1fr); }
-    #camera-pad button { pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none; width:clamp(44px,6vw,60px); min-height:46px; padding:0; font-size:.85rem; line-height:1.2; background:#172535f2; border-color:#59738c; }
-    #camera-pad kbd { display:block; font:600 .75rem/1.4 system-ui; color:#9fd9fc; }
-    #camera-pad button.held { background:var(--active); color:#091b2a; }
-    #camera-pad .held kbd { color:inherit; }
-    [data-camera-key=KeyW] { grid-column:2; }
-    [data-camera-key=KeyA] { grid-column:1; }
-    canvas { display: block; width: 100%; height: 100%; min-height: 0; touch-action: none; }
-    footer { padding: .65rem clamp(.7rem,3vw,2rem) max(.65rem, env(safe-area-inset-bottom)); display:grid; gap:.5rem; background:#131e2a; border-top:1px solid var(--stroke); }
-    .toolbar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
-    select,button { font:inherit; color:#eef7ff; background:var(--surface); border:1px solid var(--stroke); border-radius:6px; }
-    select { min-height:44px; padding-inline:.45rem; }
-    #selection-status { color: #b9ddff; }
-    #quality-tools {display:flex;align-items:center;gap:.5rem;margin-left:auto;font-size:.86rem;color:var(--muted)}
-    #quality-status:empty {display:none}
-    #quality {font-size:.9rem}
-    @media(max-width:650px) {
-      #quality-tools {flex-wrap:wrap;gap:.35rem}
-      #quality-tools:has(#quality-status:not(:empty)) {width:100%}
-    }
-    #benchmark {font-size:.86rem;font-variant-numeric:tabular-nums}
-    #benchmark input {color:inherit;background:#101721;border:1px solid var(--stroke);border-radius:5px;padding:.55rem;width:10rem;max-width:100%}
-    #benchmark input::placeholder {color:var(--muted)}
-    #benchmark summary {color:var(--active);cursor:pointer;padding:.5rem 0}
-    #benchmark details[open] {display:flex;gap:.4rem;flex-wrap:wrap}
-    button { min-height:44px; padding-inline:.75rem; cursor:pointer; }
-    button:hover:not(:disabled),select:hover:not(:disabled) { border-color:#72bcff; }
-    button:disabled,select:disabled { opacity:.5; cursor:default; }
-    button[aria-pressed="true"],button[aria-expanded="true"] { color:#081a24; background:var(--active); border-color:var(--active); }
-    :focus-visible { outline:3px solid #8dd9ff; outline-offset:2px; }
-    a { color: #a5d7ff; text-underline-offset:.18em; }
-    #status { color:var(--muted); font-size:.92rem; }
-    #assembly { position:absolute; top:4.25rem; right:.75rem; width:min(22rem,calc(100vw - 1.5rem)); padding:.9rem; border:1px solid var(--stroke); border-radius:.6rem; background:#15202ef7; max-height:52dvh; overflow:auto; z-index:2; }
-    #assembly .toolbar + .toolbar { margin-top: .6rem; }
-    #assembly select { max-width: 100%; }
-    #operation { display:block; margin-top:.6rem; }
-    [data-move] { touch-action:none; }
-    .playing :is(#assembly,#tools,#enter,#status),
-    .playing [aria-label="来访飞船"]:not(:has([aria-busy="true"])),
-    .playing [data-craft]:not([aria-busy="true"]),
-    .playing footer > .toolbar:not(:first-child) { display:none; }
-    .playing [aria-label="来访飞船"]:has([aria-busy="true"])::before { content:"点船名取消载入"; color:var(--muted); }
-    #playback:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.5rem 1.5rem; }
-    #motion-route,#motion-note { color:var(--muted); font-size:.85rem; font-variant-numeric:tabular-nums; }
-    #motion-route { display:none; }
-    .playing #motion-route { display:block; }
-    #motion-title { font-size:1.08rem; font-weight:600; }
-    #motion-info { display:flex; flex-wrap:wrap; gap:0 1rem; align-items:baseline; }
-    #motion-progress { display:block; width:100%; margin-top:.36rem; height:5px; border:0; border-radius:4px; overflow:hidden; background:#34495c; accent-color:#80d6ff; }
-    #motion-progress::-webkit-progress-bar { background:#34495c; }
-    #motion-progress::-webkit-progress-value { background:#80d6ff; }
-    #motion-actions { display:grid; grid-template-columns:auto auto auto auto; gap:.4rem; }
-    #motion-auto { min-width:8em; }
-    #motion-skip { color:#092233; background:var(--active); border-color:var(--active); font-weight:600; }
-    #motion-summary { position:relative; font-size:.9rem; color:var(--active); }
-    #motion-summary summary { cursor:pointer; padding:.5rem; }
-    #motion-summary ol { position:fixed; bottom:24%; left:5%; max-width:90%; max-height:50dvh; overflow:auto; padding:1rem 1rem 1rem 2.6rem; color:#edf3fa; background:#182433; border:1px solid var(--stroke); border-radius:6px; }
-    @media(max-width:850px) {
-      #playback:not([hidden]) { grid-template-columns:1fr; }
-      #motion-actions { grid-template-columns: .7fr 1.55fr 1fr 1.14fr; gap:.32rem; }
-      #motion-actions button { min-width:0; padding:0; font-size:clamp(.78rem,3.45vw,.96rem); }
-    }
-    @media(max-width:560px) {
-      .playing footer > .toolbar:first-child { display:grid; grid-template-columns:auto auto auto minmax(0,1fr); }
-      .playing [data-preset] { padding-inline:.4rem; min-width:44px; }
-      .playing label:has(#history-layout) { font-size:0; }
-      .playing #history-layout { width:100%; font-size:.8rem; }
-      .playing [aria-label="来访飞船"] { grid-column:1/-1; order:1; }
-      #motion-route { grid-column:1/-1; }
-      #motion-title { font-size:1rem; }
-      #motion-note { width:100%; }
-    }
-    @media(max-height:500px) and (min-width:561px) {
-      header { padding-block:.12rem; }
-      header h1 { font-size:1rem; }
-      footer { max-height:40dvh; overflow:auto; }
-      .playing footer { max-height:none; }
-      .playing footer { padding:.3rem .5rem; font-size:.83rem; gap:.25rem; }
-      #playback:not([hidden]) { grid-template-columns:1fr auto; gap:.3rem; }
-      #motion-actions button { font-size:.8rem; padding:0 .25rem; }
-      #motion-title { font-size:.92rem; }
-    }
-    @media(max-width:650px) {
-      .toolbar {gap:.4rem}
-      footer {font-size:.88rem}
-      main:has(#assembly:not([hidden])) #room-panel {visibility:hidden}
-    }
-@media(max-width:700px) {
-      main:not(.playing):not([data-mode=home]) footer {max-height:43dvh;overflow:auto}
-    }
-  </style>
+  <link rel="stylesheet" href="/src/shell/base.css">
 </head>
 <body>
-<main data-mode="home">
+  <a id="skip-to-view" href="#view">跳到三维画面</a>
+<main data-mode="home" class="starting">
     <header id="app-header">
       <h1 class="wordmark">
         <svg width="50" height="44" viewBox="0 0 54 46" fill="none" aria-hidden="true">
@@ -124,22 +22,24 @@ header { border-bottom:1px solid #26394a; }
             <circle cx="43.4" cy="21.6" r="3.2" fill="#7ad3ff"/>
           </g>
         </svg>
-        <span>中国空间站<small lang="en">TIANGONG</small></span>
+        <span><span class="station-name">中国空间站</span><small lang="en">TIANGONG</small></span>
       </h1>
       <div id="mode-tabs" role="group" aria-label="探索方式">
-        <button id="panorama-mode" aria-pressed="true" disabled><i data-ico="orbit"></i>全景探索</button>
+        <button id="panorama-mode" aria-pressed="true" disabled><i data-ico="orbit"></i>模型观察</button>
         <button id="history-mode" aria-pressed="false" disabled><i data-ico="history"></i>历史回放</button>
         <button id="build-mode" aria-pressed="false" disabled><i data-ico="build"></i>自由建造</button>
-        <button id="sim-mode-open" aria-pressed="false" aria-haspopup="dialog" disabled><i data-ico="activity"></i>运行模拟</button>
+        <button id="sim-mode-open" aria-pressed="false" aria-haspopup="dialog" disabled><i data-ico="activity"></i>科学模拟</button>
       </div>
       <div class="header-actions">
         <button id="orbit-open" disabled aria-label="太空环境" aria-expanded="false" aria-controls="orbit-panel"><i data-ico="globe"></i><span>太空环境</span><i data-ico="down"></i></button>
-        <button id="help-open" title="操作指南与资料" aria-label="操作指南与资料" aria-haspopup="dialog"><i data-ico="help"></i></button>
+        <button id="help-open" title="知识库与操作指南 (?)" aria-label="知识库与操作指南" aria-haspopup="dialog"><i data-ico="book"></i><span>知识库</span></button>
+        <button id="language-switch" data-language-switch lang="en" title="Switch to English" aria-label="Switch to English" disabled>EN</button>
+        <span id="language-error" role="alert"></span>
         <button id="full-view" aria-label="进入全屏" title="进入全屏"><i data-ico="fullscreen"></i></button>
       </div>
     </header>
     <div id="viewport">
-      <canvas id="view" tabindex="0" aria-label="中国空间站。点选舱段，拖动环绕，滚轮或双指缩放。舱外用 W S 前后移动，A D 左右移动，Q E 下降上升。"></canvas>
+      <canvas id="view" tabindex="0" aria-label="中国空间站。点选舱段，拖动环绕，滚轮或双指缩放。模型观察时用方向键环绕，F 聚焦，Home 回整站。舱外用 W S 前后移动，A D 左右移动，Q E 下降上升。"></canvas>
       <div id="module-names"></div>
       <div class="overview-caption">
         <div class="overview-state">
@@ -155,7 +55,15 @@ header { border-bottom:1px solid #26394a; }
             </select>
           </label>
         </div>
-        <button id="enter" disabled><i data-ico="enter"></i>进入天和<i data-ico="right"></i></button>
+        <div id="startup-controls">
+          <progress id="startup-progress" aria-label="加载三舱模型"></progress>
+          <button id="start-lite" hidden>先用流畅模型</button>
+        </div>
+        <div id="subject-summary" hidden></div>
+        <div class="observation-actions">
+          <button id="enter" disabled><i data-ico="enter"></i>进入天和<i data-ico="right"></i></button>
+          <button id="data-open" disabled aria-controls="observation-data" aria-expanded="false"><i data-ico="ruler"></i><span>构型数据</span></button>
+        </div>
       </div>
       <div id="camera-tools" role="group" aria-label="舱外视角" hidden>
         <div class="camera-block">
@@ -195,9 +103,9 @@ header { border-bottom:1px solid #26394a; }
         </div>
         <div class="dock-group craft-group" role="group" aria-label="来访飞船">
           <span class="dock-label">来访飞船</span>
-          <button data-craft="Shenzhou14" aria-pressed="false" title="径向端口 · 对接或撤离" disabled><i data-ico="crew"></i>神舟十四号</button>
-          <button data-craft="Tianzhou5" aria-pressed="false" title="后向端口 · 对接或撤离" disabled><i data-ico="cargo"></i>天舟五号</button>
-          <button data-craft="Shenzhou15" aria-pressed="false" title="前向端口 · 对接或撤离" disabled><i data-ico="crew"></i>神舟十五号</button>
+          <button data-craft="Shenzhou14" aria-pressed="false" title="径向端口 · 对接或撤离" disabled><i data-ico="crew"></i><span>神舟十四号<small aria-hidden="true"></small></span></button>
+          <button data-craft="Tianzhou5" aria-pressed="false" title="后向端口 · 对接或撤离" disabled><i data-ico="cargo"></i><span>天舟五号<small aria-hidden="true"></small></span></button>
+          <button data-craft="Shenzhou15" aria-pressed="false" title="前向端口 · 对接或撤离" disabled><i data-ico="crew"></i><span>神舟十五号<small aria-hidden="true"></small></span></button>
         </div>
         <div class="dock-group preview-actions">
           <button id="tools" aria-label="装配工具" title="装配工具" aria-controls="assembly" aria-expanded="false" disabled><i data-ico="tools"></i><span>装配工具</span></button>
@@ -226,7 +134,7 @@ header { border-bottom:1px solid #26394a; }
         <div class="scene-tips"><span><i data-ico="mouse"></i>拖动旋转</span><span><i data-ico="wheel"></i>滚轮缩放</span></div>
         <div id="quality-tools">
           <label for="quality"><i data-ico="quality"></i>画质</label>
-          <select id="quality" disabled><option value="auto">自动</option><option value="lite">流畅</option><option value="high">高清</option></select>
+          <select id="quality" disabled><option value="high" selected>高清</option><option value="auto">自动</option><option value="lite">流畅</option></select>
           <output id="quality-status" aria-live="polite"></output>
           <button id="quality-retry" hidden>重试高清</button>
         </div>
@@ -246,16 +154,9 @@ header { border-bottom:1px solid #26394a; }
       <output id="operation" aria-live="polite">选择舱段后可调整连接和位置</output>
     </section>
     <dialog id="help-panel" aria-labelledby="guide-title">
-      <div class="panel-title"><h2 id="guide-title">操作指南</h2><button id="help-close" aria-label="关闭操作指南" autofocus><i data-ico="close"></i></button></div>
-      <dl>
-        <dt>观察空间站</dt><dd>拖动画面旋转，滚动滚轮或双指捏合缩放。点舱体、太阳翼或标注选择舱段，再点聚焦图标跟随。</dd>
-        <dt>移动镜头</dt><dd><kbd>W</kbd> <kbd>S</kbd> 前后，<kbd>A</kbd> <kbd>D</kbd> 左右，<kbd>Q</kbd> <kbd>E</kbd> 升降。触屏上点移动图标展开方向键。</dd>
-        <dt>进入舱内</dt><dd>从全景进入天和，靠近舱门并打开两侧门后即可穿舱。舱内面板可切换惯性漂浮和设备操作。</dd>
-        <dt>历史回放</dt><dd>选择年份、任务或拖动时间线，查看各阶段在站舱船。可把构型复制到自由建造。</dd>
-        <dt>自由建造</dt><dd>添加或选择舱段，选择一对接口，确认预览后保存。方案自动存到此浏览器，可导出文件备份。</dd>
-        <dt>运行模拟</dt><dd>从构型副本开始，控制时间、查看轨道与资源，或选择任务练习。含估算参数，仅供研究与科普。</dd>
-      </dl>
-      <nav aria-label="资料"><a target="_blank" rel="noopener" href="./tiangong/history.html">历史资料<i data-ico="external"></i></a><a target="_blank" rel="noopener" href="./tiangong/README.txt">模型署名<i data-ico="external"></i></a><a target="_blank" rel="noopener" href="./orbit/README.txt">环境数据<i data-ico="external"></i></a></nav>
+      <div class="panel-title"><h2 id="guide-title"><i data-ico="book"></i>项目知识库</h2><button id="guide-language" data-language-switch lang="en" aria-label="Switch to English">EN</button><button id="help-close" aria-label="关闭操作指南" autofocus><i data-ico="close"></i></button></div>
+      <div id="guide-body"><p role="status">正在打开知识库…</p></div>
+      <nav aria-label="资料"><a target="_blank" rel="noopener" data-history-link href="./tiangong/history.html">历史资料<i data-ico="external"></i></a><a target="_blank" rel="noopener" href="./tiangong/README.txt">模型署名<i data-ico="external"></i></a><a target="_blank" rel="noopener" href="./orbit/README.txt">环境数据<i data-ico="external"></i></a></nav>
     </dialog>
     <section id="room-panel" hidden aria-label="舱内探索">
       <div class="room-head">
