@@ -4,12 +4,12 @@ import {pose, type Frames} from '../layout.ts'
 import {forward, planApproach, position, rollChoices} from '../construction.ts'
 import {
   addPart, instance, localId, parentId, peer, portFrame, portList, resolveLayout, verified,
-  type LayoutV2,
+  type LayoutV2, type ModuleInstance,
 } from '../workspace.ts'
 
 const preferredPort: Partial<Record<ModelId, string>> = {
   Wentian: 'wentianSide', Mengtian: 'mengtianSide', Shenzhou15: 'forward',
-  Shenzhou14: 'nadir', Tianzhou5: 'aft',
+  Shenzhou14: 'nadir', Tianzhou5: 'aft', Node: 'forward',
 }
 
 /** List actual unoccupied instance ports, including ports edited in this plan. */
@@ -20,7 +20,8 @@ export function attachmentOptions(layout: LayoutV2, model: ModelId, selected: st
     .map(p => ({
       key: p.key,
       name: item.name + ' · ' + p.name,
-      rank: item.model === 'Tianhe' && localId(p.key) === preferredPort[model] && !p.change ? 0 : item.id === selected ? 1 : 2,
+      rank: item.model === 'Node' && item.id === selected ? -1 :
+        item.model === 'Tianhe' && localId(p.key) === preferredPort[model] && !p.change ? 0 : item.id === selected ? 1 : 2,
     })))
   hosts.sort((a, b) => a.rank - b.rank)
   return {hosts, guests: portList(part)}
@@ -39,8 +40,8 @@ export function preferredRoll(layout: LayoutV2, host: string, guest: string) {
  * Only the aligned layout is ever eligible for a single undoable commit.
  */
 export function planAttachment(layout: LayoutV2, frames: Frames, model: ModelId,
-  host: string, guest: string) {
-  const free = addPart(layout, model, pose(new Matrix4()))
+  host: string, guest: string, copy?: ModuleInstance) {
+  const free = addPart(layout, model, pose(new Matrix4()), copy)
   const part = free.instances.at(-1)!
   if (!portList(part).some(p => p.key === guest)) throw Error('请重新选择新舱接口')
   if (!layout.instances.some(item => item.id === parentId(host))) throw Error('请选择已有舱船的空闲接口')

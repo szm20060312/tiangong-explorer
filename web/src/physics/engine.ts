@@ -1,5 +1,6 @@
 import {Matrix4,Quaternion,type Vector3} from 'three'
 import {pose,type Frames} from '../layout.ts'
+import {hasWings} from '../catalog.ts'
 import {addPart,instance,join,verified,portList,resolveLayout,parentId,checkClearance} from '../workspace.ts'
 import {interlock,type DeviceId} from '../cabin/devices.ts'
 import {ephemeris,sunlight,period} from '../orbit/earth.ts'
@@ -30,7 +31,7 @@ export function validateConfig(c:RunConfig,frames:Frames){
     for(const [key,n] of Object.entries(data))validateValue(key as ParameterKey,n!)
   }
   for(const item of c.incidents??[]){
-    instance(c.layout,item.id)
+    if(!hasWings(instance(c.layout,item.id).model)&&item.key==='wing')throw Error('此舱没有太阳翼')
     if(!Object.hasOwn(faultNames,item.key)||![item.start,item.duration].every(n=>Number.isFinite(n)&&n>=0))throw Error('故障计划无效')
   }
   return initialState(c.initial,c.epoch)
@@ -296,11 +297,14 @@ export class Simulation{
         log(s,c.port+(c.open?' 通道开启':' 通道关闭'));return
       }
       case 'wing':{
-        const p=locate(c.id);p.deployed=c.deployed
+        const p=locate(c.id)
+        if(!hasWings(p.model))throw Error('此舱没有太阳翼')
+        p.deployed=c.deployed
         verified(l,this.frames);log(s,p.name+(c.deployed?' · 太阳翼展开':' · 太阳翼收拢'));return
       }
       case 'device':{
         const id=c.id,name=locate(id).name,r=s.stores[id],k=c.key
+        if(k==='tracker'&&!hasWings(locate(id).model))throw Error('此舱没有太阳翼')
         if(!Object.hasOwn(r.settings,k)||typeof c.value!==typeof r.settings[k]||
           typeof c.value==='number'&&!(c.value>=0&&c.value<=1))throw Error('无效设备设置')
         const reason=interlock(r.settings,k as DeviceId,!!c.value,s.doors.some(p=>parentId(p)===id))
@@ -312,6 +316,7 @@ export class Simulation{
       }
       case 'fault':{
         const name=locate(c.id).name
+        if(c.key==='wing'&&!hasWings(locate(c.id).model))throw Error('此舱没有太阳翼')
         if(!Object.hasOwn(faultNames,c.key)||![c.delay,c.duration].every(n=>Number.isFinite(n)&&n>=0))throw Error('故障参数无效')
         const start=s.elapsed+c.delay
         s.faults.push({id:c.id,key:c.key,start,end:c.duration?start+c.duration:null})

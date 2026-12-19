@@ -120,11 +120,11 @@ test('检查点跨浏览器上下文恢复，损坏输入保持原任务，曲�
     expect(reopened.state.bodies).toEqual(file.state.bodies)
   }finally{await fresh.close()}
 })
-test('空白工程可加入五种新型号、切换两档画质和舱内外，门和仪表可操作',async({page})=>{
+test('空白工程可加入六种扩展型号、切换两档画质和舱内外，门和仪表可操作',async({page})=>{
   const warnings:string[]=[]
   page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('失败'))warnings.push(m.text())})
   await start(page,0,'blank')
-  for(const model of ['Xuntian','Mengzhou','Expansion','PowerLab','Logistics']){
+  for(const model of ['Xuntian','Mengzhou','Expansion','PowerLab','Logistics','Node']){
     await page.selectOption('#sim-add-type',model)
     const high=page.waitForResponse(r=>r.url().endsWith('/extensions/'+model+'.glb'))
     await page.selectOption('#quality','high')
@@ -140,7 +140,7 @@ test('空白工程可加入五种新型号、切换两档画质和舱内外，�
     }
     await page.selectOption('#quality','lite')
   }
-  await expect(page.locator('#sim-module option')).toHaveCount(5)
+  await expect(page.locator('#sim-module option')).toHaveCount(6)
   expect(warnings).toEqual([])
 })
 test('模拟时钟独立驱动地面轨迹、运行仪表和舱内门，切回首页不改原构型',async({page})=>{

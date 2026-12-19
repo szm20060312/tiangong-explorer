@@ -12,6 +12,10 @@ const airlock='https://www.cmse.gov.cn/xwzx/202207/t20220729_50472.html'
 const concept=(import.meta.env?.BASE_URL??'./')+'tiangong/extensions/README.txt'
 const mengzhou='https://www.cmse.gov.cn/hdjl/bszjhd/'
 export const observations:Record<ModuleId|ExtensionId,Observation[]>={
+  Node:[
+    {evidence:'推测设计',name:'六向通道',position:[0,0,-1.08],target:[0,0,-4.8],note:'概念节点舱。两端通道与四个侧口在舱中央交汇。',source:concept},
+    {evidence:'推测设计',name:'侧向舱门',position:[0,0,-3],target:[2.5,0,-3],note:'舱门外围的色带用来辨认通道方向。',source:concept}
+  ],
   Xuntian:[],
   Mengzhou:[
     {evidence:'推测设计',name:'返回舱座椅',position:[0,.03,-1.03],target:[0,.03,-3.25],note:'近地版返回舱教学剖面，座椅数量、约束与仪表为示意。',source:mengzhou},

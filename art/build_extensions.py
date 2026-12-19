@@ -1,6 +1,8 @@
 """Original concept models in metres. Exteriors use +Y forward; rooms use -Z forward."""
 import bpy
+import sys
 from collections import defaultdict
+from itertools import product
 from math import cos, sin, tau, pi
 from mathutils import Vector
 from pathlib import Path
@@ -100,9 +102,101 @@ def wings(c):
                 for k in range(m+1):
                     x=sign*(start+k*(reach-start)/m)
                     rod('metal',(x,yy-w*.25,.05),(x,yy+w*.25,.05),.014,n=6)
+def node_hull(c):
+    # The six faces share one chamfered pressure vessel. Each collar stops
+    # behind its docking plane, where the viewer installs a working socket.
+    mid=Y*(c['length']/2)
+    r=c['radius']-.065
+    a=1.24
+    def plate(points):
+        normal=(points[1]-points[0]).cross(points[2]-points[0])
+        if normal.dot(points[0])<0:points.reverse()
+        emit('ceramic',[mid+v for v in points],[tuple(range(len(points)))])
+    for u,v,w in [(X,Y,Z),(Y,Z,X),(Z,X,Y)]:
+        for i,j in product((-1,1),repeat=2):
+            b=i*u*r+j*v*a
+            d=i*u*a+j*v*r
+            plate([b-a*w,d-a*w,d+a*w,b+a*w])
+            edge=(b+d)/2+.014*(i*u+j*v)+mid
+            rod('metal',edge-a*w,edge+a*w,.036,n=10)
+            for k in (-1,1):
+                p=edge+w*(.82*k)
+                rod('foil',p-.12*w,p+.12*w,.048,n=10)
+    for i,j,k in product((-1,1),repeat=3):
+        plate([V((i*r,j*a,k*a)),V((i*a,j*r,k*a)),V((i*a,j*a,k*r))])
+    for p in c['ports']:
+        n=V(p['axis']);u=V(p['up']);v=n.cross(u)
+        center=mid+r*n
+        plate([center-mid+a*(x*u+y*v) for x,y in [(-1,-1),(1,-1),(1,1),(-1,1)]])
+        stripe='accent' if p['id'] not in ['dock','end'] else 'foil'
+        rod('rim',center,center+n*.055,1.235)
+        rod('tiles',center+n*.055,center+n*.34,1.15,.99)
+        rod(stripe,center+n*.325,center+n*.412,1.02)
+        rod('ceramic',center+n*.412,center+n*.624,1.01,.93)
+        rod('metal',center+n*.615,center+n*.67,.96)
+        # The two axial necks keep an adjacent node clear of the T's labs.
+        neck=(V(p['at'])-center).length-.23
+        if neck>.69:
+            rod('ceramic',center+n*.66,center+n*neck,.945)
+            rod('rim',center+n*(neck-.14),center+n*(neck-.078),.97)
+            for j in range(12):
+                t=tau*j/12
+                off=.95*(u*cos(t)+v*sin(t))
+                rod('metal',center+off+n*.66,center+off+n*(neck-.14),.024,n=8)
+        for j in range(12):
+            t=tau*j/12
+            along=u*cos(t)+v*sin(t)
+            b=center+1.165*along+n*.065
+            rod('metal',b,center+along*1.017+n*.336,.032,n=8)
+            if hd:
+                rod('foil',b,b+n*.052,.047,n=8)
+                rod('rim',center+along*1.005+n*.46,center+along*.932+n*.622,.019,n=8)
+        for j in range(4):
+            t=tau*(j+.5)/4
+            along=u*cos(t)+v*sin(t)
+            side=n.cross(along)
+            b=center+1.44*along+n*.014
+            box('metal',b,(.19,.36,.048),(along,side,n))
+            box('light',b+n*.03,(.084,.23,.022),(along,side,n))
+    fittings(c)
+
+def node_room(c):
+    global part
+    part='Interior'
+    # Match the viewer's four 2.88 x 1.78 m lateral bulkheads. Keep all
+    # six passages open; the doors and hand wheels are instance-specific.
+    half=c['roomLength']/2
+    reach=next(p['at'][0] for p in c['ports'] if p['id']=='right')
+    mid=-half*Z
+    for n in (X,-X,Y,-Y):
+        u=Z.cross(n)
+        color='accent' if n.x else 'foil'
+        for k in [-1,1]:
+            depth=half-.89
+            p=mid+Z*k*(.89+depth/2)
+            box('ceramic',p+n*1.47,(.06,2.96,depth),(n,u,Z))
+            for t in [-1,1]:
+                if t==1:
+                    edge=p+n*1.23+u*1.23
+                    rod('accent',edge-Z*.98,edge+Z*.98,.032,n=12)
+                    for offset in (-.87,.87):
+                        rod('metal',edge+Z*offset,edge+Z*offset+(n+u)*.23,.047,n=12)
+                box('tiles',p+n*1.406+u*(t*1.05),(.09,.22,depth),(n,u,Z))
+                box('lamp',p+n*1.351+u*(t*1.05),(.03,.098,1.46),(n,u,Z))
+            box('tiles',mid+Z*(k*.93)+n*((reach+1.44)/2),(reach-1.42,2.88,.08),(n,u,Z))
+            box(color,mid+n*1.44+k*Z*.935,(.09,2.88,.09),(n,u,Z))
+            center=mid+u*k*1.465+n*((reach+1.44)/2)
+            box('ceramic',center,(reach-1.42,.05,1.8),(n,u,Z))
+            box('lamp',center-u*k*.039,(1.02,.028,.082),(n,u,Z))
+            if k==1:
+                edge=mid+n*1.28+u*1.28
+                rod('metal',edge-.93*Z,edge+.93*Z,.095,n=12)
+                rod(color,edge-.57*Z,edge+.57*Z,.102,n=12)
+
 def exterior(c):
     global part
     r=c['radius'];l=c['length'];shape=c['shape']
+    if shape=='node':return node_hull(c)
     drum('metal',.12,.54,.83,1.07)
     drum('ceramic',.62,.58,1.07,r)
     if shape=='capsule':
@@ -186,6 +280,7 @@ def exterior(c):
 def interior(c):
     global part
     l=c['roomLength'];shape=c['shape']
+    if shape=='node':return node_room(c)
     part='Interior'
     # Open end bulkheads are assembled by the viewer from the manifest.
     for k in [-1,1]:
@@ -254,7 +349,9 @@ def export(path):
         bpy.context.collection.objects.link(obj)
         obj.parent=groups[section]
     bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',export_yup=False,export_texcoords=False)
-for name,c in catalog.items():
+targets=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else catalog.keys()
+for name in targets:
+    c=catalog[name]
     for detail in (False,True):
         start(detail);exterior(c)
         export(folder/'extensions'/(name+('.glb' if detail else '-lite.glb')))

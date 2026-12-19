@@ -1,12 +1,14 @@
 import {Matrix4,Vector3} from 'three'
 import raw from './models.json' with {type:'json'}
-import {moduleIds,type ModuleId} from './layout.ts'
+import {isCraft,moduleIds,type ModuleId} from './layout.ts'
 
 export type ExtensionId=keyof typeof raw
 export type ModelId=ModuleId|ExtensionId
 export const extraIds=Object.keys(raw) as ExtensionId[]
 export const modelIds:ModelId[]=[...moduleIds,...extraIds]
 export const isExtra=(id:string):id is ExtensionId=>Object.hasOwn(raw,id)
+export const hasWings=(id:ModelId)=>!isExtra(id)||raw[id].span>0
+export const isVehicle=(id:ModelId)=>isExtra(id)?['optics','capsule'].includes(raw[id].shape):isCraft(id)
 export const catalog=raw
 export function extraFrame(model:ExtensionId,id:string){
   const p=raw[model].ports.find(p=>p.id===id)
@@ -18,6 +20,17 @@ export function extraFrame(model:ExtensionId,id:string){
 }
 export function extraVolumes(model:ExtensionId){
   const {radius,length,hinge,chord,span,shape,ports}=raw[model]
+  if(shape==='node'){
+    // Cubic pressure vessel with six collars. Stop just short of each mating plane.
+    const width=2*(radius+.06) // Raised bolts and the grapple cap extend beyond the shell.
+    const hull=[0,length/2,0,width,width,width]
+    return [hull,...ports.map(p=>{
+      const axis=new Vector3().fromArray(p.axis), point=new Vector3().fromArray(p.at)
+      const depth=point.distanceTo(new Vector3(0,length/2,0))-radius+.21
+      const center=point.addScaledVector(axis,-depth/2-.02)
+      return [...center.toArray(),...p.axis.map(n=>n?depth:2.32)]
+    })]
+  }
   const r=radius+(shape==='power' ? .29 : shape==='store' ? .36 : .11)
   const outlet=ports.some(p=>p.id==='end')
   const boxes=[[0,.6,0,2.02,1.16,2.02],[0,1.02,0,r*1.85,.46,r*1.85]]
@@ -44,5 +57,6 @@ function proxy(rows:number[][]){
 }
 export const extraCamera=Object.fromEntries(extraIds.map(id=>{
   const rows=extraVolumes(id)
-  return [id,{arrays:'Wings',body:proxy(rows.slice(0,-2)),wing:proxy(rows.slice(-2))}]
+  const n=hasWings(id)?rows.length-2:rows.length
+  return [id,{arrays:'Wings',body:proxy(rows.slice(0,n)),wing:proxy(rows.slice(n))}]
 }))

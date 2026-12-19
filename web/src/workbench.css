@@ -149,14 +149,25 @@ main.building #build-assets #build-category{font-size:.82rem;padding-left:.45rem
 #build-catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
 #build-catalog>p{grid-column:1/-1}
 #build-catalog>div{position:relative;min-width:0}
+main.building #build-assets #build-shelf-help{margin:-.1rem 0 .65rem;font-size:.79rem}
+#build-shelf-help span+span{display:none}
+main.building:not(.inside,.operating-arm) #view.direct-drag{cursor:grab}
 main.building #build-catalog button:first-child {
   display:flex;flex-direction:column;gap:.16rem;width:100%;min-height:100%;
   padding:.3rem .1rem .48rem;overflow:hidden;
-  border:1px solid transparent;border-radius:10px;background:#152538;
+  border:1px solid transparent;border-radius:10px;background:#152538;cursor:grab;user-select:none;
 }
+#build-catalog .build-grip{
+  position:absolute;top:0;left:0;display:grid;place-items:center;
+  width:33px;height:33px;color:var(--build-dim);touch-action:none;
+}
+#build-catalog .build-grip svg{width:15px;height:15px}
+main.building #build-catalog button[data-model]:is(:hover,:focus-visible) .build-grip{color:var(--build-accent)}
+main.building #build-catalog button[data-model]:active{cursor:grabbing}
 #build-catalog button:first-child span{white-space:normal;font-size:.82rem;overflow-wrap:anywhere}
 #build-catalog canvas{width:100%;height:auto;touch-action:pan-y;aspect-ratio:1}
 #build-catalog canvas[data-state=loading]{opacity:.4}
+main.building #build-catalog button:has(canvas[data-state=loading]){cursor:progress}
 main.building #build-catalog button+button {
   position:absolute;right:0;top:0;
   min-height:33px;min-width:33px;
@@ -214,6 +225,8 @@ main.building #build-panel #build-edit {min-width:0;padding-top:.3rem;border-top
 main.building #build-panel .build-current {
   display:flex;align-items:center;gap:.15rem;margin-bottom:.5rem;
 }
+main.building #build-panel .build-current button{flex:none}
+html[lang=en] #build-selection{white-space:normal;overflow-wrap:anywhere;font-size:.87rem}
 #build-selection{
   margin:0 auto 0 0;min-width:0;
   font-size:.96rem;font-weight:650;line-height:1.4;
@@ -225,6 +238,13 @@ main.building #build-panel #build-batch{color:#ff8c97}
 main.building #build-panel #build-mechanism{width:100%;margin-bottom:.5rem}
 .build-transforms {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.42rem}
 main.building #build-panel .build-transforms button{font-size:.825rem;padding-inline:.1rem}
+main.building #build-panel .build-transforms button[aria-pressed=true]{
+  color:var(--build-accent);background:var(--build-picked);border-color:var(--build-outline)
+}
+main.building #build-panel #build-drag-help{margin:-.15rem 0 .65rem;font-size:.8rem}
+main.building #build-panel #build-node-ports:not([hidden]){
+  display:block;margin:0 0 .6rem;color:var(--build-accent);font-size:.84rem
+}
 main.building #build-panel .build-check {
   display:flex;align-items:center;gap:.5rem;cursor:pointer;
   min-height:42px;color:var(--build-ink);font-size:.84rem;
@@ -243,6 +263,15 @@ main.building #build-panel .pose-row input::-webkit-inner-spin-button {appearanc
 main.building #build-panel #build-move{width:100%}
 main.building #build-panel :is(#build-join,#build-split):enabled{color:var(--build-accent);border-color:var(--build-outline)}
 #build-readout,#build-offset{display:block;color:var(--build-accent);font-variant-numeric:tabular-nums}
+#build-live-dock,
+main.building #viewport[data-dragging] #build-panel #build-docking>:not(summary,#build-live-dock){display:none}
+#viewport[data-dragging] #build-docking[open] #build-live-dock{
+  display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.55rem .8rem;
+  margin:.15rem 0 .65rem;font-size:.84rem;line-height:1.5
+}
+#build-live-dock dt{color:var(--build-dim)}
+#build-live-dock dd{margin:0;overflow-wrap:anywhere}
+#build-live-host{color:var(--build-accent)}
 main.building #build-tutorial{
   margin:.5rem 0 .8rem;
   padding:.28rem .75rem .62rem;
@@ -264,6 +293,44 @@ main.building #build-tutorial button{min-height:32px;padding:.16rem .22rem}
 @keyframes build-open {from{opacity:.5;transform:translateY(-4px)}}
 
 /* Port markers and feedback in the central view. */
+#build-drop-targets{
+  position:absolute;inset:0 var(--build-end) var(--build-bottom) var(--build-start);
+  overflow:hidden;pointer-events:none;z-index:3
+}
+#build-drop-targets .drop-port:not([hidden]){
+  position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);
+  width:var(--handle-size);height:var(--handle-size);min-height:0;min-width:0;border-radius:50%;padding:0;
+  color:var(--build-accent);background:#091828e8;border:1.5px solid currentColor;
+}
+#build-drop-targets button{pointer-events:auto;cursor:pointer}
+#build-drop-targets button:after{content:"";position:absolute;inset:-7px;border-radius:50%}
+#build-drop-targets button:is(:hover,:focus-visible){outline:2px solid currentColor;outline-offset:3px;z-index:1}
+#build-drop-targets .drop-port:before{
+  content:"";position:absolute;left:50%;top:50%;height:1px;
+  transform-origin:0 50%;transform:rotate(var(--angle)) translateX(calc(var(--handle-size) / 2));
+  width:max(0px,calc(var(--length) - var(--handle-size) / 2));background:currentColor;pointer-events:none
+}
+#build-drop-targets:has([data-state=locked]) [data-state=open]{opacity:.82}
+#build-drop-targets .drop-port[data-state=locked]:not([hidden]){background:#0b3b36;color:#8dffdc;outline:2px solid currentColor;outline-offset:3px;z-index:1}
+#build-drop-targets .drop-port[data-state=blocked]:not([hidden]){background:#451a23;color:#ffb2b7}
+#build-drop-targets svg{display:none;width:18px;height:18px;stroke-width:2}
+#build-drop-targets small{
+  display:none;position:absolute;white-space:nowrap;padding:.18rem .45rem;max-width:110px;
+  text-overflow:ellipsis;overflow:hidden;background:#091828ed;border-radius:6px;font-size:.79rem
+}
+#build-drop-targets small.left{right:calc(100% + .56rem)}
+#build-drop-targets small.right{left:calc(100% + .56rem)}
+#build-drop-targets button:is(:hover,:focus-visible) small:not([hidden]),
+#build-drop-targets .drop-port:not([data-state=open]) small:not([hidden]),
+#build-drop-targets:not(:has(.drop-port:nth-child(4))) small:not([hidden]){display:block;pointer-events:none}
+#build-drop-targets [data-state=open] svg:first-child,
+#build-drop-targets [data-state=locked] svg:nth-child(2),
+#build-drop-targets [data-state=blocked] svg:nth-child(3){display:block}
+main.building:not(.inside,.operating-arm) #viewport[data-dragging] :is(#view,#build-assets,#build-assets *){cursor:grabbing}
+#build-notice[data-kind^=drag]{pointer-events:none}
+#build-notice[data-kind=drag-dock] #build-status{color:#8dffdc}
+#build-notice[data-kind=drag-error] #build-status{color:#ffc4bd}
+#build-notice[data-kind^=drag] #build-status{font-weight:600}
 #build-markers{position:absolute;inset:0 auto auto 0;pointer-events:none;overflow:hidden;z-index:1}
 .port-symbol.open{--ink:#66dfa7}
 .port-symbol.own{--ink:#8eb9ff}
@@ -300,6 +367,9 @@ main.building:not(.inside,.operating-arm) #viewport:has(:is(#build-panel,#build-
   line-height:1.4;color:#d9eeff;
 }
 .build-message{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+main.building:not(.inside,.operating-arm) #viewport:has(#build-panel) #build-notice[data-kind^=drag][data-edge=top]{
+  bottom:auto;top:.65rem
+}
 #build-feedback{color:var(--build-dim);font-size:.78rem;line-height:1.35}
 main.building #viewport #build-notice #build-actions{margin:0;flex:none}
 main.building #build-notice #build-actions button{flex:none}
@@ -448,7 +518,52 @@ main.building #build-bar #quality-status {font-size:.76rem;max-width:8rem;overfl
     font-size:.8rem;gap:.3rem;padding:.42rem;
   }
 }
+/* Keep the entire model and its targets available on small screens. When
+   confirming, use the first row of the open drawer. During a pointer drag,
+   cover its header without moving the shelf underneath the finger. */
+@media(max-width:840px),(max-height:500px){
+  main.building:not(.inside,.operating-arm) #viewport:has(:is(#build-panel,#build-assets):not([hidden])){
+    --note-column:1;
+    --note-row:2;
+    --drawer-width:100%;
+    &:has(#build-notice:is([data-kind=preview],[data-kind=flight],[data-kind=receipt]):not([hidden])){
+      display:grid;grid-template-columns:100%;grid-template-rows:calc(100% - var(--build-bottom)) auto minmax(0,1fr);
+      & #view{grid-area:1/1/-1/-1}
+      & :is(#build-panel,#build-assets){
+        grid-column:var(--note-column);grid-row:calc(var(--note-row) + 1);
+        position:relative;inset:auto;height:100%;width:100%;min-height:0;border-radius:0
+      }
+      & #build-notice:not([hidden]){
+        grid-column:var(--note-column);grid-row:var(--note-row);position:static;
+        transform:none;width:100%;max-width:none;max-height:9rem;justify-content:space-between;
+        border-radius:0;border-inline:none;padding:.45rem .72rem;gap:.4rem;flex-wrap:wrap
+      }
+      & .build-message{flex:1 1 8rem}
+      & #build-actions{margin-left:auto}
+    }
+    & #build-notice[data-kind^=drag]:not([hidden]){
+      inset:calc(100% - var(--build-bottom)) 0 auto auto;
+      width:var(--drawer-width);max-width:none;transform:none;justify-content:flex-start;
+      min-height:3.3rem;border-radius:0;background:var(--build-picked)
+    }
+  }
+}
+@media(max-height:500px) and (min-width:620px){
+  main.building:not(.inside,.operating-arm) #viewport:has(:is(#build-panel,#build-assets):not([hidden])){
+    --note-column:2;
+    --note-row:1;
+    --drawer-width:var(--build-end);
+    &:has(#build-notice:is([data-kind=preview],[data-kind=flight],[data-kind=receipt]):not([hidden])){
+      grid-template-columns:minmax(0,1fr) var(--build-end);grid-template-rows:auto minmax(0,1fr)
+    }
+    & #build-notice[data-kind^=drag]:not([hidden]){top:0}
+  }
+}
 @media(pointer:coarse){
+  #build-shelf-help span:first-child{display:none}
+  #build-shelf-help span+span{display:inline}
+  #build-catalog .build-grip{width:44px;height:44px}
+  #build-catalog .build-grip svg{width:18px;height:18px}
   main.building :is(#build-panel,#build-assets,#build-notice) :is(button,input,select):not([hidden],#build-snap),
   main.building #build-bar .build-choice button:not([hidden]),
   main.building #build-assets #build-catalog button+button {min-height:44px;min-width:44px}

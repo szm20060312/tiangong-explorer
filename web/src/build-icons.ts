@@ -26,8 +26,11 @@ const paths: Record<string,string>={
   dock:'M9 5v14m6-14v14M3 8h6v8H3m18-8h-6v8h6M9 12h6',
   split:'M8 5v14m8-14v14M3 9h5v6H3m18-6h-5v6h5m-9-9v3m0 3v1m0 3v3'
 }
+export function buildIcon(name:string){
+  return '<svg class="build-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'"/></svg>'
+}
 export function buildIcons(){
   for(const node of document.querySelectorAll<HTMLElement>('[data-build-icon]')){
-    node.insertAdjacentHTML('afterbegin','<svg class="build-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[node.dataset.buildIcon!]+'"/></svg>')
+    node.insertAdjacentHTML('afterbegin',buildIcon(node.dataset.buildIcon!))
   }
 }

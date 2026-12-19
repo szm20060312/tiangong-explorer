@@ -3,7 +3,7 @@ import {OBB} from 'three/addons/math/OBB.js'
 import {placedBoxes} from './collision.ts'
 import type {ModuleInstance,LayoutV2} from './workspace.ts'
 import {matrix} from './layout.ts'
-import {isExtra} from './catalog.ts'
+import {hasWings,isExtra} from './catalog.ts'
 
 export type Obstacle={id:string;name:string;part:string;box:OBB;port?:string}
 export class Interference extends Error{
@@ -19,7 +19,7 @@ export class Interference extends Error{
 }
 export function obstacles(item:ModuleInstance,world:Matrix4){
   const boxes=placedBoxes(item.model,world,item.wingTilt?new Matrix4().makeRotationX(item.wingTilt*Math.PI/180):undefined)
-  const firstWing=item.model==='Tianhe'?12:boxes.length-2
+  const firstWing=!hasWings(item.model)?boxes.length:item.model==='Tianhe'?12:boxes.length-2
   if(isExtra(item.model)&&item.deployed===false){
     const local=world.clone().invert()
     for(const wing of boxes.slice(firstWing)){
@@ -36,7 +36,7 @@ export function obstacles(item:ModuleInstance,world:Matrix4){
     const box=new OBB(new Vector3(),new Vector3(.87,.87,.33),new Matrix3()).applyMatrix4(transform)
     box.center.set(0,0,-.335).applyMatrix4(transform)
     const part=region(box,p.name,item.id+'/'+p.id)
-    for(const i of [firstWing,firstWing+1]){
+    for(let i=firstWing;i<Math.min(firstWing+2,boxes.length);i++){
       if(box.intersectsOBB(boxes[i],1e-9))throw new Interference(part,hull[i])
     }
     const seat=new Vector3(0,0,-.54).applyMatrix4(transform)

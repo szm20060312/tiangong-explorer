@@ -19,6 +19,7 @@
 | 中文 / 英文 | `?lang=zh` / `?lang=en` |
 | 英文流畅模式 | `?lang=en&quality=lite` |
 | 英文轨道实验指南 | `?lang=en&guide=experiment` |
+| [直接进入自由建造](https://szm20060312.github.io/tiangong-explorer/?lang=zh&mode=build) | `?lang=zh&mode=build` |
 | 中文梦天转位事件 | `?lang=zh&event=18` |
 
 ## 从模型开始
@@ -29,18 +30,20 @@
 | --- | --- |
 | [模型观察](web/knowledge/observe.md) | 切换全景、背地侧、向地侧和侧面，读取[舱船数据](docs/qa/refactor/ui/data.png)，进入舱内或按 `V` 专注观察 |
 | [历史回放](web/knowledge/history.md) | 从天和入轨到神舟二十四号对接，在 [52 个事件](docs/历史事件清单.md)中按日期、编号或端口检索，查看[事件依据和构型变化](docs/qa/bilingual/zh/history.png) |
-| [自由建造](web/knowledge/build.md) | 从空白或现有构型开始，独立添加、拖动或[按接口接入](docs/qa/bilingual/zh/attach.png)，使用[机械臂](web/knowledge/cabin.md)移载 |
+| [自由建造](web/knowledge/build.md) | 从模型库[拖放对接](docs/qa/build-20261219/dock.png)，用[六向节点舱](docs/qa/build-20261219/node-detail.png)扩展分支。也可点选预览、[按接口接入](docs/qa/bilingual/zh/attach.png)或使用[机械臂](web/knowledge/cabin.md)移载 |
 | [科学模拟](web/knowledge/simulate.md) | 使用构型副本自由运行或执行十个任务，管理姿态、电力、生命保障与补给。可做[轨道对照实验](web/knowledge/experiment.md)，暂停后复制当前布局回建造 |
 
 ## 做一次完整练习
 
-1. 在全景点“复制到自由建造”。选择天舟货运飞船，展开“按接口接入”，选择天和后向端口，预览并确认。
+1. 在全景点“复制到自由建造”。把天舟货运飞船拖到天和后向口，出现对勾再松手。触屏上拖动[缩略图左上角的箭头](docs/qa/build-20261219/mobile.png)，或点缩略图再点加号，检查预览并确认。
 2. 点“科学模拟”，核对起始构型是 4 个舱船、3 处连接。保持自由运行和内置轨道，创建任务。
 3. 从[仪表总览](docs/qa/bilingual/zh/flight.png)打开[轨道对照实验](docs/qa/bilingual/zh/experiment.png)，先关闭全部摄动计算一圈，再单独启用 J₂ 比较。仓库另有标准三舱构型的[采样 CSV](docs/qa/refactor/orbit-comparison.csv) 和[实验 JSON](docs/qa/refactor/orbit-comparison.json)供复算。
 
 方案与检查点自动保存在当前浏览器中。换设备、域名或端口前请[导出 JSON](web/knowledge/files.md)。中英文共用同一份存档格式。仿真含[推导值、估算参数与概念构型](web/knowledge/evidence.md)，供研究和科普使用，不能用于实际飞行控制。
 
 ## 本地运行
+
+想试试多分支构型，可在“建造工具 → 方案管理 → 导入”打开[节点舱拓展练习 JSON](docs/qa/build-20261219/node-station.json)。[示例构型](docs/qa/build-20261219/node.png)包含 8 个舱船、7 处连接和 9 个空闲接口。节点舱是项目原创教学模型。
 
 维护者请先查看[本地开发与版本管理](docs/开发手册.md#本地开发与版本管理)和[项目归档与恢复](docs/开发手册.md#项目归档与恢复)。
 

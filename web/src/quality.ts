@@ -20,9 +20,11 @@ const emptyPart=new BufferGeometry().setAttribute('position',new Float32BufferAt
 export function prepareExtensionParts(group:Object3D){
   for(const name of ['Hull_foil','Hull_tiles','Wings_stripe']){
     if(group.getObjectByName(name))continue
+    const parent=group.getObjectByName(name.split('_')[0])
+    if(!parent)continue
     const mesh=new Mesh(emptyPart,new MeshStandardMaterial())
     mesh.name=name
-    group.getObjectByName(name.split('_')[0])!.add(mesh)
+    parent.add(mesh)
   }
 }
 export function extensionDetail(meshes:Mesh[],scene:Object3D){

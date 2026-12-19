@@ -19,6 +19,7 @@ Select **EN** in the top bar, or **中文** to switch back. The switch keeps the
 | English or Simplified Chinese | `?lang=en` or `?lang=zh` |
 | English with the lightweight model | `?lang=en&quality=lite` |
 | Orbit comparison guide | `?lang=en&guide=experiment` |
+| [Open Build directly](https://szm20060312.github.io/tiangong-explorer/?lang=en&mode=build) | `?lang=en&mode=build` |
 | Mengtian's relocation in the timeline | `?lang=en&event=18` |
 
 ## Explore, build and simulate
@@ -29,18 +30,20 @@ Drag to orbit, scroll or pinch to zoom, then select a module, label or solar arr
 | --- | --- |
 | [Explore](web/knowledge/en/observe.md) | Switch between overview, zenith, nadir and side views. Inspect ports and dimensions, enter a cabin or press `V` to hide the tools. |
 | [History](web/knowledge/en/history.md) | Search [52 events](docs/qa/bilingual/en/history.png) from the launch of Tianhe to Shenzhou 24 docking. View the vehicles on station and follow the original sources. |
-| [Build](web/knowledge/en/build.md) | Start empty or copy a layout. Add a free module, [attach it to a port](docs/qa/bilingual/en/attach.png), check clearance or operate a [robotic arm](web/knowledge/en/cabin.md). |
+| [Build](web/knowledge/en/build.md) | Drag a vehicle to a free port, add a [six-port node](docs/qa/build-20261219/node-en.png) for more branches, [preview a connection](docs/qa/bilingual/en/attach.png) or operate a [robotic arm](web/knowledge/en/cabin.md). |
 | [Simulate](web/knowledge/en/simulate.md) | Use free flight or ten training missions. Manage orbit, attitude, power, life support and supplies. Pause to copy the resulting layout into a new design. |
 
 ## Try a complete exercise
 
-1. From the T configuration, choose **Copy to Build**. Select **Tianzhou cargo vehicle**, open **Attach to a port**, select Tianhe's aft port, preview the fit and confirm.
+1. From the T configuration, choose **Copy to Build**. Drag a **Tianzhou cargo vehicle** to Tianhe's aft port and release when the check mark appears. On a touchscreen, drag by the arrows at the top left of the thumbnail, or tap the thumbnail, tap a plus sign and confirm.
 2. Choose **Simulate**. Check that the preview shows four objects and three links. Keep **Free flight** and the built-in orbit, then create the mission.
 3. Open **Orbit comparison** in the [flight dashboard](docs/qa/bilingual/en/flight.png). Clear all perturbations, run one two-body period, then enable J₂ alone. Inspect the differences at the same elapsed times.
 
 ![Orbit comparison with a selectable time series and separate data exports](docs/qa/bilingual/en/experiment.png)
 
 The [experiment guide](web/knowledge/en/experiment.md) explains the model assumptions and signed components. A separate example uses the standard three-module station. Download its [samples CSV](docs/qa/refactor/orbit-comparison.csv) or [experiment JSON](docs/qa/refactor/orbit-comparison.json) for analysis.
+
+Import the [sample design](docs/qa/build-20261219/node-station.json) under **Build tools → Manage designs → Import**. It has eight objects, seven connections and nine free ports. The six-port nodes are original teaching concepts.
 
 **Scope.** The simulator combines published figures, derived quantities, estimates and concept models. Its fixed orbit sample is not live telemetry. Differences between models do not establish accuracy against observations. Use it for education and research exercises only, never for flight control. See [data and sources](web/knowledge/en/evidence.md).
 

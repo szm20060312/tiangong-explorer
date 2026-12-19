@@ -33,6 +33,7 @@
         <option value="favorites">收藏</option><option value="recent">最近</option>
       </select>
     </div>
+    <p id="build-shelf-help"><span>拖到空闲口对接，或点选预览</span><span>按住左上角箭头拖放，轻点模型预览</span></p>
     <div id="build-catalog"></div>
   </section>
   <section id="build-tree-list" hidden>
@@ -49,6 +50,7 @@
   </section>
 </aside>
 <div id="build-markers" hidden></div>
+<div id="build-drop-targets" role="group" aria-label="选择接收口" aria-hidden="true" hidden></div>
 <aside id="build-panel" class="station-panel" aria-label="自由建造与拼装" hidden>
   <div class="panel-title">
     <h2 data-build-icon="tools">建造工具</h2>
@@ -93,13 +95,15 @@
       <button id="build-batch" aria-label="移除所选" title="移除所选" data-build-icon="trash" hidden></button>
     </div>
     <p id="build-description"></p>
+    <output id="build-node-ports" hidden></output>
     <button id="build-mechanism" aria-pressed="false" hidden>展开机构</button>
     <div class="build-transforms" role="group" aria-label="移动和旋转工具">
-      <button id="build-free" aria-pressed="false" data-build-icon="move">直接拖动</button>
+      <button id="build-free" aria-pressed="true" data-build-icon="move" aria-describedby="build-drag-help">直接拖动</button>
       <button id="build-drag" aria-pressed="false" data-build-icon="axis">轴拖动</button>
       <button id="build-rotate" aria-pressed="false" data-build-icon="rotate">旋转环</button>
     </div>
-    <label class="build-check"><input type="checkbox" id="build-snap" checked> 自动吸附 <small>2 m / 30°</small></label>
+    <label class="build-check"><input type="checkbox" id="build-snap" checked> 自动对接 <small id="build-snap-hint">靠近空闲口，松手对接</small></label>
+    <p id="build-drag-help">拖飞船换口，拖舱段移动整组，拖空白处环绕。</p>
     <details id="build-precision"><summary data-build-icon="axis">位置与旋转</summary>
       <div class="panel-row">
         <select id="build-space" aria-label="操作坐标"><option value="world">世界坐标</option><option value="local">局部坐标</option></select>
@@ -109,6 +113,11 @@
       <button id="build-move" data-build-icon="move">预览移动</button>
     </details>
     <details id="build-docking" open><summary data-build-icon="dock">对接与分离</summary>
+      <dl id="build-live-dock">
+        <dt>移动方</dt><dd id="build-live-guest"></dd>
+        <dt>接收口</dt><dd id="build-live-host"></dd>
+        <dt>滚转角</dt><dd id="build-live-roll"></dd>
+      </dl>
       <label class="panel-row">本舱口<select id="build-own"></select></label>
       <div id="build-mating">
         <label class="panel-row">目标口<select id="build-target"></select></label>

@@ -1,6 +1,6 @@
 import {Matrix4,Vector3} from 'three'
 import {placedBoxes} from '../collision.ts'
-import {isExtra,type ModelId} from '../catalog.ts'
+import {hasWings,isExtra,type ModelId} from '../catalog.ts'
 import type {ModuleInstance} from '../workspace.ts'
 
 const stored=new Map<ModelId,Vector3>()
@@ -24,6 +24,7 @@ export function normal(part:ModuleInstance,angle:number){
 // Apply tracking about the measured hinge in model coordinates. The original
 // Mengtian articulation is an independent rotation about the longitudinal axis.
 export function wingMatrix(part:ModuleInstance,angle:number){
+  if(!hasWings(part.model))return new Matrix4()
   const p=hinge(part.model)
   const offset=part.model==='Shenzhou14'?Math.PI/2:0
   const turn=wingAxis(part.model)==='x'?new Matrix4().makeRotationX(-angle-offset):new Matrix4().makeRotationY(-angle)

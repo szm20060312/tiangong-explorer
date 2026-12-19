@@ -11,7 +11,7 @@ import {alongRoute,moved,nearestSnap,planApproach,rollChoices,safeMove,selectedG
 import {Interference} from './clearance'
 import {library,overlays,projections,readPreference,remember,structure,toggle} from './workbench'
 import {pose} from './layout'
-import {catalog as newModels,extraIds,isExtra,type ModelId as ModuleId} from './catalog'
+import {catalog as newModels,extraIds,hasWings,isExtra,isVehicle,type ModelId as ModuleId} from './catalog'
 import type {armControls} from './arms/controller'
 import {assemblyStats,properties} from './physics/properties'
 import type {exteriorCamera} from './exterior-camera'
@@ -19,6 +19,9 @@ import type {interiorViewer} from './interior'
 import {buildIcons} from './build-icons'
 import {planAttachment, preferredRoll} from './construction/attach'
 import {attachmentPanel} from './construction/attach-panel'
+import {dragPlan,stagePart,type DragPlan,type Placement} from './construction/drag'
+import {dragHints,portHandles} from './construction/drag-hints'
+import {gestures} from './construction/gestures'
 
 const rad=Math.PI/180
 function fields(id:string){
@@ -77,6 +80,7 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
   for(const id of extraIds)menu('kind').add(i18n.option(newModels[id].name, id))
   const attachment=attachmentPanel(menu('kind'))
   const bar=el('bar'),panel=el('panel'),notice=el('notice'),msg=el('status')
+  const canvasLabel=i18n.sourceAttr(canvas,'aria-label')
   const name=el('name') as HTMLInputElement
   let proposedName=''
   document.querySelector('footer')!.append(bar)
@@ -102,8 +106,9 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
     expand(true)
     return add(id)
   }))
-  let chosenPort='',measuring=false,free=false
+  let chosenPort='',measuring=false,free=true
   let draft:Draft|undefined
+  let receiving:ReturnType<typeof portHandles>|undefined
   let previewShot:{eye:T.Vector3;aim:T.Vector3}|undefined
   type Stroke=ReturnType<View['stroke']>
   let motion:{draft:Draft;elapsed:number;travel:Travel;nodes:{id:string;end:T.Vector3}[];axis:T.Vector3;
@@ -116,19 +121,20 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
   function showSave(){
     const status=el('save-status'),feedback=el('feedback')
     const warning=/未写入|导出|不可用|损坏|无法/.test(saved)
-    const pending=!!draft||!!motion
+    const pending=!!draft||!!motion||gesture.dragging()
     const label=pending&&!warning?'预览未保存':saved
     if(i18n.source(status)!==label)i18n.text(status, label)
     status.dataset.warning=String(warning)
     status.dataset.pending=String(pending)
+    if(gesture.dragging())return
     const note=draft?'预览中，确认后保存':notice.dataset.kind==='receipt'?saved:''
     feedback.hidden=!note
     if(i18n.source(feedback)!==note)i18n.text(feedback, note)
     feedback.dataset.warning=String(!draft&&warning)
   }
   function syncHistory(){
-    btn('undo').disabled=!!draft||!repo.undoable
-    btn('redo').disabled=!!draft||!repo.redoable
+    btn('undo').disabled=!!draft||gesture.dragging()||!repo.undoable
+    btn('redo').disabled=!!draft||gesture.dragging()||!repo.redoable
   }
   function report(text=''){
     clearTimeout(reminder)
@@ -211,6 +217,8 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
     if(tab==='models')catalog.draw()
   }
   function clear(){
+    receiving?.clear()
+    receiving=undefined
     if(previewShot){
       nav.use(view.objects,item)
       camera.position.copy(previewShot.eye)
@@ -221,6 +229,7 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
     }
     if(draft){
       draft=undefined
+      btn('accept').disabled=false
       syncHistory()
     }
     placing=false
@@ -230,7 +239,7 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
     report()
   }
   function run(fn:()=>unknown){
-    if(busy||motion)return
+    if(busy||motion||gesture.dragging())return
     try{
       const result=fn()
       if(result instanceof Promise)void result.catch(failed)
@@ -266,12 +275,14 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
     el('link-actions').hidden=!linked&&!target.value
     btn('split').hidden=!linked
     btn('join').hidden=linked
-    i18n.text(el('link-info'), connected?'已连接 '+instance(state(),parentId(connected)).name+'，先分离再换口。':
+    const movable=isVehicle(selected().model)&&portList(selected()).filter(port=>peer(state(),port.key)).length===1
+    i18n.text(el('link-info'), connected?'已连接 '+instance(state(),parentId(connected)).name+(movable?' · '+'可直接拖动换口':'，先分离再换口。'):
       target.value?'':'请先添加或分离一艘舱船，再选择目标口。')
   }
   function focus(){
     clear()
     attachment.refresh(state(),item.value)
+    if(gizmo.object||btn('drag').getAttribute('aria-pressed')==='true'||btn('rotate').getAttribute('aria-pressed')==='true')setFree(true)
     gizmo.detach()
     toggle(btn('drag'),false);toggle(btn('rotate'),false)
     for(const id of extras)if(!state().instances.some(i=>i.id===id)||id===item.value)extras.delete(id)
@@ -282,12 +293,17 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
     const model=chosen?selected().model:null
     const shape=model&&isExtra(model)?newModels[model]:undefined
     i18n.text(el('description'), shape?.description??'')
+    el('node-ports').hidden=model!=='Node'
+    if(model==='Node'){
+      const ports=portList(selected())
+      i18n.text(el('node-ports'),'本舱空闲接口 '+ports.filter(p=>!peer(state(),p.key)).length+' / '+ports.length)
+    }
     const total=selectedIds().size
     i18n.text(el('selection'), total>1?'已选 '+total+' 个舱船':chosen?selected().name:'')
     btn('batch').hidden=total<=1
     btn('delete').hidden=total>1
     btn('clone').disabled=total>1
-    btn('mechanism').hidden=!shape
+    btn('mechanism').hidden=!shape||!model||!hasWings(model)
     if(shape)i18n.text(btn('mechanism'), selected().deployed===false?'展开太阳翼':'收拢太阳翼')
     ;(el('edit') as HTMLFieldSetElement).disabled=!chosen
     el('edit').hidden=!chosen
@@ -421,6 +437,7 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
       if(!active){
         onEnter()
         active=true
+        i18n.attr(canvas,'aria-label','自由建造。拖空白处环绕，用模型库或建造工具选舱。拖动时按 Esc 取消。')
         document.querySelector('main')!.classList.add('building')
         bar.hidden=false
         nav.use(view.objects,item)
@@ -446,15 +463,17 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
     epoch++
     freeze(false)
     if(!active)return
+    gesture.cancel()
     if(arms?.active())arms.close()
     active=false
+    i18n.attr(canvas,'aria-label',canvasLabel)
     motion?.host.release()
     motion?.guest.release()
     motion=undefined
     assets.hidden=true
     el('tutorial').hidden=true
     overlay.clear();cameraTools.exit()
-    measuring=free=false;toggle(btn('ruler'),false);toggle(btn('free'),false)
+    measuring=false;toggle(btn('ruler'),false);setFree(true)
     canvas.style.cursor=''
     controls.enabled=true
     gizmo.detach();clear();view.clear()
@@ -483,11 +502,11 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
     scheduleExpiry()
     restoreFocus(previous.source)
   }
-  function commit(next:Draft,summary?:string){
+  function commit(next:Draft,summary?:string,keepView=false){
     const added=next.layout.instances.length>state().instances.length
     repo.commit(next.layout)
     refresh(next.select)
-    if(added){catalog.used(selected().model);frameWorkspace()}
+    if(added){catalog.used(selected().model);if(!keepView)frameWorkspace()}
     receipt(summary??('已'+next.action+' '+next.subject))
     restoreFocus(next.source)
   }
@@ -503,7 +522,7 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
   function tick(dt:number){
     if(active&&!interior.active()){
       gizmo.camera=cameraTools.sceneCamera()
-      overlay.visible(!motion&&!previewShot&&!placing&&!measuring)
+      overlay.visible(!gesture.dragging()&&!motion&&!previewShot&&!placing&&!measuring)
     }
     if(!motion||document.hidden)return
     // As in the history player, show even the shortest (150 ms) contact
@@ -601,15 +620,10 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
     overlay.refresh(next,own.value,target.value)
   }
   function add(model:ModuleId,copy?:ModuleInstance){
-    const pos=new T.Vector3()
-    const poses=resolveLayout(state(),frames)
-    for(const m of poses.values())pos.x=Math.max(pos.x,m.elements[12])
-    if(poses.size)pos.x+=52
-    return previewAddition(addPart(state(),model,pose(new T.Matrix4().setPosition(pos)),copy))
+    return previewAddition(stagePart(state(),frames,model,copy))
   }
-  async function previewAddition(next:LayoutV2,attachment?:ReturnType<typeof planAttachment>){
+  async function previewAddition(next:LayoutV2,attachment?:ReturnType<typeof planAttachment>,source=keyboardSource()){
     const request=epoch
-    const source=keyboardSource()
     const part=next.instances.at(-1)!
     freeze(true)
     try{
@@ -618,7 +632,10 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
       btn('close-note').hidden=true
       await view.prepare(next)
       if(!active||request!==epoch)return
+      const plan=!attachment&&snap.checked&&state().instances.length
+        ?dragPlan(state(),frames,part.id,new Set([part.id]),next):undefined
       let text='添加 '+part.name
+      if(plan?.hosts.length)text=[text,'点加号预览对接'].join(' · ')
       if(attachment){
         const host=attachment.route.host
         const receiver=instance(next,parentId(host))
@@ -633,6 +650,16 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
         previewShot={eye:camera.position.clone(),aim:controls.target.clone()}
         nav.use({...view.objects,[part.id]:candidate},item)
         frameWorkspace(true)
+        if(plan?.hosts.length){
+          receiving=portHandles(canvas,plan.hosts,matchMedia('(pointer:coarse)').matches,host=>run(()=>{
+            const fit=plan.place(new T.Vector3(),{host})
+            if(fit.attachment)return previewAddition(fit.layout,fit.attachment,source??btn('add'))
+            receiving?.highlight(host,true)
+            report('无法对接，换一个空闲口')
+            btn('accept').disabled=true
+            i18n.text(el('feedback'),fit.error?.message??'')
+          }))
+        }
       }
     }finally{if(request===epoch)freeze(false)}
   }
@@ -658,9 +685,9 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
 
   let page=0
   const lessons=[
-    ['开始建造','点选舱段开始编辑，也可以新建空白方案。'],
-    ['添加舱段','选好型号后，用「独立添加」放置游离舱船，或展开「按接口接入」直接预览连接。'],
-    ['移动与旋转','选择「直接拖动」移动整个组合。想单独移动舱段，先在「对接与分离」断开连接。'],
+    ['开始建造','从模型库拖一艘飞船到空闲口。出现对勾后松手，飞船就会对接。'],
+    ['添加舱段','拖到空处可独立放置。用六向节点舱增加接口，也可以按接口接入。'],
+    ['移动与旋转','拖飞船可直接换口。相连舱段会一起移动，单独移动前请先分离。'],
     ['连接舱船','打开「接口标记」，先点移动舱的空闲口，再点接收舱的空闲口。'],
     ['保存与探索','每次确认后会自动保存到本机。用「方案管理」导出文件或从工具栏启动模拟。']
   ]
@@ -812,7 +839,7 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
       btn('accept').focus({preventScroll:true})
       return
     }
-    if(busy||motion||gizmo.dragging||drag){
+    if(busy||motion||gizmo.dragging||gesture.active()){
       if(arms?.active())i18n.text(document.getElementById('arm-status')!, '请先退出机械臂操作，再送入模拟')
       else report('请先完成当前操作，再送入模拟')
       return
@@ -838,14 +865,18 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
     if(draft&&event.target instanceof HTMLElement&&event.target.closest('#build-edit'))clear()
   })
   window.addEventListener('keydown',e=>{
-    if(!active||busy||interior.showing()||e.isComposing||e.defaultPrevented||e.altKey||document.querySelector('dialog[open]'))return
+    if(!active||busy||interior.showing()||e.isComposing||e.defaultPrevented||document.querySelector('dialog[open]'))return
+    if(gesture.active()){
+      if(e.key==='Escape'){e.preventDefault();gesture.cancel()}
+      return
+    }
+    if(e.altKey)return
     const node=e.target
     if(!(node instanceof HTMLElement)||node.isContentEditable||node.closest('input,textarea,select,[contenteditable]'))return
-    if(node!==canvas&&node!==document.body&&!node.closest('#build-panel,#build-assets,#build-bar,#build-notice,#build-markers'))return
+    if(node!==canvas&&node!==document.body&&!node.closest('#build-panel,#build-assets,#build-bar,#build-notice,#build-markers,#build-drop-targets'))return
     if(e.key==='Escape'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.repeat){
       // Allow a camera overlay to close without also losing a pending edit.
       if(document.querySelector('#orbit-panel:not([hidden]),#camera-pad:not([hidden])'))return
-      if(drag){const id=drag.pointer;drag=undefined;controls.enabled=true;if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}
       if(gizmo.dragging)gizmo.reset()
       if(measuring){measuring=false;toggle(btn('ruler'),false);overlay.clearMeasure()}
       chosenPort=''
@@ -853,20 +884,20 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
     }
     if(e.key==='Enter'){
       if(e.repeat||e.ctrlKey||e.metaKey||e.shiftKey){e.preventDefault();return}
-      if(draft&&node===canvas&&draft.action!=='移除'&&!drag&&!gizmo.dragging){
+      if(draft&&node===canvas&&draft.action!=='移除'&&!gizmo.dragging){
         e.preventDefault();btn('accept').click()
       }
     }
     const key=e.key.toLowerCase()
     if((e.ctrlKey||e.metaKey)&&(key==='z'||key==='y'&&!e.shiftKey)){
       e.preventDefault()
-      if(!draft&&!drag&&!gizmo.dragging&&!e.repeat)btn(e.shiftKey||key==='y'?'redo':'undo').click()
+      if(!draft&&!gizmo.dragging&&!e.repeat)btn(e.shiftKey||key==='y'?'redo':'undo').click()
     }
   },true)
   function axes(mode:'translate'|'rotate'){
     if(gizmo.object&&gizmo.getMode()===mode){focus();return}
     clear()
-    free=toggle(btn('free'),false)
+    setFree(false)
     toggle(btn('drag'),mode==='translate');toggle(btn('rotate'),mode==='rotate')
     gizmo.setMode(mode)
     const obj=view.objects[item.value]
@@ -875,10 +906,19 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
   }
   on('drag',()=>axes('translate'))
   on('rotate',()=>axes('rotate'))
+  function setFree(value:boolean){
+    free=toggle(btn('free'),value)
+    canvas.classList.toggle('direct-drag',free)
+    el('drag-help').hidden=!free
+    i18n.text(el('snap-hint'),free?(snap.checked?'靠近空闲口，松手对接':'仅移动，不吸附'):'2 m / 30°')
+  }
+  snap.onchange=()=>setFree(free)
+  setFree(true)
   on('free',()=>{
+    const enabled=!free
     focus()
-    free=toggle(btn('free'))
-    report(free?'拖动舱段移动，拖动空白处环绕':'')
+    setFree(enabled)
+    report(free?'拖动舱段移动，拖动空白处环绕':'拖动画面环绕，点「直接拖动」恢复移动')
   })
   menu('space').onchange=()=>gizmo.setSpace(menu('space').value==='local'?'local':'world')
   menu('snap-angle').onchange=()=>gizmo.setRotationSnap(parseFloat(menu('snap-angle').value)*rad||null)
@@ -900,8 +940,8 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
     const box=canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2(2*(e.clientX-box.left)/box.width-1,1-2*(e.clientY-box.top)/box.height),cameraTools.sceneCamera())
   }
-  function hitItem(){
-    const objects=placing?[view.objects[item.value]]:Object.values(view.objects)
+  function hitItem(addition=false){
+    const objects=addition?view.preview.children:placing?[view.objects[item.value]]:Object.values(view.objects)
     const hit=ray.intersectObjects(objects,true).find(h=>{
       if(!(h.object instanceof T.Mesh))return false
       for(let obj:T.Object3D|null=h.object;obj;obj=obj.parent)if(!obj.visible)return false
@@ -910,45 +950,182 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
     if(!hit)return
     let group=hit.object,wing=false
     while(!group.userData.id&&group.parent){
-      if(group.name.includes('arrays')||group.name.startsWith('DockSocket:'))wing=true
+      if(group.name==='Wings'||group.name.includes('arrays')||group.name.startsWith('DockSocket:'))wing=true
       group=group.parent
     }
     return {group,hit,wing}
   }
-  let drag:{pointer:number;plane:T.Plane;anchor:T.Vector3;start:T.Matrix4;screen:T.Vector2;changed:boolean}|undefined
-  canvas.addEventListener('pointerdown',e=>{
-    if(!active||busy||interior.showing()||!free||placing||measuring||!e.isPrimary||e.button!==0)return
-    aim(e)
-    const result=hitItem()
-    if(!result)return
-    const {group,hit}=result
-    if(!selectedIds().has(group.userData.id))pickItem(group.userData.id)
-    const plane=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()),hit.point)
-    drag={pointer:e.pointerId,plane,anchor:hit.point,start:resolveLayout(state(),frames).get(item.value)!,
-      screen:new T.Vector2(e.clientX,e.clientY),changed:false}
-    controls.enabled=false
-    canvas.setPointerCapture(e.pointerId)
-    press=undefined;e.stopImmediatePropagation()
-  },true)
-  canvas.addEventListener('pointermove',e=>{
-    if(!drag||drag.pointer!==e.pointerId||!active||busy)return
-    aim(e)
-    const p=ray.ray.intersectPlane(drag.plane,new T.Vector3())
-    if(!p||!drag.changed&&drag.screen.distanceTo(new T.Vector2(e.clientX,e.clientY))<5)return
-    drag.changed=true
-    const target=drag.start.clone().setPosition(new T.Vector3().setFromMatrixPosition(drag.start).add(p.sub(drag.anchor)))
-    xyz.set(target);run(()=>move(target))
-  },true)
-  function release(e:PointerEvent){
-    if(!drag||drag.pointer!==e.pointerId)return
-    drag=undefined;controls.enabled=!interior.active()
-    if(e.type!=='pointerup'&&active)focus()
-    if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)
+  // At phone scale a vehicle may be less than ten pixels across. Use a
+  // small touch tolerance only when the exact ray missed every surface.
+  function nearVehicle(e:PointerEvent,addition:boolean){
+    if(e.pointerType!=='touch')return
+    const box=canvas.getBoundingClientRect(),lens=cameraTools.sceneCamera()
+    let best=15,nearest:{group:T.Object3D;hit:{point:T.Vector3}}|undefined
+    for(const group of addition?view.preview.children:Object.values(view.objects)){
+      const model=group.userData.model as ModuleId
+      if(!isVehicle(model)&&model!=='Node')continue
+      const shape=properties(model)
+      const center=new T.Vector3().fromArray(shape.axis).multiplyScalar(shape.length/2).applyMatrix4(group.matrixWorld)
+      const ndc=center.clone().project(lens)
+      if(Math.abs(ndc.z)>1||center.clone().applyMatrix4(lens.matrixWorldInverse).z>=0)continue
+      const distance=Math.hypot(box.left+(1+ndc.x)*box.width/2-e.clientX,box.top+(1-ndc.y)*box.height/2-e.clientY)
+      if(distance>=best)continue
+      best=distance
+      nearest={group,hit:{point:ray.ray.closestPointToPoint(center,new T.Vector3())}}
+    }
+    return nearest
   }
-  for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)canvas.addEventListener(event,release,true)
+  function beginDrag(plan:DragPlan,touch:boolean,grab?:T.Vector3){
+    const previousShot=previewShot
+    const previousModel=menu('kind').value
+    previewShot=undefined
+    if(previousShot)nav.use(view.objects,item)
+    else nav.inspect()
+    clear()
+    press=undefined
+    chosenPort=''
+    gizmo.detach()
+    toggle(btn('drag'),false);toggle(btn('rotate'),false)
+    if(!free)setFree(true)
+    if(!grab&&previousModel!==plan.part.model){
+      menu('kind').value=plan.part.model
+      attachment.refresh(state(),item.value)
+    }
+    // Grabbing a particular socket gives it priority on multi-port models.
+    if(grab&&plan.guests.length>1){
+      const distance=(p:typeof plan.guests[number])=>Math.min(1.35,p.point.distanceTo(grab))
+      plan.guests.sort((a,b)=>distance(a)-distance(b))
+    }
+    const lens=cameraTools.sceneCamera()
+    const hints=dragHints(canvas,lens,plan,touch)
+    const viewport=canvas.parentElement!
+    const plane=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()),grab??controls.target)
+    const shape=properties(plan.part.model)
+    const anchor=grab??new T.Vector3().fromArray(shape.axis).multiplyScalar(shape.length/2).applyMatrix4(plan.start)
+    let choice:Placement|undefined
+    view.show(plan.base,plan.id,plan.mobile)
+    controls.enabled=false
+    overlay.visible(false)
+    canvas.focus({preventScroll:true})
+    viewport.dataset.dragging=''
+    let shownDock:Placement['dock']
+    function guideDrag(kind:string,title:string,detail:string){
+      const feedback=el('feedback')
+      const dock=choice?.dock
+      if(shownDock===dock&&notice.dataset.kind===kind&&i18n.source(msg)===title&&i18n.source(feedback)===detail)return
+      shownDock=dock
+      // The manual selectors describe the saved layout and may still point
+      // to a different berth. Show the actual pair under the pointer instead.
+      const from=dock&&plan.guests.find(p=>p.key===dock.guest)
+      const to=dock&&plan.hosts.find(p=>p.key===dock.host)
+      i18n.text(el('live-guest'),from?.label??plan.part.name)
+      i18n.text(el('live-host'),to?.label??'—')
+      i18n.text(el('live-roll'),dock?dock.roll+'°':'—')
+      syncHistory()
+      report(title)
+      notice.dataset.kind=kind
+      btn('close-note').hidden=true
+      i18n.text(feedback,detail)
+      feedback.hidden=!detail
+      feedback.dataset.warning='false'
+    }
+    return {
+      move(e:PointerEvent){
+        const pointer=hints.pointer(e)
+        notice.dataset.edge=pointer.y>canvas.clientHeight*.62?'top':'bottom'
+        aim(e)
+        const point=ray.ray.intersectPlane(plane,new T.Vector3())
+        if(!point||!hints.inside(pointer)){
+          choice=undefined
+          hints.target(pointer,new T.Vector3(),false)
+          view.follow(plan.mobile)
+          guideDrag('drag','拖入画面放置','在画面外松手取消')
+          return
+        }
+        const shift=point.sub(anchor)
+        const magnet=hints.target(pointer,shift,snap.checked&&!e.altKey)
+        choice=plan.place(shift,magnet)
+        const {layout,error,dock}=choice
+        const poses=view.follow(plan.mobile,layout,!!error)!
+        if(!plan.added)xyz.set(poses.get(plan.id)!)
+        hints.highlight(!!error)
+        if(error){
+          guideDrag('drag-error',magnet?'无法对接，换一个空闲口':'发生碰撞，松手取消',error.message)
+        }else if(dock){
+          const host=plan.hosts.find(p=>p.key===dock.host)!
+          const incoming=instance(layout,parentId(dock.guest)).name
+          if(!grab){
+            attachment.host.value=dock.host
+            attachment.guest.value=dock.guest
+          }
+          const title=layout===state()?'保持原连接':['松手对接',incoming].join(' · ')
+          guideDrag('drag-dock',title,[host.label,'滚转 '+dock.roll+'°'].join(' · '))
+        }else{
+          const action=plan.added?'松手独立放置':plan.release?'松手分离飞船':plan.mobile.size>1?'松手移动整组':'松手移动'
+          const hint=snap.checked&&!e.altKey&&plan.hosts.length?'拖到加号对接':''
+          guideDrag('drag',action,[plan.part.name,hint].filter(Boolean).join(' · '))
+        }
+      },
+      finish(drop:boolean){
+        hints.clear()
+        delete viewport.dataset.dragging
+        delete notice.dataset.edge
+        controls.enabled=!interior.active()
+        nav.cut()
+        if(!drop||!choice||choice.error||choice.layout===state()){
+          previewShot=previousShot
+          menu('kind').value=previousModel
+          focus()
+          syncHistory()
+          const unchanged=drop&&choice?.layout===state()
+          report(unchanged?'保持原连接':drop&&choice?.error?'放置已取消，方案未变':'已取消拖动，方案未变')
+          notice.dataset.kind='cancelled'
+          scheduleExpiry()
+          return
+        }
+        const {layout,dock}=choice
+        const action=plan.added?'添加':dock?'对接':plan.release?'分离':'移动'
+        const subject=plan.mobile.size>1?plan.mobile.size+' 个舱船':plan.part.name
+        const summary=dock?'已对接 '+instance(layout,parentId(dock.guest)).name+' · '+plan.hosts.find(p=>p.key===dock.host)!.label:undefined
+        if(plan.added)extras.clear()
+        commit({layout,select:plan.id,action,subject},summary,!!state().instances.length)
+        if(dock&&parentId(dock.guest)===item.value&&own.value!==dock.guest){
+          own.value=dock.guest;ports()
+        }
+      }
+    }
+  }
+  const editable=()=>active&&!busy&&!motion&&!interior.showing()&&!placing&&!measuring&&!gizmo.dragging
+  const gesture=gestures(canvas,el('catalog'),e=>{
+    if(!editable()||!free||e.shiftKey||e.ctrlKey||e.metaKey)return
+    const addition=draft?.action==='添加'&&!draft.animate?draft.layout:undefined
+    if(draft&&!addition)return
+    aim(e)
+    const result=hitItem(!!addition)??nearVehicle(e,!!addition)
+    if(!result)return
+    const id=result.group.userData.id as string
+    return {
+      tap:()=>{if(!addition)pickItem(id)},
+      start:()=>{
+        if(!addition&&!selectedIds().has(id))pickItem(id)
+        // Preserve the primary selection when grabbing another selected object.
+        const plan=dragPlan(state(),frames,addition?id:item.value,addition?new Set([id]):selectedIds(),addition)
+        return beginDrag(plan,e.pointerType==='touch',result.hit.point)
+      }
+    }
+  },(button,touch)=>{
+    if(!editable()||button.querySelector('canvas')?.dataset.state!=='ready')return
+    const model=button.dataset.model as ModuleId
+    return {start:()=>{
+      const addition=addPart(state(),model,pose(new T.Matrix4()))
+      const id=addition.instances.at(-1)!.id
+      const plan=dragPlan(state(),frames,id,new Set([id]),addition)
+      return beginDrag(plan,touch)
+    }}
+  },failed)
   let press:T.Vector2|undefined
   canvas.addEventListener('pointerdown',e=>{
-    press=active&&!busy&&!interior.active()&&e.isPrimary&&!gizmo.axis?new T.Vector2(e.clientX,e.clientY):undefined
+    press=active&&!busy&&!gesture.active()&&!interior.active()&&e.isPrimary&&!gizmo.axis?new T.Vector2(e.clientX,e.clientY):undefined
   })
   canvas.addEventListener('pointerup',e=>{
     const xy=new T.Vector2(e.clientX,e.clientY)
@@ -976,6 +1153,7 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
   function displayCamera(){
     const result=cameraTools.sceneCamera()
     overlay.project(result)
+    receiving?.project(result)
     return result
   }
   i18n.onLanguageChange(()=>{
@@ -984,7 +1162,7 @@ export function builder({scene,groups,frames,load,invalidate,camera,controls,can
   })
   repo.onStatus(text=>{saved=text;showSave()})
   return {enter,leave,tick,displayCamera,currentPlan,
-    active:()=>active,objects:view.objects,updateGeometry:view.updateGeometry,animating:()=>!!motion,
+    active:()=>active,objects:view.objects,updateGeometry:view.updateGeometry,animating:()=>!!motion||gesture.dragging(),dragging:gesture.dragging,
     source:()=>active&&item.value?selected().model:null,
     visible:(id:ModuleId)=>active&&state().instances.some(i=>i.model===id)}
 }

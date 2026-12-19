@@ -75,6 +75,7 @@ test('拖动自由方案的移动轴松开后预览，确认仅保存一次，�
   await expect(page.locator('#build-accept')).toBeVisible()
   await click(page,'accept')
   await expect(x).toHaveValue(preview)
+  await expect(page.locator('#build-free')).toHaveAttribute('aria-pressed','true')
   await expect(page.locator('#build-save-status')).toHaveText('已保存到本机')
   await click(page,'undo')
   await expect(x).toHaveValue('0')

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {Matrix4,Quaternion,Vector3} from 'three'
 import {frames} from './support/simulation.ts'
-import {modelIds,isExtra,extraIds,catalog} from '../src/catalog.ts'
+import {extraCamera,hasWings,modelIds,isExtra,extraIds,catalog} from '../src/catalog.ts'
 import {addPart,join,split,portList,emptyLayout,resolveLayout,editPort,fromV1,verified} from '../src/workspace.ts'
 import {pose,preset} from '../src/layout.ts'
 import {portsInSpace,position,forward,candidates,nearestSnap,selectedGroup,moved,safeMove} from '../src/construction.ts'
@@ -13,7 +13,7 @@ import {assemblyStats} from '../src/physics/properties.ts'
 import {wingMatrix,wingName} from '../src/physics/wings.ts'
 
 const at=(x=0,y=0,z=0)=>pose(new Matrix4().makeTranslation(x,y,z))
-test('新增型号 1536 个有向对接姿态，逐个检查配准、反向和分离连续性',()=>{
+test('新增型号 2736 个有向对接姿态，逐个检查配准、反向和分离连续性',()=>{
   let tried=0,blocked=0
   const ok=new Set<string>()
   for(const a of modelIds)for(const b of modelIds){
@@ -39,7 +39,7 @@ test('新增型号 1536 个有向对接姿态，逐个检查配准、反向和�
       }
     }
   }
-  assert.equal(tried,1536);assert.equal(blocked,172)
+  assert.equal(tried,2736);assert.equal(blocked,172)
   for(const id of extraIds)for(const p of catalog[id].ports)assert.ok(ok.has(id+'/'+p.id))
 })
 test('扩展舱串接、同型号双船与供能补给独立实例均可计算尺寸',()=>{
@@ -84,21 +84,40 @@ test('拖动检测越过途中障碍，2 米和方向边界内才产生吸附',(
   assert.throws(()=>editPort(core,'Tianhe-1','manual',{id:'manual',kind:'added',name:'自定义',
     local:{translation:wing.box.center.toArray(),rotation:new Quaternion().toArray()}},frames),/太阳翼/)
 })
-test('每种新型号的高清与轻量翼片分组可用，跟踪绕铰链旋转，注册的内景可读取',async()=>{
+test('新型号两档外观与内景可读取，有翼型号可跟踪，节点舱没有虚构的太阳翼',async()=>{
   for(const id of extraIds){
     for(const suffix of ['','-lite']){
       const asset=await readAsset('extensions/'+id+suffix+'.glb')
+      if(!hasWings(id)){
+        assert.equal(id,'Node')
+        assert.ok(part(asset,'Hull').children.length)
+        assert.equal(asset.getObjectByName(wingName(id)),undefined)
+        const volumes=obstacles({id,model:id,name:id,ports:[]},new Matrix4())
+        assert.equal(extraCamera[id].body.boxes.length,volumes.length)
+        assert.equal(extraCamera[id].wing.boxes.length,0)
+        asset.updateMatrixWorld(true)
+        const point=new Vector3()
+        for(const mesh of surfaces(asset)){
+          const vertices=mesh.geometry.attributes.position
+          for(let i=0;i<vertices.count;i++){
+            point.fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld)
+            assert.ok(volumes.some(v=>v.box.containsPoint(point)),mesh.name)
+          }
+        }
+        continue
+      }
       const wing=part(asset,wingName(id))
       assert.ok(wing.children.length>0)
     }
     const m=wingMatrix({id,name:id,model:id,ports:[]},Math.PI/2)
+    if(!hasWings(id))assert.deepEqual(m,new Matrix4())
     const hinge=new Vector3(0,catalog[id].hinge,0)
     assert.ok(hinge.clone().applyMatrix4(m).distanceTo(hinge)<1e-6)
     if(catalog[id].roomLength)assert.ok((await readAsset('interior/'+id+'.glb')).children.length)
   }
 })
 
-test('五种扩展型号切到高清时保留独有的翼片细线、覆层及其原始材质',async()=>{
+test('扩展型号切到高清时保留独有的翼片细线、覆层及其原始材质',async()=>{
   for(const id of extraIds){
     const template=await readAsset('extensions/'+id+'-lite.glb')
     const high=await readAsset('extensions/'+id+'.glb')

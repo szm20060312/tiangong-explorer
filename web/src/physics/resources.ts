@@ -2,6 +2,7 @@ import {Ray,Vector3,Matrix3,Matrix4} from 'three'
 import type {LayoutV2,ModuleInstance} from '../workspace.ts'
 import {parentId,portList,instance} from '../workspace.ts'
 import {obstacles} from '../clearance.ts'
+import {hasWings} from '../catalog.ts'
 import {wingAxis,wingMatrix} from './wings.ts'
 import {baseSettings,type CabinState} from '../cabin/devices.ts'
 import type {PhysicalProperties} from './properties.ts'
@@ -49,7 +50,7 @@ export function stock(part:ModuleInstance,p:PhysicalProperties,crew=0):ResourceS
     propellant:p.propellant,charge:p.capacityKWh*3.6e6*.86,capacity:p.capacityKWh*3.6e6,generation:0,demand:0,served:0,lost:0,
     oxygen:v*.271,nitrogen:v*.893,co2:v*.001,vapor:v*.0088,temperature:295.15,pressure:0,humidity:0,
     water:cargo?1300:life?292:v?48:0,food:cargo?980:life?220:v?15:0,science:cargo?1520:65,
-    spares:cargo?840:28,waste:0,crew,settings:{...baseSettings,life,scrubber:life,oxygen:life,cooling:true,recycling:life,
+    spares:cargo?840:28,waste:0,crew,settings:{...baseSettings,tracker:hasWings(part.model),life,scrubber:life,oxygen:life,cooling:true,recycling:life,
       ...{experiment:false}},devices:{},tracking:0,shade:0,exportedWatts:0,airRate:0,waterRate:0,foodRate:0,oxygenRate:0,fuelRate:0,fuelSpent:0
   }
   atmosphere(r,p)
@@ -101,6 +102,10 @@ export function shadows(net:ResourceNetwork,poses:Map<string,Matrix4>,sunById:Re
   const panels=new Map<string,ReturnType<typeof obstacles>>()
   for(const item of net.layout.instances){
     const world=poses.get(item.id)!,r=net.stores[item.id]
+    if(!hasWings(item.model)){
+      panels.set(item.id,obstacles(item,world))
+      continue
+    }
     const localSun=sunById.get(item.id)!.clone().transformDirection(world.clone().invert())
       .applyAxisAngle(new Vector3(1,0,0),-(item.wingTilt??0)*Math.PI/180)
     const sine=wingAxis(item.model)==='x'?localSun.y:-localSun.x
@@ -174,7 +179,7 @@ function loads(net:ResourceNetwork,id:string){
   use('hatch','舱门控制',24,1,'hatch',p.volume>0)
   use('joint','机械臂控制',85,3,'joint',!!net.layout.arm)
   use('water','水箱液位计',4,2,undefined,!!s.water&&p.volume>0)
-  use('tracker','对日跟踪',32,2,'wing')
+  if(hasWings(instance(net.layout,id).model))use('tracker','对日跟踪',32,2,'wing')
   use('storage','储能监控',18,1,'battery',true)
   r.devices=items
 }

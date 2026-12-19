@@ -1,6 +1,6 @@
 import * as i18n from '../i18n/ui.ts'
 import {DEG,day,eop,geodetic,mu,period} from '../orbit/earth.ts'
-import {modelIds,isExtra,type ModelId} from '../catalog.ts'
+import {hasWings,modelIds,isExtra,type ModelId} from '../catalog.ts'
 import {instance,portList,peer,parentId,templates} from '../workspace.ts'
 import {basis,orientation,readyToLock,rootOf} from '../physics/mechanics.ts'
 import {initialState,elements,vector,sampleOrbit,readGP,type Vector} from '../physics/trajectory.ts'
@@ -182,7 +182,12 @@ export function dashboard(ctx:Context){
     button('room').disabled=!active||!templates[selected().model].interior
     if(active){
       menu('mode').value=body().mode
-      button('wings').hidden=!isExtra(selected().model)
+      const wings=hasWings(selected().model)
+      button('wings').hidden=!wings||!isExtra(selected().model)
+      button('tracker').hidden=!wings
+      const fault=menu('fault')
+      fault.querySelector<HTMLOptionElement>('option[value="wing"]')!.disabled=!wings
+      if(!wings&&fault.value==='wing')fault.value='battery'
     }
     render();ctx.select(id())
   }
@@ -316,6 +321,7 @@ export function dashboard(ctx:Context){
     button('repair').classList.toggle('primary',scheduled.some(f=>!f.repaired&&f.start<=s.elapsed&&f.key===value('fault')))
     list('scheduled',scheduled.map(f=>faultNames[f.key]+' · '+(f.repaired?'维修中':f.start>s.elapsed?'T+'+span(f.start):'已触发')+(f.end?' 至 '+span(f.end):'')))
     const node=el('devices')
+    for(const row of [...node.children])if(!Object.hasOwn(r.devices,row.id.slice('sim-device-'.length)))row.remove()
     for(const [k,d] of Object.entries(r.devices)){
       let row=document.getElementById('sim-device-'+k)
       if(!row){

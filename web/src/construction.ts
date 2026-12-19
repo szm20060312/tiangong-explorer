@@ -106,6 +106,10 @@ export function planApproach(state:LayoutV2,aligned:LayoutV2,frames:Frames,host:
   }
   if(distance<=.15)throw reason
   const last=offset(final,approach,distance)
+  const route=(waypoints:Matrix4[])=>{
+    const travel:Travel={id,origin,mobile,waypoints,duration:waypoints.length>2?4:1.3}
+    return {distance,travel}
+  }
   for(const range of [0,3,10,24,45,80]){
     const points=[initial]
     if(range){
@@ -114,9 +118,27 @@ export function planApproach(state:LayoutV2,aligned:LayoutV2,frames:Frames,host:
     }
     points.push(last)
     try{
-      for(let i=1;i<points.length;i++)cleared(points[i-1],points[i])
-      const travel:Travel={id,origin,mobile,waypoints:points,duration:range?4:1.3}
-      return {distance,travel}
+      if(!range){cleared(initial,last);return route(points)}
+      const [,out,turned,away]=points
+      cleared(initial,out)
+      cleared(out,turned)
+      cleared(away,last)
+      try{cleared(turned,away);return route(points)}catch(e){reason=e}
+      // Opposite ports on a station cannot be reached by a straight line
+      // between the two stand-off points, regardless of the stand-off range.
+      // Try a lateral bypass, checking all three extra legs independently.
+      if(range<10)continue
+      const side=launch.clone().cross(approach)
+      if(side.lengthSq()<1e-8)side.set(0,0,1).projectOnPlane(launch)
+      if(side.lengthSq()<1e-8)side.set(1,0,0).projectOnPlane(launch)
+      side.normalize()
+      for(const d of [range,-range]){
+        const a=offset(turned,side,d),b=offset(away,side,d)
+        try{
+          cleared(turned,a);cleared(a,b);cleared(b,away)
+          return route([initial,out,turned,a,b,away,last])
+        }catch(e){reason=e}
+      }
     }catch(e){reason=e}
   }
   throw reason

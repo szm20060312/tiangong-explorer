@@ -3,7 +3,8 @@ import * as T from 'three'
 import type {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {instance,members,peer,portList,resolveLayout,parentId,templates,type LayoutV2} from './workspace'
 import type {Frames,ModuleId} from './layout'
-import {isExtra,catalog,type ModelId} from './catalog'
+import {isExtra,isVehicle,catalog,type ModelId} from './catalog'
+import {buildIcon} from './build-icons'
 import {assetsFor} from './quality'
 import {type DockCandidate,forward,position,portsInSpace,offsetBetween} from './construction'
 import {Interference,obstacles} from './clearance'
@@ -341,17 +342,23 @@ export function library(renderer:T.WebGLRenderer,models:Record<ModuleId,T.Object
   function draw(){
     list.replaceChildren()
     const ids=Array.from(menu('kind').options,o=>o.value as ModelId)
+    const term=query.value.trim().replace(/仓/g,'舱').toLowerCase()
     for(const id of filter.value==='recent'?recent.filter(id=>ids.includes(id)):ids){
       const name=templates[id].name
-      if(![name,i18n.t(name),id].some(label=>label.toLowerCase().includes(query.value.trim().toLowerCase())))continue
-      const type=(isExtra(id)?['optics','capsule'].includes(catalog[id].shape):!templates[id].interior)?'craft':'cabin'
+      if(![name,i18n.t(name),id].some(label=>label.toLowerCase().includes(term)))continue
+      const type=isVehicle(id)?'craft':'cabin'
       if(filter.value==='favorites'?!likes.has(id):filter.value&&filter.value!=='recent'&&filter.value!==type)continue
       const card=document.createElement('div'),add=document.createElement('button'),fav=document.createElement('button')
       add.type=fav.type='button'
+      add.dataset.model=id
+      add.setAttribute('aria-describedby','build-shelf-help')
       i18n.attr(add, 'title', isExtra(id)?catalog[id].description:'选择'+name+'并预览')
       const title=document.createElement('span')
       i18n.text(title, name)
-      add.append(thumb(id),title)
+      const grip=document.createElement('i')
+      grip.className='build-grip'
+      grip.innerHTML=buildIcon('move')
+      add.append(thumb(id),title,grip)
       add.onclick=()=>choose(id)
       i18n.attr(fav, 'aria-label', '收藏 '+name)
       i18n.attr(fav, 'title', (likes.has(id)?'取消收藏 ':'收藏 ')+name)

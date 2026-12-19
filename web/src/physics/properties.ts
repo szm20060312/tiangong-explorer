@@ -42,7 +42,7 @@ const documented:Partial<Record<ModelId,string>>={
 }
 export function parameter(id:ModelId,key:ParameterKey,override?:number):ParameterSource{
   const p=properties(id)
-  const base={value:override??p[key],unit:units[key],appliesTo:id,date:'2026-12-13'}
+  const base={value:override??p[key],unit:units[key],appliesTo:id,date:id==='Node'?'2026-12-19':'2026-12-13'}
   if(override!==undefined)return {...base,grade:'D',source:'用户输入',uncertainty:'由方案作者指定'}
   const url=documented[id]
   if(url&&key==='length')return {...base,grade:'A',source:url,uncertainty:'按公开尺寸，未提供公差'}

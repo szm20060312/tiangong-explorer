@@ -12,6 +12,7 @@ const tube=new T.CylinderGeometry(.87,.92,.56,40,1,true).rotateX(Math.PI/2)
 const guide=new T.BoxGeometry(.14,.14,.18)
 const cap=new T.CircleGeometry(.57,40)
 const transparent=new T.MeshBasicMaterial({color:0x6fe2ff,opacity:.4,transparent:true,depthWrite:false,side:T.DoubleSide})
+const blocked=new T.MeshBasicMaterial({color:0xff6d72,opacity:.42,transparent:true,depthWrite:false,depthTest:false})
 const highlights=new WeakMap<T.Material,T.Material>()
 const originals=new WeakMap<T.Mesh,T.Material>()
 function surfaceColor(node:T.Object3D,selected:boolean,ghost:boolean){
@@ -28,7 +29,7 @@ function surfaceColor(node:T.Object3D,selected:boolean,ghost:boolean){
       }
       highlights.set(normal,tint)
     }
-    m.material=ghost?transparent:selected?highlights.get(normal)!:normal
+    m.material=node.userData.blocked?blocked:ghost?transparent:selected?highlights.get(normal)!:normal
   })
 }
 function socket(template:T.Object3D){
@@ -160,11 +161,30 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
         root.add(node)
       }
       node.userData.label=item.name
+      node.userData.blocked=false
+      node.visible=true
       poseNode(node,item,state,world.get(item.id)!)
       node.userData.selected=item.id===selected||!!extras?.has(item.id)
     }
     updateGeometry()
     invalidate()
+  }
+  // During a direct drag, reuse the live meshes. Rebuilding a ghost and
+  // every docking collar for each pointer event stalls HD and touch input.
+  function follow(ids:Set<string>, state?:LayoutV2, invalid=false){
+    const world=state&&resolveLayout(state,frames)
+    for(const id of ids){
+      const node=objects[id]
+      node.visible=!!world
+      if(!world)continue
+      world.get(id)!.decompose(node.position,node.quaternion,node.scale)
+      if(node.userData.blocked!==invalid){
+        node.userData.blocked=invalid
+        surfaceColor(node,true,false)
+      }
+    }
+    invalidate()
+    return world
   }
   function ghost(state:LayoutV2,ids:Set<string>){
     clearPreview()
@@ -187,5 +207,5 @@ export function instanceView(scene:T.Scene,templates:Record<ModuleId,T.Object3D>
     const ref=portList(part).find(p=>p.key===key)!
     return instanceStroke(objects[part.id],ref.change?key:ref.source)
   }
-  return {root,preview,prepare,objects,show,ghost,clearPreview,clear,updateGeometry,stroke}
+  return {root,preview,prepare,objects,show,follow,ghost,clearPreview,clear,updateGeometry,stroke}
 }

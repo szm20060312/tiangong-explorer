@@ -339,7 +339,8 @@ async function start() {
     arm?.tick(dt)
     history?.tick(dt)
     controls.update()
-    navigation.update(dt,display.dirty())
+    // Keep the projection fixed until the captured pointer has released.
+    if(!build?.dragging())navigation.update(dt,display.dirty())
     quality.update(now,player.busy()||!!history?.busy()||!!build?.animating(),simulation?.active()?simulation:history?.active()?history:build)
     if (display.beginDraw()) {
       const view=arm?.camera()??(build?.active()?build.displayCamera():camera)
@@ -354,8 +355,10 @@ async function start() {
   document.querySelector('main')!.classList.remove('starting')
   performance.mark('station-first-frame')
   setupBenchmark(renderer,controls)
-  const event=new URL(location.href).searchParams.get('event')
+  const params=new URL(location.href).searchParams
+  const event=params.get('event')
   if(event!==null&&/^\d{1,4}$/.test(event))void showHistory(Number(event))
+  else if(params.get('mode')==='build')void openBuild()
 }
 start().catch(error => {
   document.getElementById('startup-controls')!.hidden=true

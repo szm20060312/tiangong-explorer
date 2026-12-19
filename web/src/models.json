@@ -1,4 +1,33 @@
 {
+  "Node": {
+    "name": "六向节点舱",
+    "description": "无翼概念舱。两端和四个侧面各有一个接口，接入后还可向五个方向扩展。",
+    "shape": "node",
+    "length": 6,
+    "radius": 1.72,
+    "span": 0,
+    "chord": 0,
+    "hinge": 0,
+    "grapple": [1.18, 4.18, -1.72],
+    "roomLength": 6,
+    "ports": [
+      {"id":"dock", "name":"主对接口", "at":[0,0,0], "axis":[0,-1,0], "up":[0,0,1], "walkable":true},
+      {"id":"end", "name":"远端接口", "at":[0,6,0], "axis":[0,1,0], "up":[0,0,1], "walkable":true},
+      {"id":"left", "name":"左侧接口", "at":[-2.5,3,0], "axis":[-1,0,0], "up":[0,1,0], "walkable":true},
+      {"id":"right", "name":"右侧接口", "at":[2.5,3,0], "axis":[1,0,0], "up":[0,1,0], "walkable":true},
+      {"id":"top", "name":"顶侧接口", "at":[0,3,-2.5], "axis":[0,0,-1], "up":[0,1,0], "walkable":true},
+      {"id":"bottom", "name":"底侧接口", "at":[0,3,2.5], "axis":[0,0,1], "up":[0,1,0], "walkable":true}
+    ],
+    "source": null,
+    "parameters": {
+      "dryMass": 4800,
+      "solarArea": 0,
+      "baseLoad": 360,
+      "capacityKWh": 8,
+      "propellant": 0,
+      "volume": 24
+    }
+  },
   "Xuntian": {
     "name": "巡天空间望远镜",
     "description": "独立共轨观测，维护时对接。两米口径为公开参数，结构和质量取教学估算。",

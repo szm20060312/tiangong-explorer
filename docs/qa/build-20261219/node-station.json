@@ -1,0 +1,113 @@
+{
+  "id": "4325210f93293bd98ef8fa75ad612f97",
+  "name": "节点舱拓展练习",
+  "version": 3,
+  "updatedAt": "2026-12-19T03:56:11.568Z",
+  "layout": {
+    "schemaVersion": 3,
+    "instances": [
+      {
+        "id": "Tianhe",
+        "model": "Tianhe",
+        "name": "天和核心舱",
+        "ports": []
+      },
+      {
+        "id": "Wentian",
+        "model": "Wentian",
+        "name": "问天实验舱",
+        "ports": []
+      },
+      {
+        "id": "Mengtian",
+        "model": "Mengtian",
+        "name": "梦天实验舱",
+        "ports": []
+      },
+      {
+        "id": "Tianzhou-1",
+        "name": "天舟货运飞船 1",
+        "model": "Tianzhou5",
+        "ports": []
+      },
+      {
+        "id": "Node-1",
+        "name": "六向节点舱 1",
+        "model": "Node",
+        "ports": []
+      },
+      {
+        "id": "Shenzhou-1",
+        "name": "神舟载人飞船 1",
+        "model": "Shenzhou15",
+        "ports": []
+      },
+      {
+        "id": "Node-2",
+        "name": "六向节点舱 2",
+        "model": "Node",
+        "ports": []
+      },
+      {
+        "id": "Logistics-1",
+        "name": "原创补给舱 1",
+        "model": "Logistics",
+        "ports": []
+      }
+    ],
+    "links": [
+      {
+        "host": "Tianhe/wentianSide",
+        "guest": "Wentian/dock",
+        "twistDeg": 0
+      },
+      {
+        "host": "Tianhe/mengtianSide",
+        "guest": "Mengtian/dock",
+        "twistDeg": 0
+      },
+      {
+        "host": "Tianhe/aft",
+        "guest": "Tianzhou-1/dock",
+        "twistDeg": 0
+      },
+      {
+        "host": "Tianhe/forward",
+        "guest": "Node-1/dock",
+        "twistDeg": 0
+      },
+      {
+        "host": "Node-1/right",
+        "guest": "Shenzhou-1/dock",
+        "twistDeg": 0
+      },
+      {
+        "host": "Node-1/left",
+        "guest": "Node-2/dock",
+        "twistDeg": 0
+      },
+      {
+        "host": "Node-1/end",
+        "guest": "Logistics-1/dock",
+        "twistDeg": 0
+      }
+    ],
+    "roots": {
+      "Tianhe": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "equipment": {}
+  },
+  "kind": "construction"
+}
