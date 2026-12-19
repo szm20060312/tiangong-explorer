@@ -1,0 +1,136 @@
+{
+  "url": "https://szm20060312.github.io/tiangong-explorer/",
+  "commit": "c13a0828cbfe763ee291e411146e4abd5c200559",
+  "webTree": "be7001c02a05e586bd278f08ecb26197288328c3",
+  "workflow": "https://github.com/szm20060312/tiangong-explorer/actions/runs/50451119133",
+  "network": {
+    "client": "Chrome 159.0.8154.59",
+    "started": "2026-12-19T06:32:55.563Z",
+    "finished": "2026-12-19T06:33:31.842Z",
+    "files": 79,
+    "bytes": 180102324,
+    "firstTry": 79,
+    "entrySHA256": "7e3f4d881f4dedf0f5c96adf3a934e46b7a66861c6e4f43578bfb824ffc89bae",
+    "treeSHA256": "1cb16a3e90af6b99f3ecdf4d12d986adb79885b0e3af0b0ad9b7576d3fe0717e",
+    "manifest": "sha256.txt"
+  },
+  "actions": {
+    "result": "success",
+    "buildJobId": 155669250516,
+    "unitTests": 108,
+    "deployJobId": 155680614942,
+    "local": {
+      "passed": 106,
+      "jobs": [
+        {
+          "shard": 1,
+          "jobId": 155669723678,
+          "passed": 28,
+          "duration": "36.7m"
+        },
+        {
+          "shard": 2,
+          "jobId": 155669723703,
+          "passed": 16,
+          "duration": "14.8m"
+        },
+        {
+          "shard": 3,
+          "jobId": 155669723746,
+          "passed": 23,
+          "duration": "23.6m"
+        },
+        {
+          "shard": 4,
+          "jobId": 155669723731,
+          "passed": 19,
+          "duration": "17.9m"
+        },
+        {
+          "shard": 5,
+          "jobId": 155669723685,
+          "passed": 20,
+          "duration": "4.1m"
+        }
+      ]
+    },
+    "public": {
+      "passed": 106,
+      "jobs": [
+        {
+          "shard": 1,
+          "jobId": 155680694853,
+          "passed": 28,
+          "duration": "27.1m"
+        },
+        {
+          "shard": 2,
+          "jobId": 155680694794,
+          "passed": 16,
+          "duration": "14.5m"
+        },
+        {
+          "shard": 3,
+          "jobId": 155680694750,
+          "passed": 23,
+          "duration": "16.9m"
+        },
+        {
+          "shard": 4,
+          "jobId": 155680694920,
+          "passed": 19,
+          "duration": "20.5m"
+        },
+        {
+          "shard": 5,
+          "jobId": 155680694805,
+          "passed": 20,
+          "duration": "6.1m"
+        }
+      ]
+    }
+  },
+  "liveChecks": {
+    "started": "2026-12-19T06:32:41.839Z",
+    "finished": "2026-12-19T06:33:14.267Z",
+    "results": [
+      {
+        "browser": "Chrome",
+        "version": "159.0.8154.59",
+        "viewport": {
+          "width": 1536,
+          "height": 940
+        },
+        "touchEmulation": false,
+        "language": "zh",
+        "errors": [],
+        "failedResponses": [],
+        "actions": [
+          "Dock Tianzhou at aft port by drag",
+          "Move docked Tianzhou to forward port and undo",
+          "Attach a node and then Shenzhou on its right port",
+          "Import public eight-object sample and re-export unchanged",
+          "Cross from Node 2 into Node 1",
+          "Start the copied station in Simulate and step by 1 s"
+        ],
+        "entrySHA256": "7e3f4d881f4dedf0f5c96adf3a934e46b7a66861c6e4f43578bfb824ffc89bae"
+      },
+      {
+        "browser": "Edge",
+        "version": "159.0.4402.55",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "touchEmulation": true,
+        "language": "en",
+        "errors": [],
+        "failedResponses": [],
+        "actions": [
+          "English touch drag on 390x844 and reload saved node"
+        ],
+        "entrySHA256": "7e3f4d881f4dedf0f5c96adf3a934e46b7a66861c6e4f43578bfb824ffc89bae"
+      }
+    ]
+  }
+}
